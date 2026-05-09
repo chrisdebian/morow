@@ -65,7 +65,8 @@ before any architecture or technology decisions are made.
 
 ### Still to be decided in Phase 0
 
-- [ ] Backend approach (lightweight hosted DB vs. decentralised vs. OSM trace timestamps as proxy)
+- [ ] **Backend approach** — the gamification league table, "first to track" status, and path recency colour-coding all require a central store of walk history that cannot live only on a single device. A lightweight hosted database is almost certainly needed. Decide early — this shapes the entire architecture. Options: self-hosted VPS (most control), cloud (AWS/GCP/Hetzner), or OSM infrastructure (see below). Approach the OSM Foundation *before* the first code commit to understand what support is available — waiting until the app has traction is too late to influence the architecture.
+- [ ] **OSM Foundation infrastructure support** — OSMF has previously provided server resources to projects that demonstrably improve OSM data quality. MOROW's core loop (walk a path → GPS trace → OSM upload) is a direct improvement mechanism. Draft a brief proposal for OSMF once the architecture decision above is made; contact the Operations Working Group. Even if OSMF hosting is not available, a formal relationship with OSMF or a local chapter (e.g. OSMUK) would strengthen the project's legitimacy and community reach.
 - [ ] Tech stack — Flutter confirmed as a strong candidate; alternatives still open
 - [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
 - [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
@@ -73,6 +74,7 @@ before any architecture or technology decisions are made.
 - [ ] Privacy policy approach
 - [ ] Offline capability requirements
 - [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
+- [ ] **App icon / logo** — decide visual identity before the first public release. Leading candidate: the yellow waymarker arrow (universally recognised UK PRoW symbol; simple enough for a 48dp launcher icon; culturally specific to rights of way, not just generic hiking). Other options explored: stile silhouette, footprint on a map grid, winding path viewed from above, circular waymarker disc. Whichever is chosen: must work at small sizes, must not include the wordmark on the launcher icon (graphic alone carries the identity), and must be licensed compatibly with GPLv3.
 
 ### Useful external resources identified
 
@@ -205,8 +207,7 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
-- **OSM infrastructure hosting** — OSM may provide backend hosting for apps that demonstrably
-  improve OSM data quality. Worth approaching once the app has traction.
+- **OSM infrastructure hosting** — OSMF has provided server resources to projects that demonstrably improve OSM data quality. Approach the OSMF Operations Working Group early (before the architecture is locked), not after the app has traction. A formal link with OSMF or OSMUK would also strengthen community credibility.
 - **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
   reclaimed routes.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
