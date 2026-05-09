@@ -1,0 +1,218 @@
+# MOROW – Roadmap and To-Do List
+
+**Aim:** An open source, cross-platform app to explore, log, preserve, and promote Public Rights of
+Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
+
+**Project:** MOROW (Maintaining Our Rights of Way)
+**Approach:** Requirements-first, incremental delivery
+**Focus:** Requirements → Architecture → v1 Core → Gamification → OSM Contribution (in that order)
+**Version:** 0.1 (Created 2026-03-19)
+**Language:** British English throughout. This document serves as the basis for any future translations.
+
+> **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
+> can be inserted between existing ones (e.g. Phase 1.5, Phase 2a) as the project evolves.
+> Numbers may reach into the hundreds. What matters is the order, not the label.
+
+**Philosophy:**
+
+- Open source dependencies always preferred; proprietary only where no viable alternative exists
+- Accessibility is a first-class concern, not an afterthought — all path user types are equal citizens
+- Give back to OSM; every walk should have the potential to improve the map
+- One decision at a time; no architecture choices before requirements are settled
+
+---
+
+## Architecture Principles (✔ settled)
+
+1. **Open source first.** Open source solutions are always preferred over proprietary alternatives.
+   Proprietary options are only considered where no viable open source equivalent exists.
+2. **Completed tasks are marked `(✔)`, never deleted.** Historical visibility matters for
+   understanding what changed and why.
+3. **Requirements before architecture.** No technology choices are locked in until the requirement
+   they serve is understood.
+4. **Accessibility is not a phase.** Wheelchair users, cyclists, horse riders and other path users
+   are equal citizens in the app's vision. v1 serves walkers; the roadmap explicitly commits to all
+   other user types.
+5. **Privacy by design.** Opt-in data collection only. Users must understand what is shared and with
+   whom before any data leaves the device.
+
+---
+
+## Current Status — Requirements Gathering
+
+**Current Phase: 0 — Requirements & Planning**
+
+Requirements are being gathered conversationally and will be consolidated into a `REQUIREMENTS.md`
+before any architecture or technology decisions are made.
+
+### Settled so far
+
+- **Name:** MOROW — Maintaining Our Rights of Way (✔)
+- **Repository:** Codeberg (primary); GitHub may be used as a mirror (✔)
+- **Licence:** GPLv3 (✔)
+- **OSM data contributions:** Subject to standard OSM Contributor Terms and ODbL — identical to any other OSM contribution tool (✔)
+- **Platform:** Android + iOS cross-platform (✔)
+- **Geography:** UK initially; designed to expand (✔)
+- **Primary data source:** OpenStreetMap (`designation=public_footpath`, `prow_ref=*` tags) (✔)
+- **Eligible paths (v1):** Any OSM-tagged public footpath (✔)
+- **Definitive Map integration:** Future phase; licensing is patchy but growing (✔)
+- **Authentication:** OSM OAuth 2.0 (supports Google etc. underneath); single auth path (✔)
+- **First-run experience:** Permissions → OSM map centred on user → nearest eligible path (✔)
+- **Core gamification principle:** More points for lesser-walked paths; bonus for first-ever walk (✔)
+- **v1 user type:** Walkers (✔)
+- **Roadmap commitment:** Wheelchair users, cyclists, horse riders — equal citizens, explicitly
+  committed to on the roadmap, not afterthoughts (✔)
+
+### Still to be decided in Phase 0
+
+- [ ] Backend approach (lightweight hosted DB vs. decentralised vs. OSM trace timestamps as proxy)
+- [ ] Tech stack — Flutter confirmed as a strong candidate; alternatives still open
+- [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
+- [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
+- [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
+- [ ] Privacy policy approach
+- [ ] Offline capability requirements
+- [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
+
+### Useful external resources identified
+
+- **osm.mathmos.net/prow/** — Rob's OSM Stuff; PRoW progress tool, open data availability by
+  authority, OSM tagging guidance for `designation=*` and `prow_ref=*`. Key reference for
+  understanding eligible path data and Definitive Map licensing.
+- **osm.mathmos.net/** — Broader UK OSM quality tools; potential inspiration for map quality
+  features within MOROW.
+- **wandrer.earth** — Comparable "completist" gamification site (primarily cyclists); useful
+  reference for UX and scoring mechanics.
+- **Ramblers "Don't Lose Your Way"** — PRoW reclamation project; a key use case and potential
+  partner for MOROW.
+
+---
+
+## Phase 0 — Requirements & Planning
+
+Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written.
+
+- [x] OSM diary entry reviewed — original concept documented (2023-06-24) (✔)
+- [x] GitHub repo reviewed — Flutter approach noted; MOROW_old archived (✔)
+- [x] Codeberg confirmed as primary repository host (✔)
+- [x] Architecture Principle #1 confirmed: open source first (✔)
+- [x] User types defined: walkers (v1); all other path users on roadmap (✔)
+- [x] Authentication approach settled: OSM OAuth 2.0 (✔)
+- [x] First-run UX sketched (✔)
+- [x] Eligible path definition agreed: OSM `designation=public_footpath` (✔)
+- [x] Core scoring principle agreed: bonus for lesser-walked / first-walked paths (✔)
+- [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — in progress (✔ partially complete)
+- [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
+- [ ] Draft `ARCHITECTURE.md` (principles + candidate stack)
+- [ ] Investigate OSM infrastructure support possibilities
+- [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
+- [x] Choose app licence — GPLv3 confirmed (✔)
+- [x] LICENCE file created (✔)
+- [ ] Set up Codeberg repository structure (issues, labels, milestones)
+- [ ] Create MOROW repo on Codeberg (private initially)
+- [ ] Push initial commit (README.md, roadmap_and_todo_list.md, REQUIREMENTS.md, LICENCE)
+- [ ] Tidy up GitHub repo — update README with prominent redirect link to Codeberg, then archive
+
+---
+
+## Phase 1 — Project Scaffold
+
+Goal: Working "hello map" on Android and iOS. No gamification yet.
+
+- [ ] Choose and confirm tech stack (Flutter or alternative)
+- [ ] Scaffold project with CI (Forgejo Actions or equivalent open source CI)
+- [ ] Integrate OSM tile rendering (open source tile provider)
+- [ ] Implement OSM OAuth 2.0 login flow
+- [ ] Request and handle device permissions (fine-grained location, storage)
+- [ ] Display OSM map centred on user location
+- [ ] Highlight nearest eligible public footpath
+- [ ] README.md (mission, non-goals, getting started, build instructions)
+- [ ] CONTRIBUTING.md
+- [x] LICENCE file — GPLv3 (✔)
+- [ ] Basic CI: lint, build, test
+
+---
+
+## Phase 2 — Core Walk Logging
+
+Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
+
+- [ ] GPS trace recording (background-capable)
+- [ ] GPX export
+- [ ] OSM GPS trace upload (via OSM API)
+- [ ] Walk history (local storage)
+- [ ] Path "walked" status on map
+- [ ] Basic points system (distance-based)
+
+---
+
+## Phase 3 — Gamification
+
+Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
+
+- [ ] Bonus points for paths with no recent trace
+- [ ] Bonus points for first-ever MOROW walk of a path
+- [ ] User profile / points total
+- [ ] Walk history with points earned
+- [ ] (TBD) Leaderboard — to be decided; privacy implications to consider
+- [ ] (TBD) Badges / achievements
+
+---
+
+## Phase 4 — OSM Quality Contribution
+
+Goal: Users can flag map quality issues discovered during walks.
+
+- [ ] Flag path condition (overgrown, blocked, missing signage)
+- [ ] Flag OSM tagging issues (missing `prow_ref`, wrong `designation`)
+- [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
+- [ ] Integration with osm.mathmos.net data (if API available)
+- [ ] StreetComplete-style task prompts (optional stretch goal)
+
+---
+
+## Phase 5 — Accessibility & Broader Path Users
+
+Goal: Full support for wheelchair users, cyclists, horse riders, and other path user types.
+This phase is explicitly committed to; these users are equal citizens in MOROW's vision.
+
+- [ ] User type selection (walker, wheelchair, cyclist, horse rider, etc.)
+- [ ] Filter eligible paths by user type (`access=*` tags from OSM)
+- [ ] Bonus points for wheelchair users on accessible paths (encourages accessibility data)
+- [ ] Accessibility reporting (surface condition, gate/stile types, gradient)
+- [ ] Bridleway and byway support
+
+---
+
+## Phase 6 — Distribution & Community
+
+Goal: App available to a wider audience; community contribution enabled.
+
+- [ ] F-Droid submission (FOSS build flavour, no proprietary dependencies)
+- [ ] Play Store submission (if desired)
+- [ ] App Store (iOS) submission
+- [ ] Fastlane metadata
+- [ ] Woodpecker CI or equivalent for automated builds
+- [ ] CHANGELOG.md
+- [ ] ROADMAP.md (public-facing, simplified version of this document)
+- [ ] Issue templates (bug report, feature request, path report)
+- [ ] CODE_OF_CONDUCT.md
+- [ ] SECURITY.md
+
+---
+
+## Parking Lot — Ideas to Revisit
+
+These are worth keeping but not yet prioritised:
+
+- **OSM infrastructure hosting** — OSM may provide backend hosting for apps that demonstrably
+  improve OSM data quality. Worth approaching once the app has traction.
+- **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
+  reclaimed routes.
+- **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
+  Visually engaging; worth prototyping in Phase 3.
+- **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
+  Dependent on licensing being resolved.
+- **Offline map support** — Important for rural use; deferred until core is stable.
+- **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
+- **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
