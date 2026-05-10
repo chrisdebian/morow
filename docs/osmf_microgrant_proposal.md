@@ -89,14 +89,21 @@ A modest grant to cover infrastructure costs during the initial development and 
 
 | Item | Cost | Notes |
 |------|------|-------|
-| Hetzner VPS (backend, 2 years) | £200 | CAX11 ARM, ~£8/month; sufficient for early user base |
-| Apple Developer Account (1 year) | £99 | Required for iOS TestFlight / App Store; enables community iOS testing |
+| Hetzner VPS — backend server (2 years) | £TBD | Size to be determined once backend requirements are defined (see open question below) |
 | State of the Map conference attendance | £400 | Travel + registration to present MOROW to the OSM community |
-| **Total** | **£699** | Well within the £6,000 per-project limit |
+| **Total** | **£TBD** | Well within the £6,000 per-project limit |
 
 We are not requesting payment for development time. All development is contributed
-voluntarily. The grant covers only the costs that would otherwise prevent a solo volunteer
-developer from launching and sustaining an open-source OSM contribution tool.
+voluntarily. App code is hosted on Codeberg (free, open source). The grant covers only
+the backend hosting cost and conference attendance — the costs that would otherwise
+prevent a solo volunteer developer from launching and sustaining an open-source OSM
+contribution tool.
+
+> **Open question — backend requirements:** The backend is needed for walk history,
+> "first walk" status, path recency, and leaderboard data. The exact data model, expected
+> user load, and storage requirements have not yet been sized. This section will be
+> completed once the backend architecture is defined (Phase 0 open question). The VPS
+> line item above is a placeholder pending that decision.
 
 ---
 
