@@ -74,6 +74,7 @@ before any architecture or technology decisions are made.
 - [ ] Privacy policy approach
 - [ ] Offline capability requirements
 - [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
+- [ ] **Licensing clarification for ARCHITECTURE.md** — app code is GPLv3; data contributions (GPS traces, OSM edits) go through OSM Contributor Terms (accepted at account creation via OSM OAuth 2.0 login), which grants OSM the right to use them under ODbL. GPLv3 and ODbL are not in conflict here because the code licence and the data licence apply to different things. Document this explicitly in ARCHITECTURE.md so it is clear no dual-licensing of the app code is needed.
 - [ ] **App icon / logo** — decide visual identity before the first public release. Leading candidate: the yellow waymarker arrow (universally recognised UK PRoW symbol; simple enough for a 48dp launcher icon; culturally specific to rights of way, not just generic hiking). Other options explored: stile silhouette, footprint on a map grid, winding path viewed from above, circular waymarker disc. Whichever is chosen: must work at small sizes, must not include the wordmark on the launcher icon (graphic alone carries the identity), and must be licensed compatibly with GPLv3.
 
 ### Useful external resources identified
