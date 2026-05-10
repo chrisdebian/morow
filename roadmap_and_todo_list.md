@@ -255,7 +255,7 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
-- **OSM infrastructure hosting** — OSMF has provided server resources to projects that demonstrably improve OSM data quality. Approach the OSMF Operations Working Group early (before the architecture is locked), not after the app has traction. A formal link with OSMF or OSMUK would also strengthen community credibility.
+- **OSM infrastructure hosting** — resolved; see Phase 0 OSMF/OSMUK tasks above. (✔)
 - **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
   reclaimed routes.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
@@ -265,3 +265,7 @@ These are worth keeping but not yet prioritised:
 - **Offline map support** — Important for rural use; deferred until core is stable.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
+- **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
+  GPS traces uploaded, km walked, etc. Buildable once the Phase 3 public stats API
+  (`/api/v1/stats`) exists — shields.io supports a custom JSON endpoint and renders it
+  as a badge automatically. Would sit in the README alongside the Ko-fi badge.
