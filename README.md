@@ -53,7 +53,13 @@ not afterthoughts.
 
 ## Platforms
 
-Android and iOS (cross-platform). Distribution via F-Droid (FOSS build) planned.
+**Lead platform: Android.** The primary developer uses Android hardware; the project is built and tested on Android first.
+
+**iOS: designed in from day one, open to community contributors.** MOROW is built with [Flutter](https://flutter.dev/), which compiles the same Dart codebase to both Android and iOS. An iOS developer with Apple hardware can add iOS support — certificates, signing, permissions, platform-specific testing — without rewriting any of the business logic, UI, or OSM integration.
+
+**Why Flutter rather than a native Android app?** A Kotlin/Android-only codebase would require a complete iOS rewrite from any future contributor. Flutter shares everything — map rendering, GPS recording, gamification, OSM OAuth — across both platforms from a single codebase. An iOS contributor extends what already exists rather than starting from scratch.
+
+Distribution via F-Droid (FOSS build) planned.
 
 ---
 

@@ -57,6 +57,14 @@ before any architecture or technology decisions are made.
 - **Eligible paths (v1):** Any OSM-tagged public footpath (✔)
 - **Definitive Map integration:** Future phase; licensing is patchy but growing (✔)
 - **Authentication:** OSM OAuth 2.0 (supports Google etc. underneath); single auth path (✔)
+- **Tech stack:** Flutter (Dart) — Android-first; iOS extensible by community contributors (✔)
+  - Lead developer uses Android hardware; no Apple developer account or iOS hardware available.
+  - Flutter was chosen over a native Kotlin/Android app specifically so that an iOS contributor
+    can extend the existing codebase (UI, maps, GPS, gamification all shared) without rewriting
+    anything. KMM was considered but rejected: it shares only business logic, leaving the iOS
+    developer to write the entire UI in SwiftUI from scratch — a much higher barrier to contribution.
+  - Use cross-platform Flutter plugins (`geolocator`, `flutter_map`, etc.) throughout to keep
+    the iOS path clear from day one.
 - **First-run experience:** Permissions → OSM map centred on user → nearest eligible path (✔)
 - **Core gamification principle:** More points for lesser-walked paths; bonus for first-ever walk (✔)
 - **v1 user type:** Walkers (✔)
@@ -67,7 +75,7 @@ before any architecture or technology decisions are made.
 
 - [ ] **Backend approach** — the gamification league table, "first to track" status, and path recency colour-coding all require a central store of walk history that cannot live only on a single device. A lightweight hosted database is almost certainly needed. Decide early — this shapes the entire architecture. Options: self-hosted VPS (most control), cloud (AWS/GCP/Hetzner), or OSM infrastructure (see below). Approach the OSM Foundation *before* the first code commit to understand what support is available — waiting until the app has traction is too late to influence the architecture.
 - [ ] **OSM Foundation infrastructure support** — OSMF has previously provided server resources to projects that demonstrably improve OSM data quality. MOROW's core loop (walk a path → GPS trace → OSM upload) is a direct improvement mechanism. Draft a brief proposal for OSMF once the architecture decision above is made; contact the Operations Working Group. Even if OSMF hosting is not available, a formal relationship with OSMF or a local chapter (e.g. OSMUK) would strengthen the project's legitimacy and community reach.
-- [ ] Tech stack — Flutter confirmed as a strong candidate; alternatives still open
+- [x] Tech stack — Flutter (Dart), Android-first, iOS extensible. See "Settled so far" above for full rationale. (✔)
 - [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
 - [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
 - [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
@@ -106,7 +114,7 @@ Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written
 - [x] Core scoring principle agreed: bonus for lesser-walked / first-walked paths (✔)
 - [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — in progress (✔ partially complete)
 - [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
-- [ ] Draft `ARCHITECTURE.md` (principles + candidate stack)
+- [x] Draft `ARCHITECTURE.md` (principles + candidate stack) (✔)
 - [ ] Investigate OSM infrastructure support possibilities
 - [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
 - [x] Choose app licence — GPLv3 confirmed (✔)
