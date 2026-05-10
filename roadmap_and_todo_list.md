@@ -246,6 +246,8 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] Issue templates (bug report, feature request, path report)
 - [ ] CODE_OF_CONDUCT.md
 - [ ] SECURITY.md
+- [ ] Set up Ko-fi account for voluntary donations (hosting costs); add badge to
+      README and "Support MOROW" button to in-app About screen
 
 ---
 

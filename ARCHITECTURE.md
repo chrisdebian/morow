@@ -314,7 +314,19 @@ How walk data is returned to OSM:
 Rural footpaths are often in areas with poor mobile signal. The scope of offline
 support (tile caching, trace recording, deferred upload) is not yet defined.
 
-### Sustainability model
+### Sustainability model (✔)
 
-How the project sustains itself long-term: Ko-fi, Open Collective, donations button,
-none. Affects app store listing and CONTRIBUTING.md.
+**Decision:** Ko-fi, for voluntary donations to cover backend hosting costs.
+
+Ko-fi was chosen over Buy Me a Coffee (0% commission vs 5%) and Open Collective
+(too formal for a solo project at this stage). The framing is identical to the user
+— a small coffee-cup donation to keep the server running.
+
+**Where the link appears:**
+- README.md — a Ko-fi badge alongside the licence badge
+- In-app About screen — a single "Support MOROW" button linking to the Ko-fi page
+
+The donation ask is always framed around hosting costs, not development time.
+MOROW is free, open source, and will remain so regardless of donation levels.
+
+**To do before launch:** create the Ko-fi account and add the badge/link.
