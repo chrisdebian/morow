@@ -121,43 +121,68 @@ directly to OpenStreetMap's own APIs and never touch the MOROW backend.
 
 ```
 users
-  osm_user_id       bigint        PRIMARY KEY   -- from OSM OAuth; never store passwords
-  display_name      text                        -- cached from OSM, refreshed on login
-  joined_at         timestamptz
-  consent_at        timestamptz                 -- GDPR: when user agreed to data collection
-  consent_version   integer                     -- GDPR: which privacy notice version they accepted
-  anonymised_at     timestamptz   NULLABLE      -- set on account deletion before hard purge
+  osm_user_id         bigint        PRIMARY KEY   -- from OSM OAuth; never store passwords
+  display_name        text                        -- cached from OSM, refreshed on login
+  joined_at           timestamptz
+  consent_at          timestamptz                 -- GDPR: when user agreed to data collection
+  consent_version     integer                     -- GDPR: which privacy notice version they accepted
+  anonymised_at       timestamptz   NULLABLE      -- set on account deletion before hard purge
+  default_activity    text          DEFAULT 'walking'
+                                                  -- user's chosen profile; drives eligible way types
+                                                  -- 'walking' | 'cycling' | 'horse_riding' | 'driving'
 
 ways
-  osm_way_id        bigint        PRIMARY KEY   -- OSM way ID; rows created on first walk
-  walk_count        integer       DEFAULT 0     -- total walks across all users
-  last_walked_at    timestamptz
-  first_walked_at   timestamptz
-  first_walked_by   bigint        REFERENCES users  -- NULL after account deletion (anonymised)
+  osm_way_id          bigint        PRIMARY KEY   -- OSM way ID; rows created on first walk
+  designation         text                        -- OSM designation tag value at time of first walk
+                                                  -- 'public_footpath' | 'bridleway' |
+                                                  -- 'restricted_byway' | 'byway_open_to_all_vehicles'
+  walk_count          integer       DEFAULT 0     -- total walks across all users and activity types
+  last_walked_at      timestamptz
+  first_walked_at     timestamptz
+  first_walked_by     bigint        REFERENCES users  -- NULL after account deletion (anonymised)
 
 walks
-  walk_id           uuid          PRIMARY KEY
-  user_id           bigint        REFERENCES users ON DELETE CASCADE
-  started_at        timestamptz
-  ended_at          timestamptz
-  distance_m        integer
-  osm_trace_id      bigint        NULLABLE      -- OSM GPS trace ID, if uploaded by user
+  walk_id             uuid          PRIMARY KEY
+  user_id             bigint        REFERENCES users ON DELETE CASCADE
+  activity            text                        -- activity for this walk (may differ from default)
+                                                  -- 'walking' | 'cycling' | 'horse_riding' | 'driving'
+  started_at          timestamptz
+  ended_at            timestamptz
+  distance_m          integer
+  osm_trace_id        bigint        NULLABLE      -- OSM GPS trace ID, if uploaded by user
 
-walk_ways                                       -- which OSM way segments this walk covered
-  walk_id           uuid          REFERENCES walks ON DELETE CASCADE
-  osm_way_id        bigint        REFERENCES ways
-  distance_m        integer                     -- metres of this way covered
+walk_ways                                         -- which OSM way segments this walk covered
+  walk_id             uuid          REFERENCES walks ON DELETE CASCADE
+  osm_way_id          bigint        REFERENCES ways
+  distance_m          integer                     -- metres of this way covered
   PRIMARY KEY (walk_id, osm_way_id)
 
-points_events                                   -- audit trail; source of truth for all scores
-  id                bigserial     PRIMARY KEY
-  user_id           bigint        REFERENCES users ON DELETE CASCADE
-  walk_id           uuid          REFERENCES walks ON DELETE CASCADE
-  osm_way_id        bigint        REFERENCES ways
-  points            integer
-  reason            text          -- 'distance' | 'first_morow_walk' | 'rare_path' | 'condition_report'
-  earned_at         timestamptz
+points_events                                     -- audit trail; source of truth for all scores
+  id                  bigserial     PRIMARY KEY
+  user_id             bigint        REFERENCES users ON DELETE CASCADE
+  walk_id             uuid          REFERENCES walks ON DELETE CASCADE
+  osm_way_id          bigint        REFERENCES ways
+  points              integer
+  reason              text          -- 'distance' | 'first_morow_walk' | 'rare_path' | 'condition_report'
+  earned_at           timestamptz
 ```
+
+**Activity type → eligible OSM designations:**
+
+| User activity | Eligible `designation` values |
+|---------------|-------------------------------|
+| Walking | `public_footpath`, `bridleway`, `restricted_byway`, `byway_open_to_all_vehicles` |
+| Cycling | `bridleway`, `restricted_byway`, `byway_open_to_all_vehicles` |
+| Horse riding | `bridleway`, `restricted_byway`, `byway_open_to_all_vehicles` |
+| Driving (4x4) | `byway_open_to_all_vehicles` only |
+
+The activity filter is applied client-side when rendering the map (only eligible ways are
+highlighted) and server-side when validating a walk submission. This table is the
+authoritative definition — any change to it is a breaking change.
+
+**Leaderboard:** A single combined leaderboard ranks by total points across all activities.
+User profiles show a per-activity breakdown. Activity-specific leaderboards can be added
+in a later phase if demand warrants it.
 
 **Leaderboard query:**
 ```sql
@@ -216,7 +241,56 @@ active. On account deletion, personal data is purged immediately (not after a
 grace period, unless the user requests a grace period). Aggregate path statistics
 (`ways` table) are retained indefinitely — they are not personal data.
 
-### Gamification mechanics
+---
+
+## Community Contribution Reporting
+
+A regular, public record of MOROW's collective OSM contribution serves two purposes:
+it demonstrates the app's value to the OSM community and to prospective users, and it
+creates accountability — the project cannot claim to improve OSM without showing the
+numbers.
+
+**What can be reported, derived entirely from non-personal aggregate data:**
+
+| Metric | Source |
+|--------|--------|
+| GPS traces uploaded to OSM this month | Count of `walks.osm_trace_id IS NOT NULL` |
+| Total km of PRoW recorded | SUM of `walks.distance_m` |
+| New paths walked for the first time | COUNT of `ways` WHERE `first_walked_at` in period |
+| Paths walked after 12+ months of inactivity | `ways` WHERE gap between `last_walked_at` and prior walk > 1 year |
+| Condition reports submitted | `points_events` WHERE reason = 'condition_report' |
+| Active users this month | COUNT DISTINCT `walks.user_id` in period |
+| Breakdown by activity type | GROUP BY `walks.activity` |
+
+None of these figures are personal data — they are community aggregates and can be
+published freely.
+
+**Delivery formats (phased):**
+
+1. **In-app stats screen (Phase 2)** — a simple "Community" tab showing monthly totals
+   and a running all-time counter. Gives every user a sense of collective impact.
+
+2. **Public API endpoint (Phase 3)** — a JSON endpoint at `/api/v1/stats?period=monthly`
+   returning the aggregate metrics above. This allows the data to be consumed by
+   external tools, dashboards, and other apps.
+
+3. **Monthly OSM diary / blog post (Phase 3)** — a brief community update posted to the
+   OSM diary. Keeps the OSM community informed and builds the project's credibility
+   ahead of the OSMF microgrant application and any SotM presentation.
+
+**Cross-app contribution reporting:**
+The public API endpoint design should be proposed as a lightweight standard that any
+OSM-contributing app could implement — StreetComplete, Every Door, MapComplete, and
+others each have their own contribution metrics that are currently not comparable or
+aggregatable. A simple common JSON schema (`app_name`, `period`, `traces_uploaded`,
+`edits_made`, `active_users`, etc.) would allow a meta-dashboard to show the OSM
+community the combined value of all contribution tools. This idea is worth raising on
+the OSM community forum and with the StreetComplete maintainers once MOROW has a
+working implementation to point to.
+
+---
+
+## Open Questions
 
 The scoring system is not yet defined in detail:
 

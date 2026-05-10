@@ -118,7 +118,9 @@ Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written
 - [x] User types defined: walkers (v1); all other path users on roadmap (✔)
 - [x] Authentication approach settled: OSM OAuth 2.0 (✔)
 - [x] First-run UX sketched (✔)
-- [x] Eligible path definition agreed: OSM `designation=public_footpath` (✔)
+- [x] Eligible path types agreed: `public_footpath` (v1 walkers); `bridleway` and
+      `restricted_byway` added for cyclists and horse riders; `byway_open_to_all_vehicles`
+      for 4x4/driving. Activity profile drives eligible way types. See `ARCHITECTURE.md`. (✔)
 - [x] Core scoring principle agreed: bonus for lesser-walked / first-walked paths (✔)
 - [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — in progress (✔ partially complete)
 - [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
@@ -155,13 +157,15 @@ Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written
 
 Goal: Working "hello map" on Android and iOS. No gamification yet.
 
-- [ ] Choose and confirm tech stack (Flutter or alternative)
-- [ ] Scaffold project with CI (Forgejo Actions or equivalent open source CI)
-- [ ] Integrate OSM tile rendering (open source tile provider)
-- [ ] Implement OSM OAuth 2.0 login flow
+- [x] Tech stack: Flutter (✔) — see "Settled so far" above
+- [ ] Scaffold project with CI (Forgejo Actions)
+- [ ] Integrate OSM tile rendering (`flutter_map` + open source tile provider)
+- [ ] Implement OSM OAuth 2.0 login flow with GDPR consent screen
+- [ ] Activity profile selection on first run ("I'm walking / cycling / horse riding / driving")
+      — drives which OSM designation types are highlighted on the map
 - [ ] Request and handle device permissions (fine-grained location, storage)
 - [ ] Display OSM map centred on user location
-- [ ] Highlight nearest eligible public footpath
+- [ ] Highlight nearest eligible PRoW for the user's chosen activity type
 - [ ] README.md (mission, non-goals, getting started, build instructions)
 - [ ] CONTRIBUTING.md
 - [x] LICENCE file — GPLv3 (✔)
@@ -177,8 +181,10 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [ ] GPX export
 - [ ] OSM GPS trace upload (via OSM API)
 - [ ] Walk history (local storage)
-- [ ] Path "walked" status on map
-- [ ] Basic points system (distance-based)
+- [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
+- [ ] Basic points system (distance-based, activity-aware)
+- [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
+      new paths walked for the first time, active users; breakdown by activity type
 
 ---
 
@@ -188,10 +194,16 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
 - [ ] Bonus points for paths with no recent trace
 - [ ] Bonus points for first-ever MOROW walk of a path
-- [ ] User profile / points total
+- [ ] User profile / points total with per-activity breakdown
 - [ ] Walk history with points earned
 - [ ] (TBD) Leaderboard — to be decided; privacy implications to consider
 - [ ] (TBD) Badges / achievements
+- [ ] Public contribution stats API endpoint (`/api/v1/stats?period=monthly`) —
+      aggregate metrics only, no personal data; enables external dashboards
+- [ ] Monthly OSM diary post reporting community contribution figures
+- [ ] Propose cross-app contribution reporting standard to OSM community forum
+      and StreetComplete maintainers (common JSON schema so multiple apps'
+      contributions can be compared and aggregated)
 
 ---
 
