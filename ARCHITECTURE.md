@@ -97,22 +97,124 @@ combined use. Investigation deferred to a later phase.
 These decisions are not yet settled. No code should be written that assumes an answer
 to any of them.
 
-### Backend approach
+### Backend approach (✔)
 
-The gamification league table, "first to walk" status, and path recency colour-coding
-all require a central store of walk history. This cannot live only on a single device.
+**Decision:** Self-hosted Hetzner VPS (EU data centre) running PostgreSQL. Cloud
+providers rejected (proprietary dependency, cost at scale). OSMF Operations WG does
+not host third-party community apps — the right OSMF relationship is a microgrant
+application to the Engineering Working Group (see `docs/osmf_microgrant_proposal.md`).
 
-Options under consideration:
+**Hosting:** Hetzner CAX11 (2 ARM vCPUs, 4 GB RAM, 40 GB NVMe, ~£4–5/month).
+EU data centre required for GDPR compliance. Hetzner provides a standard Data
+Processing Agreement (DPA) — this must be signed before launch.
 
-| Option | Pros | Cons |
-|--------|------|------|
-| Self-hosted VPS (e.g. Hetzner) | Full control, low cost, open source stack | Maintenance burden on core team |
-| Cloud provider (AWS/GCP) | Managed, scalable | Cost, proprietary dependency |
-| OSMF infrastructure | Aligned with mission, community credibility | Not guaranteed; requires proposal and relationship |
+**Database:** PostgreSQL. No PostGIS required (spatial matching done client-side —
+see below).
 
-**Recommended next step:** Approach the OSMF Operations Working Group before any
-architecture is locked. Even if OSMF hosting is not available, the conversation is
-worth having early.
+---
+
+#### Data model (✔)
+
+The backend stores only what cannot live on a single device: cross-user walk
+history, path statistics, and leaderboard scores. GPS traces and OSM edits go
+directly to OpenStreetMap's own APIs and never touch the MOROW backend.
+
+```
+users
+  osm_user_id       bigint        PRIMARY KEY   -- from OSM OAuth; never store passwords
+  display_name      text                        -- cached from OSM, refreshed on login
+  joined_at         timestamptz
+  consent_at        timestamptz                 -- GDPR: when user agreed to data collection
+  consent_version   integer                     -- GDPR: which privacy notice version they accepted
+  anonymised_at     timestamptz   NULLABLE      -- set on account deletion before hard purge
+
+ways
+  osm_way_id        bigint        PRIMARY KEY   -- OSM way ID; rows created on first walk
+  walk_count        integer       DEFAULT 0     -- total walks across all users
+  last_walked_at    timestamptz
+  first_walked_at   timestamptz
+  first_walked_by   bigint        REFERENCES users  -- NULL after account deletion (anonymised)
+
+walks
+  walk_id           uuid          PRIMARY KEY
+  user_id           bigint        REFERENCES users ON DELETE CASCADE
+  started_at        timestamptz
+  ended_at          timestamptz
+  distance_m        integer
+  osm_trace_id      bigint        NULLABLE      -- OSM GPS trace ID, if uploaded by user
+
+walk_ways                                       -- which OSM way segments this walk covered
+  walk_id           uuid          REFERENCES walks ON DELETE CASCADE
+  osm_way_id        bigint        REFERENCES ways
+  distance_m        integer                     -- metres of this way covered
+  PRIMARY KEY (walk_id, osm_way_id)
+
+points_events                                   -- audit trail; source of truth for all scores
+  id                bigserial     PRIMARY KEY
+  user_id           bigint        REFERENCES users ON DELETE CASCADE
+  walk_id           uuid          REFERENCES walks ON DELETE CASCADE
+  osm_way_id        bigint        REFERENCES ways
+  points            integer
+  reason            text          -- 'distance' | 'first_morow_walk' | 'rare_path' | 'condition_report'
+  earned_at         timestamptz
+```
+
+**Leaderboard query:**
+```sql
+SELECT user_id, SUM(points) AS total
+FROM points_events
+GROUP BY user_id
+ORDER BY total DESC;
+```
+
+Points are stored as events (not a running total) so the leaderboard can always be
+recalculated from scratch if the scoring formula changes.
+
+---
+
+#### Spatial matching: client-side (✔)
+
+The client already holds the OSM map data needed to display footpaths. It computes
+which OSM way IDs the GPS trace overlaps and sends the resulting list to the backend.
+The backend records the ways — no PostGIS or server-side geometry processing needed.
+
+**Spoofing risk:** a determined cheater could submit fake way IDs. Mitigation: the
+GPS trace is simultaneously uploaded to OSM, creating a permanent public audit trail.
+Server-side validation can be added in a later phase if abuse becomes a problem.
+
+---
+
+#### GDPR compliance (✔)
+
+Walk history (`walk_ways`) is personal data — it records where a user was and when.
+GDPR applies to all UK and EU users.
+
+**Lawful basis:** Consent (Article 6(1)(a)). Users explicitly agree to data collection
+before their first walk. The `users.consent_at` and `users.consent_version` fields
+record this.
+
+**Right to erasure (Article 17):** Account deletion cascades through `walks`,
+`walk_ways`, and `points_events` via `ON DELETE CASCADE`. The `ways` table is
+aggregate (not personal) — walk counts are preserved. The `first_walked_by` field
+is set to NULL (anonymised, not deleted) so path statistics remain intact.
+
+**Right of access (Article 15):** A data export endpoint must be provided at launch.
+It returns all of a user's walks, walk_ways, and points_events as a downloadable file.
+
+**Data minimisation (Article 5(1)(c)):** The backend stores only what the
+gamification features require. No precise GPS coordinates are stored server-side —
+only OSM way IDs and distances.
+
+**Data residency:** Hetzner EU data centre. A signed DPA with Hetzner is required
+before any personal data is processed.
+
+**Privacy notice:** Must be written and published before launch. To be added as
+`docs/privacy_notice.md` and linked from the app's first-run consent screen.
+
+**Data retention:** Walk data is retained for as long as the user's account is
+active. On account deletion, personal data is purged immediately (not after a
+grace period, unless the user requests a grace period). Aggregate path statistics
+(`ways` table) are retained indefinitely — they are not personal data.
 
 ### Gamification mechanics
 

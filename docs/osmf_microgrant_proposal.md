@@ -89,9 +89,9 @@ A modest grant to cover infrastructure costs during the initial development and 
 
 | Item | Cost | Notes |
 |------|------|-------|
-| Hetzner VPS — backend server (2 years) | £TBD | Size to be determined once backend requirements are defined (see open question below) |
+| Hetzner CAX11 VPS — backend server (2 years) | £115 | ~£4.80/month; EU data centre for GDPR compliance; PostgreSQL backend for walk history, leaderboard, path statistics |
 | State of the Map conference attendance | £400 | Travel + registration to present MOROW to the OSM community |
-| **Total** | **£TBD** | Well within the £6,000 per-project limit |
+| **Total** | **£515** | Well within the £6,000 per-project limit |
 
 We are not requesting payment for development time. All development is contributed
 voluntarily. App code is hosted on Codeberg (free, open source). The grant covers only
@@ -99,11 +99,9 @@ the backend hosting cost and conference attendance — the costs that would othe
 prevent a solo volunteer developer from launching and sustaining an open-source OSM
 contribution tool.
 
-> **Open question — backend requirements:** The backend is needed for walk history,
-> "first walk" status, path recency, and leaderboard data. The exact data model, expected
-> user load, and storage requirements have not yet been sized. This section will be
-> completed once the backend architecture is defined (Phase 0 open question). The VPS
-> line item above is a placeholder pending that decision.
+The backend stores only what cannot live on a single device: cross-user path walk
+counts, "first walk" records, and leaderboard scores. GPS traces go directly to OSM's
+own API. The data model is documented in `ARCHITECTURE.md`.
 
 ---
 

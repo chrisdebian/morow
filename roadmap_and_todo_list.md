@@ -73,13 +73,21 @@ before any architecture or technology decisions are made.
 
 ### Still to be decided in Phase 0
 
-- [ ] **Backend approach** — the gamification league table, "first to track" status, and path recency colour-coding all require a central store of walk history that cannot live only on a single device. A lightweight hosted database is almost certainly needed. Decide early — this shapes the entire architecture. Options: self-hosted VPS (most control), cloud (AWS/GCP/Hetzner), or OSM infrastructure (see below). Approach the OSM Foundation *before* the first code commit to understand what support is available — waiting until the app has traction is too late to influence the architecture.
-- [ ] **OSM Foundation infrastructure support** — OSMF has previously provided server resources to projects that demonstrably improve OSM data quality. MOROW's core loop (walk a path → GPS trace → OSM upload) is a direct improvement mechanism. Draft a brief proposal for OSMF once the architecture decision above is made; contact the Operations Working Group. Even if OSMF hosting is not available, a formal relationship with OSMF or a local chapter (e.g. OSMUK) would strengthen the project's legitimacy and community reach.
+- [x] **Backend approach** — Hetzner CAX11 VPS, EU data centre, PostgreSQL. Full data
+      model settled and documented in `ARCHITECTURE.md`. Client-side spatial matching
+      (no PostGIS). GDPR compliance built into schema from day one. (✔)
+- [x] **OSM Foundation infrastructure support** — researched; OSMF Operations WG does
+      not host third-party apps. Correct route is OSMF EWG Microgrant. Proposal drafted
+      at `docs/osmf_microgrant_proposal.md`; submit when Phase 1 is complete. (✔)
 - [x] Tech stack — Flutter (Dart), Android-first, iOS extensible. See "Settled so far" above for full rationale. (✔)
 - [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
 - [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
 - [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
-- [ ] Privacy policy approach
+- [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
+      Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
+      and right of access both require backend endpoints. Write `docs/privacy_notice.md`
+      before Phase 1 launch; link from first-run consent screen. Sign DPA with Hetzner
+      before any personal data is processed.
 - [ ] Offline capability requirements
 - [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
 - [ ] **Licensing clarification for ARCHITECTURE.md** — app code is GPLv3; data contributions (GPS traces, OSM edits) go through OSM Contributor Terms (accepted at account creation via OSM OAuth 2.0 login), which grants OSM the right to use them under ODbL. GPLv3 and ODbL are not in conflict here because the code licence and the data licence apply to different things. Document this explicitly in ARCHITECTURE.md so it is clear no dual-licensing of the app code is needed.
