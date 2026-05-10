@@ -111,8 +111,9 @@ Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written
 - [x] Choose app licence — GPLv3 confirmed (✔)
 - [x] LICENCE file created (✔)
 - [ ] Set up Codeberg repository structure (issues, labels, milestones)
-- [ ] Create MOROW repo on Codeberg (private initially)
-- [ ] Push initial commit (README.md, roadmap_and_todo_list.md, REQUIREMENTS.md, LICENCE)
+- [x] Create MOROW repo on Codeberg (private initially) (✔)
+- [x] Push initial commit (README.md, roadmap_and_todo_list.md, REQUIREMENTS.md, LICENCE) (✔)
+- [x] CLAUDE.md, .gitignore, and Forgejo CI scaffold added (✔)
 - [ ] Tidy up GitHub repo — update README with prominent redirect link to Codeberg, then archive
 
 ---
