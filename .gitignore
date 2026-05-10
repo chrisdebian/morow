@@ -1,0 +1,45 @@
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.g.dart
+*.freezed.dart
+
+# Android
+local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# iOS / macOS
+Pods/
+*.xcworkspace/xcuserdata/
+DerivedData/
+*.ipa
+
+# Python (analysis scripts)
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Secrets
+*.env
+*.pem
