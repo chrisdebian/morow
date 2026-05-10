@@ -115,17 +115,23 @@ Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written
 - [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — in progress (✔ partially complete)
 - [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
 - [x] Draft `ARCHITECTURE.md` (principles + candidate stack) (✔)
-- [ ] Approach OSMF about infrastructure support — sub-tasks:
-  - [ ] Identify the right contact: OSMF Operations Working Group (ops@osmfoundation.org)
-        and/or the Engineering Working Group; also consider OSMUK as a closer first contact
-  - [ ] Research what OSMF has hosted before (tile servers, Nominatim, etc.) and what they
-        typically require from applicants (open source, demonstrable OSM benefit, lightweight)
-  - [ ] Draft a short project proposal (one page): what MOROW is, how it benefits OSM data
-        quality, what infrastructure we need (lightweight backend for walk history / leaderboard),
-        estimated load, our open source commitment
-  - [ ] Draft covering email — concise, no hype; lead with the OSM benefit, not the gamification
-  - [ ] Send to OSMF Operations WG and record response in roadmap
-  - [ ] If OSMF hosting not available: evaluate self-hosted VPS (Hetzner) as fallback
+- [ ] Approach OSMF and OSMUK — sub-tasks:
+  - [x] Research correct routes (✔)
+        - OSMF Operations WG manages OSMF's own infrastructure only — NOT a route for
+          community app hosting. Do not approach them about MOROW's backend.
+        - **OSMF Engineering Working Group Microgrant** is the right route: up to £6,000
+          per project from a £30,000 annual pool for open-source software that benefits OSM.
+          Applications via GitHub; contact engineering@osmfoundation.org. Runs annually —
+          2025 programme closed; watch for 2026 announcement.
+        - **OSMUK** (osmuk.org, board@osmuk.org) — UK local chapter; worth a short
+          introductory email for community alignment, not for funding or hosting.
+        - **Backend hosting:** plan to self-host on Hetzner VPS (~£8/month). Microgrant
+          could cover this cost if awarded.
+  - [x] Draft OSMF EWG Microgrant proposal — see `docs/osmf_microgrant_proposal.md` (✔)
+  - [ ] Draft OSMUK introduction email
+  - [ ] Monitor OSMF blog/forum for 2026 microgrant programme announcement
+  - [ ] Submit microgrant application once: (a) 2026 programme is open AND (b) Phase 1 is complete
+  - [ ] Record OSMF and OSMUK responses in roadmap
 - [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
 - [x] Choose app licence — GPLv3 confirmed (✔)
 - [x] LICENCE file created (✔)
