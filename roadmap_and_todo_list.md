@@ -115,7 +115,17 @@ Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written
 - [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — in progress (✔ partially complete)
 - [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
 - [x] Draft `ARCHITECTURE.md` (principles + candidate stack) (✔)
-- [ ] Investigate OSM infrastructure support possibilities
+- [ ] Approach OSMF about infrastructure support — sub-tasks:
+  - [ ] Identify the right contact: OSMF Operations Working Group (ops@osmfoundation.org)
+        and/or the Engineering Working Group; also consider OSMUK as a closer first contact
+  - [ ] Research what OSMF has hosted before (tile servers, Nominatim, etc.) and what they
+        typically require from applicants (open source, demonstrable OSM benefit, lightweight)
+  - [ ] Draft a short project proposal (one page): what MOROW is, how it benefits OSM data
+        quality, what infrastructure we need (lightweight backend for walk history / leaderboard),
+        estimated load, our open source commitment
+  - [ ] Draft covering email — concise, no hype; lead with the OSM benefit, not the gamification
+  - [ ] Send to OSMF Operations WG and record response in roadmap
+  - [ ] If OSMF hosting not available: evaluate self-hosted VPS (Hetzner) as fallback
 - [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
 - [x] Choose app licence — GPLv3 confirmed (✔)
 - [x] LICENCE file created (✔)
