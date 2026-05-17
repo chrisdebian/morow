@@ -1,12 +1,12 @@
 # MOROW – Roadmap and To-Do List
 
-**Aim:** An open source, cross-platform app to explore, log, preserve, and promote Public Rights of
+**Aim:** An open source, Android-first (iOS extensible) app to explore, log, preserve, and promote Public Rights of
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)
 **Approach:** Requirements-first, incremental delivery
 **Focus:** Requirements → Architecture → v1 Core → Gamification → OSM Contribution (in that order)
-**Version:** 0.1 (Created 2026-03-19)
+**Version:** 0.2 (Created 2026-03-19, updated 2026-05-17)
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
