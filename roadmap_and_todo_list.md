@@ -3,26 +3,26 @@
 **Aim:** An open source, Android-first (iOS extensible) app to explore, log, preserve, and promote Public Rights of
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
-**Project:** MOROW (Maintaining Our Rights of Way)
-**Approach:** Requirements-first, incremental delivery
-**Focus:** Requirements → Architecture → v1 Core → Gamification → OSM Contribution (in that order)
-**Version:** 0.2 (Created 2026-03-19, updated 2026-05-17)
+**Project:** MOROW (Maintaining Our Rights of Way)  
+**Version:** 0.2 (Created 2026-03-19, updated 2026-05-18)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
 > can be inserted between existing ones (e.g. Phase 1.5, Phase 2a) as the project evolves.
 > Numbers may reach into the hundreds. What matters is the order, not the label.
 
-**Philosophy:**
+---
+
+## Part 1 — Background & Decisions
+
+### Philosophy
 
 - Open source dependencies always preferred; proprietary only where no viable alternative exists
 - Accessibility is a first-class concern, not an afterthought — all path user types are equal citizens
 - Give back to OSM; every walk should have the potential to improve the map
 - One decision at a time; no architecture choices before requirements are settled
 
----
-
-## Architecture Principles (✔ settled)
+### Architecture Principles (settled)
 
 1. **Open source first.** Open source solutions are always preferred over proprietary alternatives.
    Proprietary options are only considered where no viable open source equivalent exists.
@@ -36,16 +36,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 5. **Privacy by design.** Opt-in data collection only. Users must understand what is shared and with
    whom before any data leaves the device.
 
----
-
-## Current Status — Requirements Gathering
-
-**Current Phase: 0 — Requirements & Planning**
-
-Requirements are being gathered conversationally and will be consolidated into a `REQUIREMENTS.md`
-before any architecture or technology decisions are made.
-
-### Settled so far
+### Settled Decisions
 
 - **Name:** MOROW — Maintaining Our Rights of Way (✔)
 - **Repository:** Codeberg (primary); GitHub may be used as a mirror (✔)
@@ -70,30 +61,20 @@ before any architecture or technology decisions are made.
 - **v1 user type:** Walkers (✔)
 - **Roadmap commitment:** Wheelchair users, cyclists, horse riders — equal citizens, explicitly
   committed to on the roadmap, not afterthoughts (✔)
+- **Backend approach:** Hetzner CAX11 VPS, EU data centre, PostgreSQL. Full data
+  model settled and documented in `ARCHITECTURE.md`. Client-side spatial matching
+  (no PostGIS). GDPR compliance built into schema from day one. (✔)
+- **OSM Foundation infrastructure support:** researched; OSMF Operations WG does
+  not host third-party apps. Correct route is OSMF EWG Microgrant. Proposal drafted
+  at `docs/osmf_microgrant_proposal.md`; submit when Phase 1 is complete. (✔)
+- **Eligible path types:** `public_footpath` (v1 walkers); `bridleway` and
+  `restricted_byway` added for cyclists and horse riders; `byway_open_to_all_vehicles`
+  for 4x4/driving. Activity profile drives eligible way types. See `ARCHITECTURE.md`. (✔)
+- **Core scoring principle agreed:** bonus for lesser-walked / first-walked paths (✔)
+- **App licence:** GPLv3 confirmed (✔)
+- **Licensing clarification for ARCHITECTURE.md** — app code is GPLv3; data contributions go through OSM Contributor Terms (accepted at account creation via OSM OAuth 2.0 login), which grants OSM the right to use them under ODbL. GPLv3 and ODbL are not in conflict — the code licence and the data licence apply to different things. Document explicitly in ARCHITECTURE.md. (✔)
 
-### Still to be decided in Phase 0
-
-- [x] **Backend approach** — Hetzner CAX11 VPS, EU data centre, PostgreSQL. Full data
-      model settled and documented in `ARCHITECTURE.md`. Client-side spatial matching
-      (no PostGIS). GDPR compliance built into schema from day one. (✔)
-- [x] **OSM Foundation infrastructure support** — researched; OSMF Operations WG does
-      not host third-party apps. Correct route is OSMF EWG Microgrant. Proposal drafted
-      at `docs/osmf_microgrant_proposal.md`; submit when Phase 1 is complete. (✔)
-- [x] Tech stack — Flutter (Dart), Android-first, iOS extensible. See "Settled so far" above for full rationale. (✔)
-- [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
-- [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
-- [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
-- [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
-      Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
-      and right of access both require backend endpoints. Write `docs/privacy_notice.md`
-      before Phase 1 launch; link from first-run consent screen. Sign DPA with Hetzner
-      before any personal data is processed.
-- [ ] Offline capability requirements
-- [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
-- [ ] **Licensing clarification for ARCHITECTURE.md** — app code is GPLv3; data contributions (GPS traces, OSM edits) go through OSM Contributor Terms (accepted at account creation via OSM OAuth 2.0 login), which grants OSM the right to use them under ODbL. GPLv3 and ODbL are not in conflict here because the code licence and the data licence apply to different things. Document this explicitly in ARCHITECTURE.md so it is clear no dual-licensing of the app code is needed.
-- [ ] **App icon / logo** — decide visual identity before the first public release. Leading candidate: the yellow waymarker arrow (universally recognised UK PRoW symbol; simple enough for a 48dp launcher icon; culturally specific to rights of way, not just generic hiking). Other options explored: stile silhouette, footprint on a map grid, winding path viewed from above, circular waymarker disc. Whichever is chosen: must work at small sizes, must not include the wordmark on the launcher icon (graphic alone carries the identity), and must be licensed compatibly with GPLv3.
-
-### Useful external resources identified
+### Useful External Resources
 
 - **osm.mathmos.net/prow/** — Rob's OSM Stuff; PRoW progress tool, open data availability by
   authority, OSM tagging guidance for `designation=*` and `prow_ref=*`. Key reference for
@@ -107,57 +88,49 @@ before any architecture or technology decisions are made.
 
 ---
 
-## Phase 0 — Requirements & Planning
+## Part 2 — Current Status
 
-Goal: Produce `REQUIREMENTS.md` and `ARCHITECTURE.md` before any code is written.
+**Current Phase: 0 — Requirements & Planning**
 
-- [x] OSM diary entry reviewed — original concept documented (2023-06-24) (✔)
-- [x] GitHub repo reviewed — Flutter approach noted; MOROW_old archived (✔)
-- [x] Codeberg confirmed as primary repository host (✔)
-- [x] Architecture Principle #1 confirmed: open source first (✔)
-- [x] User types defined: walkers (v1); all other path users on roadmap (✔)
-- [x] Authentication approach settled: OSM OAuth 2.0 (✔)
-- [x] First-run UX sketched (✔)
-- [x] Eligible path types agreed: `public_footpath` (v1 walkers); `bridleway` and
-      `restricted_byway` added for cyclists and horse riders; `byway_open_to_all_vehicles`
-      for 4x4/driving. Activity profile drives eligible way types. See `ARCHITECTURE.md`. (✔)
-- [x] Core scoring principle agreed: bonus for lesser-walked / first-walked paths (✔)
-- [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — in progress (✔ partially complete)
-- [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
-- [x] Draft `ARCHITECTURE.md` (principles + candidate stack) (✔)
+Requirements are being gathered conversationally and will be consolidated into a `REQUIREMENTS.md`
+before any architecture or technology decisions are made. Initial drafts of `REQUIREMENTS.md` and
+`ARCHITECTURE.md` are complete; several Phase 0 items remain open.
+
+### Still to be decided in Phase 0
+
+- [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
+- [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
+- [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
+- [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
+      Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
+      and right of access both require backend endpoints. Write `docs/privacy_notice.md`
+      before Phase 1 launch; link from first-run consent screen. Sign DPA with Hetzner
+      before any personal data is processed.
+- [ ] Offline capability requirements
+- [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
+- [ ] **App icon / logo** — decide visual identity before the first public release. Leading candidate: the yellow waymarker arrow (universally recognised UK PRoW symbol; simple enough for a 48dp launcher icon; culturally specific to rights of way, not just generic hiking). Other options explored: stile silhouette, footprint on a map grid, winding path viewed from above, circular waymarker disc. Whichever is chosen: must work at small sizes, must not include the wordmark on the launcher icon (graphic alone carries the identity), and must be licensed compatibly with GPLv3.
+
+---
+
+## Part 3 — Open Work
+
+### Phase 0 — Remaining Tasks
+
 - [ ] Approach OSMF and OSMUK — sub-tasks:
-  - [x] Research correct routes (✔)
-        - OSMF Operations WG manages OSMF's own infrastructure only — NOT a route for
-          community app hosting. Do not approach them about MOROW's backend.
-        - **OSMF Engineering Working Group Microgrant** is the right route: up to £6,000
-          per project from a £30,000 annual pool for open-source software that benefits OSM.
-          Applications via GitHub; contact engineering@osmfoundation.org. Runs annually —
-          2025 programme closed; watch for 2026 announcement.
-        - **OSMUK** (osmuk.org, board@osmuk.org) — UK local chapter; worth a short
-          introductory email for community alignment, not for funding or hosting.
-        - **Backend hosting:** plan to self-host on Hetzner VPS (~£8/month). Microgrant
-          could cover this cost if awarded.
-  - [x] Draft OSMF EWG Microgrant proposal — see `docs/osmf_microgrant_proposal.md` (✔)
   - [ ] Draft OSMUK introduction email
   - [ ] Monitor OSMF blog/forum for 2026 microgrant programme announcement
   - [ ] Submit microgrant application once: (a) 2026 programme is open AND (b) Phase 1 is complete
   - [ ] Record OSMF and OSMUK responses in roadmap
 - [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
-- [x] Choose app licence — GPLv3 confirmed (✔)
-- [x] LICENCE file created (✔)
 - [ ] Set up Codeberg repository structure (issues, labels, milestones)
-- [x] Create MOROW repo on Codeberg (private initially) (✔)
-- [x] Push initial commit (README.md, roadmap_and_todo_list.md, REQUIREMENTS.md, LICENCE) (✔)
-- [x] CLAUDE.md, .gitignore, and Forgejo CI scaffold added (✔)
 - [ ] Tidy up GitHub repo — update README with prominent redirect link to Codeberg, then archive
 
 ---
 
-## Phase 1 — Project Scaffold
+### Phase 1 — Project Scaffold
 
 Goal: Working "hello map" on Android and iOS. No gamification yet.
 
-- [x] Tech stack: Flutter (✔) — see "Settled so far" above
 - [ ] Scaffold project with CI (Forgejo Actions)
 - [ ] Integrate OSM tile rendering (`flutter_map` + open source tile provider)
 - [ ] Implement OSM OAuth 2.0 login flow with GDPR consent screen
@@ -168,12 +141,11 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 - [ ] Highlight nearest eligible PRoW for the user's chosen activity type
 - [ ] README.md (mission, non-goals, getting started, build instructions)
 - [ ] CONTRIBUTING.md
-- [x] LICENCE file — GPLv3 (✔)
 - [ ] Basic CI: lint, build, test
 
 ---
 
-## Phase 2 — Core Walk Logging
+### Phase 2 — Core Walk Logging
 
 Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 
@@ -188,7 +160,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 
 ---
 
-## Phase 3 — Gamification
+### Phase 3 — Gamification
 
 Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
@@ -207,7 +179,7 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
 ---
 
-## Phase 4 — OSM Quality Contribution
+### Phase 4 — OSM Quality Contribution
 
 Goal: Users can flag map quality issues discovered during walks.
 
@@ -219,7 +191,7 @@ Goal: Users can flag map quality issues discovered during walks.
 
 ---
 
-## Phase 5 — Accessibility & Broader Path Users
+### Phase 5 — Accessibility & Broader Path Users
 
 Goal: Full support for wheelchair users, cyclists, horse riders, and other path user types.
 This phase is explicitly committed to; these users are equal citizens in MOROW's vision.
@@ -232,7 +204,7 @@ This phase is explicitly committed to; these users are equal citizens in MOROW's
 
 ---
 
-## Phase 6 — Distribution & Community
+### Phase 6 — Distribution & Community
 
 Goal: App available to a wider audience; community contribution enabled.
 
@@ -251,11 +223,10 @@ Goal: App available to a wider audience; community contribution enabled.
 
 ---
 
-## Parking Lot — Ideas to Revisit
+### Parking Lot — Ideas to Revisit
 
 These are worth keeping but not yet prioritised:
 
-- **OSM infrastructure hosting** — resolved; see Phase 0 OSMF/OSMUK tasks above. (✔)
 - **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
   reclaimed routes.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
@@ -269,3 +240,41 @@ These are worth keeping but not yet prioritised:
   GPS traces uploaded, km walked, etc. Buildable once the Phase 3 public stats API
   (`/api/v1/stats`) exists — shields.io supports a custom JSON endpoint and renders it
   as a badge automatically. Would sit in the README alongside the Ko-fi badge.
+
+---
+
+## Part 4 — Completed Work
+
+### Phase 0 — Completed Items
+
+- [x] OSM diary entry reviewed — original concept documented (2023-06-24) (✔)
+- [x] GitHub repo reviewed — Flutter approach noted; MOROW_old archived (✔)
+- [x] Codeberg confirmed as primary repository host (✔)
+- [x] Architecture Principle #1 confirmed: open source first (✔)
+- [x] User types defined: walkers (v1); all other path users on roadmap (✔)
+- [x] Authentication approach settled: OSM OAuth 2.0 (✔)
+- [x] First-run UX sketched (✔)
+- [x] Eligible path types agreed (see Settled Decisions above) (✔)
+- [x] Core scoring principle agreed: bonus for lesser-walked / first-walked paths (✔)
+- [x] Complete requirements questions (users, features, gamification, OSM integration, tech, NFRs) — partially complete (✔)
+- [x] Draft `REQUIREMENTS.md` — initial draft complete; will be updated as requirements are confirmed (✔)
+- [x] Draft `ARCHITECTURE.md` (principles + candidate stack) (✔)
+- [x] Approach OSMF and OSMUK — research routes (✔)
+  - OSMF Operations WG manages OSMF's own infrastructure only — NOT a route for community app hosting.
+  - **OSMF Engineering Working Group Microgrant** is the right route: up to £6,000 per project from a £30,000 annual pool. Applications via GitHub; contact engineering@osmfoundation.org. Runs annually — 2025 programme closed; watch for 2026 announcement.
+  - **OSMUK** (osmuk.org, board@osmuk.org) — UK local chapter; worth a short introductory email for community alignment, not for funding or hosting.
+  - **Backend hosting:** plan to self-host on Hetzner VPS (~£8/month). Microgrant could cover this cost if awarded.
+- [x] Draft OSMF EWG Microgrant proposal — see `docs/osmf_microgrant_proposal.md` (✔)
+- [x] Choose app licence — GPLv3 confirmed (✔)
+- [x] LICENCE file created (✔)
+- [x] Create MOROW repo on Codeberg (private initially) (✔)
+- [x] Push initial commit (README.md, roadmap_and_todo_list.md, REQUIREMENTS.md, LICENCE) (✔)
+- [x] CLAUDE.md, .gitignore, and Forgejo CI scaffold added (✔)
+- [x] Backend approach settled — Hetzner CAX11 VPS, PostgreSQL, GDPR schema. See `ARCHITECTURE.md`. (✔)
+- [x] OSM Foundation infrastructure support — researched; OSMF EWG Microgrant is correct route. Proposal drafted. (✔)
+- [x] Tech stack — Flutter (Dart), Android-first, iOS extensible. (✔)
+
+### Phase 1 — Completed Items
+
+- [x] Tech stack: Flutter (✔)
+- [x] LICENCE file — GPLv3 (✔)
