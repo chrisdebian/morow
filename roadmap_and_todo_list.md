@@ -117,7 +117,7 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
 ### Phase 0 — Remaining Tasks
 
 - [ ] Approach OSMF and OSMUK — sub-tasks:
-  - [ ] Draft OSMUK introduction email
+  - [x] Draft OSMUK introduction email — saved as `docs/osmuk_intro_draft.md`; send once Phase 1 is underway. (✔ 2026-05-20)
   - [ ] Monitor OSMF blog/forum for 2026 microgrant programme announcement
   - [ ] Submit microgrant application once: (a) 2026 programme is open AND (b) Phase 1 is complete
   - [ ] Record OSMF and OSMUK responses in roadmap
