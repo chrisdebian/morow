@@ -4,7 +4,7 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.2 (Created 2026-03-19, updated 2026-05-18)  
+**Version:** 0.2 (Created 2026-03-19, updated 2026-05-20)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -122,8 +122,8 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
   - [ ] Submit microgrant application once: (a) 2026 programme is open AND (b) Phase 1 is complete
   - [ ] Record OSMF and OSMUK responses in roadmap
 - [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
-- [ ] Set up Codeberg repository structure (issues, labels, milestones)
-- [ ] Tidy up GitHub repo — update README with prominent redirect link to Codeberg, then archive
+- [x] Set up Codeberg repository structure — labels (type, phase, area, priority) and milestones (Phases 0–6) created. (✔ 2026-05-20)
+- [x] Tidy up GitHub repo — README updated with Codeberg redirect; repo archived. (✔ 2026-05-20)
 
 ---
 
