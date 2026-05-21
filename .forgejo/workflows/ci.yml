@@ -15,7 +15,31 @@ jobs:
 
       - name: Required files present
         run: |
-          for f in README.md LICENCE CLAUDE.md roadmap_and_todo_list.md; do
+          for f in README.md LICENCE CLAUDE.md roadmap_and_todo_list.md pubspec.yaml; do
             [ -f "$f" ] || { echo "Missing: $f"; exit 1; }
           done
           echo "All required files present."
+
+  flutter:
+    name: Flutter — analyse, test, build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Dart analyse
+        run: flutter analyze --fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build debug APK
+        run: flutter build apk --debug
