@@ -57,6 +57,8 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
   - Use cross-platform Flutter plugins (`geolocator`, `flutter_map`, etc.) throughout to keep
     the iOS path clear from day one.
 - **First-run experience:** Permissions → OSM map centred on user → nearest eligible path (✔)
+- **Units:** metric/imperial user preference, settable on first run and changeable in settings.
+  Affects all distance display (walk summary, badges, points label) and GPX export metadata. (✔ 2026-05-21)
 - **Core gamification principle:** More points for lesser-walked paths; bonus for first-ever walk (✔)
 - **v1 user type:** Walkers (✔)
 - **Roadmap commitment:** Wheelchair users, cyclists, horse riders — equal citizens, explicitly
@@ -156,7 +158,7 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 - [ ] Scaffold project with CI (Forgejo Actions)
 - [ ] Integrate OSM tile rendering (`flutter_map` + open source tile provider)
 - [ ] Implement OSM OAuth 2.0 login flow with GDPR consent screen
-- [ ] Activity profile selection on first run ("I'm walking / cycling / horse riding / driving")
+- [ ] Activity profile and units selection on first run ("I'm walking / cycling / horse riding / driving"; metric or imperial)
       — drives which OSM designation types are highlighted on the map
 - [ ] Request and handle device permissions (fine-grained location, storage)
 - [ ] Display OSM map centred on user location
