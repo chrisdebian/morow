@@ -4,7 +4,7 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.3 (Created 2026-03-19, updated 2026-05-21)  
+**Version:** 0.4 (Created 2026-03-19, updated 2026-05-21)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -98,7 +98,20 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
 
 ### Still to be decided in Phase 0
 
-- [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
+- [x] Gamification mechanics — **settled** (✔ 2026-05-21)
+      - **Base points:** 1 point per 100m walked on an eligible path.
+      - **Rarity multiplier (3 tiers):**
+        - 3× Pioneer — path never walked on MOROW (user is the first)
+        - 2× Rare — path walked 1–4 times total across all users
+        - 1× Established — path walked 5+ times
+      - **v1 badges:** Pioneer (first walk of a specific path); Explorer milestones (10 / 50 /
+        100 / 250 distinct paths); Distance milestones (50 / 100 / 500 km). All others deferred.
+      - **Leaderboards:** opt-in only; deferred to Phase 3 (privacy implications require care).
+      - **Streaks:** no — penalise illness, bad weather, and disability; cuts against
+        the app's accessibility ethos.
+      - **Known tension:** popular urban paths score 1× while rural obscure paths score 3×;
+        intentional (drives PRoW preservation) but may frustrate users with no access to
+        rare paths. Monitor in user feedback post-launch.
 - [x] OSM contribution method — **combination approach** (✔ 2026-05-21)
       - Every walk automatically uploads a GPX trace to OSM via the Traces API (baseline; no
         mapping knowledge required from the user; contributes evidence immediately).
