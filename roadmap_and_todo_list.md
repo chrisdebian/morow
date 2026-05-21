@@ -4,7 +4,7 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.2 (Created 2026-03-19, updated 2026-05-20)  
+**Version:** 0.2 (Created 2026-03-19, updated 2026-05-21)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -99,7 +99,12 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
 ### Still to be decided in Phase 0
 
 - [ ] Gamification mechanics in detail (points scale, badges, leaderboards, streaks?)
-- [ ] OSM contribution method (GPX upload, direct API, StreetComplete-style tasks, or combination)
+- [x] OSM contribution method — **combination approach** (✔ 2026-05-21)
+      - Every walk automatically uploads a GPX trace to OSM via the Traces API (baseline; no
+        mapping knowledge required from the user; contributes evidence immediately).
+      - Phase 4 layers in StreetComplete-style prompted tasks for users who want to do more
+        (guided, guardrailed — no free-form direct API editing to minimise bad-edit risk).
+      - Direct OSM API editing deferred: too high-risk without changeset review guardrails.
 - [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
 - [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
       Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
