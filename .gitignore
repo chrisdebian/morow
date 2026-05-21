@@ -12,6 +12,7 @@ Desktop.ini
 
 # Flutter / Dart
 .dart_tool/
+.metadata
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
