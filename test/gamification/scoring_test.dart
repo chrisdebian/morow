@@ -11,11 +11,15 @@ void main() {
       expect(Scoring.basePoints(100), equals(1));
     });
 
-    test('99 m gives 0 points (floor rounding)', () {
-      expect(Scoring.basePoints(99), equals(0));
+    test('99 m gives 1 point (minimum for completed walk)', () {
+      expect(Scoring.basePoints(99), equals(1));
     });
 
-    test('0 m gives 0 points', () {
+    test('1 m gives 1 point (minimum for completed walk)', () {
+      expect(Scoring.basePoints(1), equals(1));
+    });
+
+    test('0 m gives 0 points (no walk completed)', () {
       expect(Scoring.basePoints(0), equals(0));
     });
   });
@@ -47,8 +51,12 @@ void main() {
       expect(Scoring.calculatePoints(1000, PathRarity.common), equals(10));
     });
 
-    test('short walk below 100 m scores 0 regardless of rarity', () {
-      expect(Scoring.calculatePoints(50, PathRarity.rare), equals(0));
+    test('short rare path (<100 m) still scores — minimum 1 base × 3 rarity', () {
+      expect(Scoring.calculatePoints(50, PathRarity.rare), equals(3));
+    });
+
+    test('short common path (<100 m) scores 1 point minimum', () {
+      expect(Scoring.calculatePoints(50, PathRarity.common), equals(1));
     });
   });
 }

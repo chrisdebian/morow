@@ -13,8 +13,13 @@ enum PathRarity {
 /// Pure scoring logic — no Flutter dependency; fully unit-testable.
 abstract class Scoring {
   /// Base points for a walk: 1 point per 100 metres, floored.
-  static int basePoints(double distanceMetres) =>
-      (distanceMetres / 100).floor();
+  /// Any completed walk (distance > 0) earns at least 1 point — so a short
+  /// right of way still scores when combined with the rarity multiplier.
+  static int basePoints(double distanceMetres) {
+    if (distanceMetres <= 0) return 0;
+    final calculated = (distanceMetres / 100).floor();
+    return calculated < 1 ? 1 : calculated;
+  }
 
   /// Multiplier for [rarity]: rare = 3, uncommon = 2, common = 1.
   static int rarityMultiplier(PathRarity rarity) => switch (rarity) {
