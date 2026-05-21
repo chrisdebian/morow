@@ -52,8 +52,10 @@ flutter analyze --fatal-infos
 flutter test
 flutter build apk --debug
 
-# Run tests with coverage:
+# Run tests with coverage and check 80% threshold:
 flutter test --coverage
+dart pub global activate very_good_coverage
+very_good_coverage --min-coverage 80
 ```
 
 ## Repository Layout

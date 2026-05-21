@@ -3,6 +3,7 @@
 [![CI](https://codeberg.org/morow/morow/actions/workflows/ci.yml/badge.svg)](https://codeberg.org/morow/morow/actions)
 [![Licence: GPLv3](https://img.shields.io/badge/licence-GPLv3-blue)](LICENCE)
 [![Flutter](https://img.shields.io/badge/Flutter-stable-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
 [![Last commit](https://img.shields.io/gitea/last-commit/morow/morow?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/morow/morow/commits/branch/main)
 
 > **Status:** Early development — Flutter scaffold in place; app not yet available for download.

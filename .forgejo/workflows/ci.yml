@@ -44,5 +44,10 @@ jobs:
       - name: Run tests
         run: flutter test --coverage
 
+      - name: Check coverage threshold (80%)
+        run: |
+          dart pub global activate very_good_coverage
+          very_good_coverage --min-coverage 80
+
       - name: Build debug APK
         run: flutter build apk --debug
