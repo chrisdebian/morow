@@ -1,7 +1,11 @@
 # MOROW — Maintaining Our Rights of Way
 
-> **Status:** Early development — requirements and planning phase.
-> The app is not yet available for download.
+[![CI](https://codeberg.org/morow/morow/actions/workflows/ci.yml/badge.svg)](https://codeberg.org/morow/morow/actions)
+[![Licence: GPLv3](https://img.shields.io/badge/licence-GPLv3-blue)](LICENCE)
+[![Flutter](https://img.shields.io/badge/Flutter-stable-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Last commit](https://img.shields.io/gitea/last-commit/morow/morow?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/morow/morow/commits/branch/main)
+
+> **Status:** Early development — Flutter scaffold in place; app not yet available for download.
 
 MOROW is an open source, cross-platform mobile app that gamifies walking Public Rights of Way
 (PRoW) across the UK. It encourages people to use lesser-walked footpaths — for health,
@@ -74,9 +78,8 @@ Distribution via F-Droid (FOSS build) planned.
 
 ## Development Status
 
-MOROW is in the requirements and planning phase. See
-[`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for current progress and next steps,
-and [`REQUIREMENTS.md`](REQUIREMENTS.md) for the full requirements document.
+MOROW has a working Flutter scaffold with CI (format, analyse, test, build APK). See
+[`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for current progress and next steps.
 
 ---
 
@@ -97,10 +100,13 @@ data licence are separate and complementary.
 
 ## Contributing
 
-MOROW is not yet accepting contributions — the codebase does not exist yet. Once development
-begins, a `CONTRIBUTING.md` will be added with full guidance.
+MOROW is in early development and not yet ready for general contributions. A `CONTRIBUTING.md`
+will be added as the codebase matures.
 
-In the meantime, if you have ideas or want to follow progress, watch this repository.
+If you have ideas or want to follow progress, watch this repository.
+
+**If you do submit a patch:** all tests must pass locally (`flutter test`) before opening a
+pull request. See `CLAUDE.md` for build commands and development rules.
 
 ---
 
