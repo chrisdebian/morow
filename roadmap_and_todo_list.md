@@ -4,7 +4,7 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.2 (Created 2026-03-19, updated 2026-05-21)  
+**Version:** 0.3 (Created 2026-03-19, updated 2026-05-21)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -111,7 +111,11 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
       and right of access both require backend endpoints. Write `docs/privacy_notice.md`
       before Phase 1 launch; link from first-run consent screen. Sign DPA with Hetzner
       before any personal data is processed.
-- [ ] Offline capability requirements
+- [x] Offline capability requirements — **three-layer approach settled** (✔ 2026-05-21)
+      - GPS trace recording always works offline; traces queue locally and upload on reconnect.
+      - Map tiles cached automatically at walk start (while signal available); no manual download required.
+      - Nearby PRoW path data (5km radius) cached at walk start; sufficient for the vast majority of walks.
+      - County-level offline packs explicitly deferred to parking lot — out of scope for v1.
 - [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
 - [ ] **App icon / logo** — decide visual identity before the first public release. Leading candidate: the yellow waymarker arrow (universally recognised UK PRoW symbol; simple enough for a 48dp launcher icon; culturally specific to rights of way, not just generic hiking). Other options explored: stile silhouette, footprint on a map grid, winding path viewed from above, circular waymarker disc. Whichever is chosen: must work at small sizes, must not include the wordmark on the launcher icon (graphic alone carries the identity), and must be licensed compatibly with GPLv3.
 
@@ -238,7 +242,7 @@ These are worth keeping but not yet prioritised:
   Visually engaging; worth prototyping in Phase 3.
 - **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
   Dependent on licensing being resolved.
-- **Offline map support** — Important for rural use; deferred until core is stable.
+- **Offline map support (county packs)** — Full pre-downloaded county/region tile and path packs; deferred. Core offline (GPS + walk-start cache) is handled in Phase 1/2.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
