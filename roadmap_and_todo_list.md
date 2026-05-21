@@ -108,6 +108,10 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
         - 1× Established — path walked 5+ times
       - **v1 badges:** Pioneer (first walk of a specific path); Explorer milestones (10 / 50 /
         100 / 250 distinct paths); Distance milestones (50 / 100 / 500 km). All others deferred.
+      - **Phase 4 badge — Pathfinder:** awarded when a user reports a path as impassable
+        (overgrown, blocked, etc.) and subsequently walks it again after it has been cleared —
+        whether by the user themselves, a landowner, or a local authority. Directly incentivises
+        PRoW reclamation, not just recording. Requires condition-report tracking in the backend.
       - **Leaderboards:** opt-in only; deferred to Phase 3 (privacy implications require care).
       - **Streaks:** no — penalise illness, bad weather, and disability; cuts against
         the app's accessibility ethos.
@@ -121,6 +125,16 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
         (guided, guardrailed — no free-form direct API editing to minimise bad-edit risk).
       - Direct OSM API editing deferred: too high-risk without changeset review guardrails.
 - [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
+- [ ] **Access disclaimer and temporary closure handling** — MOROW shows PRoW data from OSM,
+      but a recorded right of way may be temporarily closed, diverted, or disputed. The app
+      must never imply that a listed path is currently safe or legally accessible to walk.
+      Requirements:
+      - First-run notice: "MOROW shows public rights of way as recorded in OpenStreetMap.
+        Always check that a path is open before you walk it — access may be temporarily
+        withdrawn, diverted, or disputed. Obey any closure notices you encounter."
+      - Persistent note on path detail screens.
+      - Phase 4: mechanism for users to flag a path as temporarily impassable
+        (feeds into condition reporting).
 - [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
       Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
       and right of access both require backend endpoints. Write `docs/privacy_notice.md`
@@ -207,7 +221,8 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
 Goal: Users can flag map quality issues discovered during walks.
 
-- [ ] Flag path condition (overgrown, blocked, missing signage)
+- [ ] Flag path condition (overgrown, blocked, missing signage); re-walkable confirmation
+      triggers **Pathfinder** badge — incentivises users to return and verify cleared paths
 - [ ] Flag OSM tagging issues (missing `prow_ref`, wrong `designation`)
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
 - [ ] Integration with osm.mathmos.net data (if API available)
