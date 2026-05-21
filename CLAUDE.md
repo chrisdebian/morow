@@ -10,47 +10,71 @@ integration, and accessibility in mind.
 
 - **Licence**: GPLv3
 - **Language throughout**: British English
-- **Current phase**: Phase 0 — Requirements & Planning (no code yet)
-- **Primary repo**: Codeberg (`codeberg.org/morow/morow`, private)
-- **Version**: 0.1 (pre-code)
+- **Current phase**: Phase 1 — Flutter scaffold committed; gamification scoring implemented
+- **Primary repo**: Codeberg (`codeberg.org/morow/morow`)
+- **Version**: 0.1 (pre-release)
 
 ## Current Status
 
-The project is in Phase 0: gathering requirements and planning architecture. No application code
-exists yet. Tech stack is not yet decided (Flutter is the leading candidate for cross-platform
-Android + iOS). Do not introduce code, dependencies, or architecture decisions until Phase 1.
+Flutter scaffold committed; Phase 0 design decisions settled. See `roadmap_and_todo_list.md` for
+the full plan.
 
-Key decisions already settled — see `roadmap_and_todo_list.md`:
-- Licence: GPLv3
-- Primary data source: OpenStreetMap (`designation=public_footpath`, `prow_ref=*`)
-- Authentication: OSM OAuth 2.0
-- Platform target: Android + iOS cross-platform
-- Geography: UK initially; designed to expand
-- Core scoring principle: more points for lesser-walked / first-walked paths
+Settled decisions:
+- **Tech stack**: Flutter (Dart), Android-first; iOS extensible
+- **Licence**: GPLv3
+- **Primary data source**: OpenStreetMap (`designation=public_footpath`, `prow_ref=*`)
+- **Authentication**: OSM OAuth 2.0
+- **Platform target**: Android + iOS cross-platform
+- **Scoring**: 1 pt / 100 m, multiplied by path rarity (3×/2×/1×)
+- **Offline**: GPS always offline; tile + path cache at walk start (5 km radius)
+- **OSM contribution**: GPX auto-upload baseline; Phase 4 adds prompted tasks
 
-Key decisions still open — see roadmap:
-- Tech stack (Flutter confirmed as leading candidate; not yet locked)
-- Backend / hosting approach (required for gamification league tables)
+Still open:
+- Monetisation model
+- Privacy notice (GDPR)
 - App icon and visual identity
 
 ## Development Rules
 
-- Requirements before architecture — no technology locked until the requirement it serves is clear
-- One decision at a time — do not open multiple architecture questions in a single session
 - Preserve British English throughout all user-visible text and documentation
 - Open source dependencies always preferred; proprietary only where no viable alternative exists
 - Accessibility is not a phase — wheelchair users, cyclists, horse riders are equal citizens in the
   vision even though v1 serves walkers
+- **Tests are mandatory** — all contributions must pass `flutter test` locally before submission;
+  new logic must have corresponding unit tests
 
-## Repository Layout (Phase 0)
+## Build and Check Commands
+
+```bash
+# Before every commit — all four must pass:
+dart format --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+flutter build apk --debug
+
+# Run tests with coverage:
+flutter test --coverage
+```
+
+## Repository Layout
 
 ```
 CLAUDE.md                   — this file
 LICENCE                     — GPLv3
 README.md                   — project summary
-REQUIREMENTS.md             — gathered requirements (evolving)
-requirements.md             — original informal notes (will be merged into REQUIREMENTS.md)
 roadmap_and_todo_list.md    — phased plan and to-do list
+pubspec.yaml                — Flutter dependencies
+analysis_options.yaml       — very_good_analysis lint rules
+lib/
+  main.dart                 — app entry point
+  gamification/
+    scoring.dart            — point scoring logic (pure Dart, no Flutter)
+test/
+  widget_test.dart          — smoke test for MorowApp widget
+  gamification/
+    scoring_test.dart       — unit tests for scoring logic
+android/                    — Android platform files
+ios/                        — iOS platform files
 ```
 
 ## Branding
