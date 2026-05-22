@@ -30,9 +30,12 @@ Settled decisions:
 - **OSM contribution**: GPX auto-upload baseline; Phase 4 adds prompted tasks
 
 Still open:
-- Monetisation model
-- Privacy notice (GDPR)
-- App icon and visual identity
+- Monetisation model (Ko-fi — deferred)
+
+Settled since last update:
+- Privacy notice: `docs/privacy_notice.md` (UK GDPR, contact: cjhandrew@gmail.com)
+- App icon and visual identity: `BRANDING.md` (waymarker arrow, four PRoW-colour dots)
+- `flutter_map` OSM tile rendering: `lib/map/map_screen.dart`
 
 ## Development Rules
 
@@ -62,15 +65,20 @@ very_good_coverage --min-coverage 80
 
 ```
 CLAUDE.md                   — this file
+BRANDING.md                 — icon concept, palette, tagline, adaptive icon spec
 LICENCE                     — GPLv3
 README.md                   — project summary
 roadmap_and_todo_list.md    — phased plan and to-do list
 pubspec.yaml                — Flutter dependencies
 analysis_options.yaml       — very_good_analysis lint rules
 lib/
-  main.dart                 — app entry point
+  main.dart                 — app entry point (MorowApp → MapScreen)
+  map/
+    map_screen.dart         — FlutterMap with OSM tile rendering
   gamification/
     scoring.dart            — point scoring logic (pure Dart, no Flutter)
+docs/
+  privacy_notice.md         — UK GDPR privacy notice
 test/
   widget_test.dart          — smoke test for MorowApp widget
   gamification/
