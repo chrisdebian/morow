@@ -102,6 +102,24 @@ combined use. Investigation deferred to a later phase.
 
 ---
 
+
+---
+
+## Map Colour Convention (✔)
+
+**Decision:** Path colours on the MOROW map follow the real-world waymark arrow colour convention used on physical signage across England and Wales.
+
+| Colour | OSM designation | Permitted users |
+|---|---|---|
+| Yellow |  | Walkers and mobility aid users only |
+| Blue |  | Walkers, mobility aids, horse riders, cyclists |
+| Purple |  | Walkers, mobility aids, cyclists, horse riders, horse-drawn vehicles (no motorised) |
+| Red |  | All users, including motorised vehicles |
+
+**Why follow the real-world convention?** MOROW users will encounter these coloured arrows on wooden posts and signs in the field. Using the same colours in the app reinforces recognition and reduces cognitive load — a yellow path on screen is the same path the user sees signed in yellow on the ground.
+
+**Reference:** These colours are standardised across England and Wales. Scotland does not use this system (see Data Sources above).
+
 ## Open Questions
 
 These decisions are not yet settled. No code should be written that assumes an answer
@@ -299,6 +317,24 @@ the OSM community forum and with the StreetComplete maintainers once MOROW has a
 working implementation to point to.
 
 ---
+
+
+---
+
+## Map Colour Convention (✔)
+
+**Decision:** Path colours on the MOROW map follow the real-world waymark arrow colour convention used on physical signage across England and Wales.
+
+| Colour | OSM designation | Permitted users |
+|---|---|---|
+| Yellow |  | Walkers and mobility aid users only |
+| Blue |  | Walkers, mobility aids, horse riders, cyclists |
+| Purple |  | Walkers, mobility aids, cyclists, horse riders, horse-drawn vehicles (no motorised) |
+| Red |  | All users, including motorised vehicles |
+
+**Why follow the real-world convention?** MOROW users will encounter these coloured arrows on wooden posts and signs in the field. Using the same colours in the app reinforces recognition and reduces cognitive load — a yellow path on screen is the same path the user sees signed in yellow on the ground.
+
+**Reference:** These colours are standardised across England and Wales. Scotland does not use this system (see Data Sources above).
 
 ## Open Questions
 
