@@ -11,9 +11,8 @@
 MOROW (Maintaining Our Rights of Way) is an open source project maintained by volunteers.
 The data controller for the purposes of UK GDPR is the MOROW project lead.
 
-**Contact:** Open an issue at [codeberg.org/morow/morow](https://codeberg.org/morow/morow)
-or send an email to the address listed in the repository's README.
-A dedicated privacy contact address will be published here before the first public release.
+**Contact:** [cjhandrew@gmail.com](mailto:cjhandrew@gmail.com)
+or open an issue at [codeberg.org/morow/morow](https://codeberg.org/morow/morow).
 
 ---
 
