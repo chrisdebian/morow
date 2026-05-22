@@ -4,7 +4,7 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.4 (Created 2026-03-19, updated 2026-05-21)  
+**Version:** 0.4 (Created 2026-03-19, updated 2026-05-22)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -44,8 +44,8 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 - **OSM data contributions:** Subject to standard OSM Contributor Terms and ODbL — identical to any other OSM contribution tool (✔)
 - **Platform:** Android + iOS cross-platform (✔)
 - **Geography:** UK initially; designed to expand (✔)
-- **Primary data source:** OpenStreetMap (`designation=public_footpath`, `prow_ref=*` tags) (✔)
-- **Eligible paths (v1):** Any OSM-tagged public footpath (✔)
+- **Primary data source:** OpenStreetMap. Eligible paths identified by the OSM `designation` tag: `public_footpath`, `bridleway`, `restricted_byway`, `byway_open_to_all_traffic`. The `prow_ref=*` tag cross-references the Definitive Map. (✔)
+- **Eligible paths (v1):** All four OSM `designation` types supported in data model; v1 walker profile highlights `public_footpath` (walkers only). Other types unlock as activity profiles are added. (✔)
 - **Definitive Map integration:** Future phase; licensing is patchy but growing (✔)
 - **Authentication:** OSM OAuth 2.0 (supports Google etc. underneath); single auth path (✔)
 - **Tech stack:** Flutter (Dart) — Android-first; iOS extensible by community contributors (✔)
