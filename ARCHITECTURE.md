@@ -82,8 +82,18 @@ real OSM account — exactly the contribution behaviour MOROW is designed to enc
 
 ## Data Sources (✔)
 
-**Primary source:** OpenStreetMap. Eligible paths are identified by the OSM tags
-`designation=public_footpath` and `prow_ref=*`.
+**Primary source:** OpenStreetMap. Eligible paths are identified by the OSM `designation` tag. The four recognised values are:
+
+| OSM designation | Route type |
+|---|---|
+| `public_footpath` | Footpath |
+| `bridleway` | Bridleway |
+| `restricted_byway` | Restricted Byway |
+| `byway_open_to_all_traffic` | Byway Open to All Traffic (BOAT) |
+
+The `prow_ref=*` tag is used to cross-reference paths against the Definitive Map (see below).
+
+**Geographic scope:** England and Wales only in v1. Scotland operates under the Land Reform (Scotland) Act 2003, which grants a general right to roam across most land — the colour-coded PRoW system does not apply there. Northern Ireland has its own distinct PRoW framework. Both are deferred to a later phase.
 
 **Definitive Map data:** The Definitive Map (the legal record of PRoW in England and
 Wales) is a future phase. Licensing is complex and varies by local authority. When
@@ -135,7 +145,7 @@ ways
   osm_way_id          bigint        PRIMARY KEY   -- OSM way ID; rows created on first walk
   designation         text                        -- OSM designation tag value at time of first walk
                                                   -- 'public_footpath' | 'bridleway' |
-                                                  -- 'restricted_byway' | 'byway_open_to_all_vehicles'
+                                                  -- 'restricted_byway' | 'byway_open_to_all_traffic'
   walk_count          integer       DEFAULT 0     -- total walks across all users and activity types
   last_walked_at      timestamptz
   first_walked_at     timestamptz
@@ -171,10 +181,10 @@ points_events                                     -- audit trail; source of trut
 
 | User activity | Eligible `designation` values |
 |---------------|-------------------------------|
-| Walking | `public_footpath`, `bridleway`, `restricted_byway`, `byway_open_to_all_vehicles` |
-| Cycling | `bridleway`, `restricted_byway`, `byway_open_to_all_vehicles` |
-| Horse riding | `bridleway`, `restricted_byway`, `byway_open_to_all_vehicles` |
-| Driving (4x4) | `byway_open_to_all_vehicles` only |
+| Walking | `public_footpath`, `bridleway`, `restricted_byway`, `byway_open_to_all_traffic` |
+| Cycling | `bridleway`, `restricted_byway`, `byway_open_to_all_traffic` |
+| Horse riding | `bridleway`, `restricted_byway`, `byway_open_to_all_traffic` |
+| Driving (4x4) | `byway_open_to_all_traffic` only |
 
 The activity filter is applied client-side when rendering the map (only eligible ways are
 highlighted) and server-side when validating a walk submission. This table is the
@@ -329,4 +339,5 @@ Ko-fi was chosen over Buy Me a Coffee (0% commission vs 5%) and Open Collective
 The donation ask is always framed around hosting costs, not development time.
 MOROW is free, open source, and will remain so regardless of donation levels.
 
-**To do before launch:** create the Ko-fi account and add the badge/link.
+**Outstanding:** Ko-fi account not yet created; badge and in-app link not yet added. Required before launch.
+
