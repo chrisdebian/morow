@@ -138,11 +138,14 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
       - Phase 4: mechanism for users to flag a path as temporarily impassable
         (feeds into condition reporting).
       *(Wording informed by OS Maps, Komoot, Ramblers, and AllTrails approaches — 2026-05-22)*
-- [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
-      Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
-      and right of access both require backend endpoints. Write `docs/privacy_notice.md`
-      before Phase 1 launch; link from first-run consent screen. Sign DPA with Hetzner
-      before any personal data is processed.
+- [x] **Privacy policy / GDPR** — `docs/privacy_notice.md` written 2026-05-22 (✔).
+      UK GDPR compliant; lawful basis: consent; covers GPS traces, walk records, OSM upload,
+      Hetzner as data processor. Consent recorded in `users.consent_at` + `users.consent_version`.
+      **Outstanding before launch:**
+      - [ ] Sign DPA with Hetzner before any personal data is processed
+      - [ ] Add dedicated privacy contact email to README and notice
+      - [ ] Link notice from first-run consent screen (Phase 1 implementation task)
+      - [ ] Backend endpoints for right of access and right to erasure (Phase 1/2)
 - [x] Offline capability requirements — **three-layer approach settled** (✔ 2026-05-21)
       - GPS trace recording always works offline; traces queue locally and upload on reconnect.
       - Map tiles cached automatically at walk start (while signal available); no manual download required.
@@ -340,3 +343,4 @@ These are worth keeping but not yet prioritised:
 - [x] LICENCE file — GPLv3 (✔)
 - [x] CONTRIBUTING.md — build steps, test coverage threshold, commit style, British English rule (✔ 2026-05-22)
 - [x] BRANDING.md — waymarker arrow icon concept, four PRoW-colour dots, tagline, adaptive icon spec, palette (✔ 2026-05-22)
+- [x] `docs/privacy_notice.md` — UK GDPR privacy notice, consent basis, data table, rights, ICO complaint route (✔ 2026-05-22)
