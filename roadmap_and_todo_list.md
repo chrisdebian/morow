@@ -143,7 +143,7 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
       Hetzner as data processor. Consent recorded in `users.consent_at` + `users.consent_version`.
       **Outstanding before launch:**
       - [ ] Sign DPA with Hetzner before any personal data is processed
-      - [ ] Add dedicated privacy contact email to README and notice
+      - [x] Privacy contact email: cjhandrew@gmail.com (✔ 2026-05-22)
       - [ ] Link notice from first-run consent screen (Phase 1 implementation task)
       - [ ] Backend endpoints for right of access and right to erasure (Phase 1/2)
 - [x] Offline capability requirements — **three-layer approach settled** (✔ 2026-05-21)
