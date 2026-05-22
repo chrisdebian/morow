@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:morow/map/map_screen.dart';
 
 void main() {
   runApp(const MorowApp());
@@ -12,11 +13,11 @@ class MorowApp extends StatelessWidget {
     return MaterialApp(
       title: 'MOROW',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF3D6B52),
+        ),
       ),
-      home: const Scaffold(
-        body: Center(child: Text('MOROW — coming soon')),
-      ),
+      home: const MapScreen(),
     );
   }
 }
