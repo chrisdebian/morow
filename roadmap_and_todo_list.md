@@ -130,11 +130,14 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
       must never imply that a listed path is currently safe or legally accessible to walk.
       Requirements:
       - First-run notice: "MOROW shows public rights of way as recorded in OpenStreetMap.
-        Always check that a path is open before you walk it — access may be temporarily
-        withdrawn, diverted, or disputed. Obey any closure notices you encounter."
+        A path appearing on the map does not guarantee it is currently open or passable —
+        access may be temporarily withdrawn, diverted, or disputed. Conditions can change
+        due to weather, landowner action, or local authority orders. Always check for closure
+        notices before setting out, and obey any signs you encounter on the ground."
       - Persistent note on path detail screens.
       - Phase 4: mechanism for users to flag a path as temporarily impassable
         (feeds into condition reporting).
+      *(Wording informed by OS Maps, Komoot, Ramblers, and AllTrails approaches — 2026-05-22)*
 - [ ] **Privacy policy / GDPR** — GDPR applies (UK and EU users). Lawful basis: consent.
       Consent recorded in `users.consent_at` + `users.consent_version`. Right to erasure
       and right of access both require backend endpoints. Write `docs/privacy_notice.md`
