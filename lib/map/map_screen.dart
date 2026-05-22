@@ -22,7 +22,7 @@ class MapScreen extends StatelessWidget {
             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             userAgentPackageName: 'org.morow.morow',
           ),
-          RichAttributionWidget(
+          const RichAttributionWidget(
             attributions: [
               TextSourceAttribution('© OpenStreetMap contributors'),
             ],

@@ -51,9 +51,12 @@ void main() {
       expect(Scoring.calculatePoints(1000, PathRarity.common), equals(10));
     });
 
-    test('short rare path (<100 m) still scores — minimum 1 base × 3 rarity', () {
-      expect(Scoring.calculatePoints(50, PathRarity.rare), equals(3));
-    });
+    test(
+      'short rare path (<100 m) still scores — minimum 1 base × 3 rarity',
+      () {
+        expect(Scoring.calculatePoints(50, PathRarity.rare), equals(3));
+      },
+    );
 
     test('short common path (<100 m) scores 1 point minimum', () {
       expect(Scoring.calculatePoints(50, PathRarity.common), equals(1));
