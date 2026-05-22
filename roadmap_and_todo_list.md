@@ -162,7 +162,25 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
   - [ ] Monitor OSMF blog/forum for 2026 microgrant programme announcement
   - [ ] Submit microgrant application once: (a) 2026 programme is open AND (b) Phase 1 is complete
   - [ ] Record OSMF and OSMUK responses in roadmap
-- [ ] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility)
+- [x] Investigate Definitive Map data licensing (OGL v3 / ODbL compatibility) — **investigated 2026-05-22** (✔)
+      **Findings:**
+      - **OGL v3 → ODbL**: Compatible. Definitive Map data published under OGL v3 by a local authority
+        can legally be imported into OpenStreetMap. This is confirmed by the OSM Foundation.
+      - **OGL v3 → GPLv3 (MOROW app)**: Not in conflict. OGL v3 is a data licence; GPLv3 is a software
+        licence. They govern different things. OGL's only requirement is attribution — it places no copyleft
+        obligations on the software that uses the data.
+      - **Coverage is patchy**: Many authorities have released under OGL v3 (Worcestershire, East Sussex,
+        Essex, Gloucestershire confirmed; others vary). Some data is already in OSM via community imports.
+        [osm.mathmos.net/prow/open-data/](https://osm.mathmos.net/prow/open-data/) tracks status by authority.
+      - **2026 Definitive Map cutoff: effectively abolished.** The Countryside and Rights of Way Act 2000
+        set a 2026 deadline after which pre-1949 paths not on the Definitive Map would be extinguished.
+        This was first moved to 2031 (2023 regulations), then Defra announced in December 2024 its intention
+        to repeal the cutoff altogether. As of July 2025 the repeal is in progress. Good long-term news for
+        PRoW completeness.
+      **Decision for MOROW:** v1 uses OSM data only — no direct Definitive Map integration. This is the
+      correct call: OSM coverage is substantial and growing, licensing is unambiguous, and the Overpass API
+      is free and open. Direct Definitive Map integration (e.g. overlaying authority GIS shapefiles) is a
+      future phase option if coverage gaps justify it; licensing is not a blocker.
 - [x] Set up Codeberg repository structure — labels (type, phase, area, priority) and milestones (Phases 0–6) created. (✔ 2026-05-20)
 - [x] Tidy up GitHub repo — README updated with Codeberg redirect; repo archived. (✔ 2026-05-20)
 
