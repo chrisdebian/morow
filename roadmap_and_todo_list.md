@@ -149,7 +149,7 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
       - Nearby PRoW path data (5km radius) cached at walk start; sufficient for the vast majority of walks.
       - County-level offline packs explicitly deferred to parking lot — out of scope for v1.
 - [ ] Definitive Map data — licensing investigation (Open Government Licence v3 / ODbL compatibility)
-- [ ] **App icon / logo** — decide visual identity before the first public release. Leading candidate: the yellow waymarker arrow (universally recognised UK PRoW symbol; simple enough for a 48dp launcher icon; culturally specific to rights of way, not just generic hiking). Other options explored: stile silhouette, footprint on a map grid, winding path viewed from above, circular waymarker disc. Whichever is chosen: must work at small sizes, must not include the wordmark on the launcher icon (graphic alone carries the identity), and must be licensed compatibly with GPLv3.
+- [x] **App icon / logo** — settled 2026-05-22. White upward-pointing waymarker arrow on a circular dark forest green background; four coloured dots (yellow top, blue left, purple right, red bottom) representing the four PRoW types. Tagline: "Know the way. Respect the way." Adaptive icon uses a cream/parchment background. All assets and rules documented in `BRANDING.md`. (✔ 2026-05-22)
 
 ---
 
@@ -181,7 +181,7 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 - [ ] Display OSM map centred on user location
 - [ ] Highlight nearest eligible PRoW for the user's chosen activity type
 - [ ] README.md (mission, non-goals, getting started, build instructions)
-- [ ] CONTRIBUTING.md
+- [x] CONTRIBUTING.md (✔ 2026-05-22)
 - [ ] Basic CI: lint, build, test
 
 ---
@@ -320,3 +320,5 @@ These are worth keeping but not yet prioritised:
 
 - [x] Tech stack: Flutter (✔)
 - [x] LICENCE file — GPLv3 (✔)
+- [x] CONTRIBUTING.md — build steps, test coverage threshold, commit style, British English rule (✔ 2026-05-22)
+- [x] BRANDING.md — waymarker arrow icon concept, four PRoW-colour dots, tagline, adaptive icon spec, palette (✔ 2026-05-22)
