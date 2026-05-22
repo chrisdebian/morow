@@ -290,6 +290,9 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Ramblers Association contact** — Write to the Ramblers Association to introduce MOROW,
+  flag the "Don't Lose Your Way" alignment, and explore partnership or signal-boosting.
+  Do this once Phase 1 is complete and there is something working to show them.
 - **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
   reclaimed routes.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
