@@ -6,7 +6,7 @@
 [![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
 [![Last commit](https://img.shields.io/gitea/last-commit/morow/morow?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/morow/morow/commits/branch/main)
 
-> **Status:** Early development — Flutter scaffold in place; app not yet available for download.
+> **Status:** Early development — Phase 1 in progress; app not yet available for download.
 
 MOROW is an open source, cross-platform mobile app that gamifies walking Public Rights of Way
 (PRoW) across the UK. It encourages people to use lesser-walked footpaths — for health,
@@ -79,8 +79,40 @@ Distribution via F-Droid (FOSS build) planned.
 
 ## Development Status
 
-MOROW has a working Flutter scaffold with CI (format, analyse, test, build APK). See
-[`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for current progress and next steps.
+Phase 1 is under way. The app opens an OSM map, requests location permission, and centres
+on the user. OSM OAuth 2.0 login, activity profile selection, and PRoW highlighting are next.
+See [`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for current progress and next steps.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- [Flutter](https://docs.flutter.dev/get-started/install) — stable channel
+- Android SDK (for Android builds) or Xcode 15+ (for iOS builds)
+- A device or emulator running Android 6.0+ or iOS 14+
+
+### Build
+
+```bash
+git clone https://codeberg.org/morow/morow.git
+cd morow
+flutter pub get
+flutter test                    # all tests must pass
+flutter build apk --debug       # Android debug APK
+```
+
+### Code quality
+
+All four checks must pass before committing:
+
+```bash
+dart format --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test --coverage
+very_good_coverage --min-coverage 80
+```
 
 ---
 
@@ -101,13 +133,12 @@ data licence are separate and complementary.
 
 ## Contributing
 
-MOROW is in early development and not yet ready for general contributions. A `CONTRIBUTING.md`
-will be added as the codebase matures.
+MOROW is in early development. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for build steps,
+test requirements, commit style, and code standards.
+
+All tests must pass locally (`flutter test`) before opening a pull request.
 
 If you have ideas or want to follow progress, watch this repository.
-
-**If you do submit a patch:** all tests must pass locally (`flutter test`) before opening a
-pull request. See `CLAUDE.md` for build commands and development rules.
 
 ---
 

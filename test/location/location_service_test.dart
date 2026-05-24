@@ -14,8 +14,9 @@ void main() {
     });
 
     test('requestPermission returns granted', () async {
-      when(() => service.requestPermission())
-          .thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => service.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
 
       final result = await service.requestPermission();
 
@@ -23,8 +24,9 @@ void main() {
     });
 
     test('requestPermission returns denied', () async {
-      when(() => service.requestPermission())
-          .thenAnswer((_) async => LocationPermissionStatus.denied);
+      when(
+        () => service.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
 
       final result = await service.requestPermission();
 
@@ -32,8 +34,9 @@ void main() {
     });
 
     test('requestPermission returns deniedForever', () async {
-      when(() => service.requestPermission())
-          .thenAnswer((_) async => LocationPermissionStatus.deniedForever);
+      when(
+        () => service.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.deniedForever);
 
       final result = await service.requestPermission();
 
@@ -41,8 +44,9 @@ void main() {
     });
 
     test('getCurrentLocation returns a position when available', () async {
-      when(() => service.getCurrentLocation())
-          .thenAnswer((_) async => const LatLng(51.5, -0.1));
+      when(
+        () => service.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(51.5, -0.1));
 
       final result = await service.getCurrentLocation();
 

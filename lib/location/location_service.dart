@@ -13,7 +13,7 @@ enum LocationPermissionStatus {
   deniedForever,
 }
 
-/// Abstracts device location so [MapScreen] can be tested without real GPS.
+/// Abstracts device location so MapScreen can be tested without real GPS.
 abstract class LocationService {
   /// Requests location permission, returning the resulting status.
   Future<LocationPermissionStatus> requestPermission();
@@ -25,7 +25,7 @@ abstract class LocationService {
   Future<void> openSettings();
 }
 
-/// Production implementation backed by the [geolocator] package.
+/// Production implementation backed by the geolocator package.
 class GeolocatorLocationService implements LocationService {
   @override
   Future<LocationPermissionStatus> requestPermission() async {
@@ -41,8 +41,7 @@ class GeolocatorLocationService implements LocationService {
 
     return switch (permission) {
       LocationPermission.always ||
-      LocationPermission.whileInUse =>
-        LocationPermissionStatus.granted,
+      LocationPermission.whileInUse => LocationPermissionStatus.granted,
       LocationPermission.deniedForever =>
         LocationPermissionStatus.deniedForever,
       _ => LocationPermissionStatus.denied,

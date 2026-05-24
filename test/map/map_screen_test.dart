@@ -14,12 +14,15 @@ void main() {
     locationService = MockLocationService();
   });
 
-  testWidgets('shows map when permission granted and location returned',
-      (tester) async {
-    when(() => locationService.requestPermission())
-        .thenAnswer((_) async => LocationPermissionStatus.granted);
-    when(() => locationService.getCurrentLocation())
-        .thenAnswer((_) async => const LatLng(53.0, -2.0));
+  testWidgets('shows map when permission granted and location returned', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
 
     await tester.pumpWidget(
       MaterialApp(home: MapScreen(locationService: locationService)),
@@ -27,14 +30,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.text('Location permission denied.', findRichText: true),
-        findsNothing);
+    expect(
+      find.text('Location permission denied.', findRichText: true),
+      findsNothing,
+    );
   });
 
-  testWidgets('shows permission banner when permission denied forever',
-      (tester) async {
-    when(() => locationService.requestPermission())
-        .thenAnswer((_) async => LocationPermissionStatus.deniedForever);
+  testWidgets('shows permission banner when permission denied forever', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.deniedForever);
 
     await tester.pumpWidget(
       MaterialApp(home: MapScreen(locationService: locationService)),
@@ -48,10 +55,12 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
   });
 
-  testWidgets('shows map without banner when permission merely denied',
-      (tester) async {
-    when(() => locationService.requestPermission())
-        .thenAnswer((_) async => LocationPermissionStatus.denied);
+  testWidgets('shows map without banner when permission merely denied', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
 
     await tester.pumpWidget(
       MaterialApp(home: MapScreen(locationService: locationService)),
@@ -64,12 +73,15 @@ void main() {
     );
   });
 
-  testWidgets('shows map without banner when location null after grant',
-      (tester) async {
-    when(() => locationService.requestPermission())
-        .thenAnswer((_) async => LocationPermissionStatus.granted);
-    when(() => locationService.getCurrentLocation())
-        .thenAnswer((_) async => null);
+  testWidgets('shows map without banner when location null after grant', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => null);
 
     await tester.pumpWidget(
       MaterialApp(home: MapScreen(locationService: locationService)),
