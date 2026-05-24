@@ -4,7 +4,7 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.4 (Created 2026-03-19, updated 2026-05-22)  
+**Version:** 0.4 (Created 2026-03-19, updated 2026-05-24)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -193,15 +193,15 @@ before any architecture or technology decisions are made. Initial drafts of `REQ
 
 Goal: Working "hello map" on Android and iOS. No gamification yet.
 
-- [ ] Scaffold project with CI (Forgejo Actions)
-- [ ] Integrate OSM tile rendering (`flutter_map` + open source tile provider)
+- [x] Scaffold project with CI (Forgejo Actions) (✔ 2026-05-22)
+- [x] Integrate OSM tile rendering (`flutter_map` + open source tile provider) (✔ 2026-05-22)
 - [ ] Implement OSM OAuth 2.0 login flow with GDPR consent screen
 - [ ] Activity profile and units selection on first run ("I'm walking / cycling / horse riding / driving"; metric or imperial)
       — drives which OSM designation types are highlighted on the map
-- [ ] Request and handle device permissions (fine-grained location, storage)
-- [ ] Display OSM map centred on user location
+- [x] Request and handle device permissions (fine-grained location, storage) (✔ 2026-05-24)
+- [x] Display OSM map centred on user location (✔ 2026-05-24)
 - [ ] Highlight nearest eligible PRoW for the user's chosen activity type
-- [ ] README.md (mission, non-goals, getting started, build instructions)
+- [x] README.md (mission, non-goals, getting started, build instructions) (✔ 2026-05-24)
 - [x] CONTRIBUTING.md (✔ 2026-05-22)
 - [ ] Basic CI: lint, build, test
 
@@ -347,3 +347,8 @@ These are worth keeping but not yet prioritised:
 - [x] CONTRIBUTING.md — build steps, test coverage threshold, commit style, British English rule (✔ 2026-05-22)
 - [x] BRANDING.md — waymarker arrow icon concept, four PRoW-colour dots, tagline, adaptive icon spec, palette (✔ 2026-05-22)
 - [x] `docs/privacy_notice.md` — UK GDPR privacy notice, consent basis, data table, rights, ICO complaint route (✔ 2026-05-22)
+- [x] Scaffold project with CI (Forgejo Actions) (✔ 2026-05-22)
+- [x] OSM tile rendering — `flutter_map` + OpenStreetMap tiles; tile usage policy warning logged (✔ 2026-05-22)
+- [x] Request and handle device location permissions — `geolocator` + `LocationService` abstraction; granted/denied/deniedForever handled; banner with Settings shortcut shown on permanent denial (✔ 2026-05-24)
+- [x] Display OSM map centred on user location — `MapController.move()` on permission grant (✔ 2026-05-24)
+- [x] README.md — mission, non-goals, getting started, build instructions, contributing, acknowledgements (✔ 2026-05-24)
