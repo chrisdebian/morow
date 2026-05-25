@@ -283,6 +283,13 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] SECURITY.md
 - [ ] Set up Ko-fi account for voluntary donations (hosting costs); add badge to
       README and "Support MOROW" button to in-app About screen
+- [ ] **OSM diary entry** — announce MOROW on osm.org diary; describe the PRoW mission,
+      OSM contribution mechanic, and link to Codeberg repo. *(When MVP is working and
+      there is a sideload APK to share.)*
+- [ ] **Ramblers Association contact** — write to the Ramblers to introduce MOROW,
+      flag the "Don't Lose Your Way" alignment, and explore signal-boosting or partnership.
+      Consider pitching a short article to *Walk* magazine (the Ramblers' member publication).
+      *(Phase 1 is nearly complete — this can be actioned soon.)*
 
 ---
 
@@ -290,11 +297,8 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
-- **Ramblers Association contact** — Write to the Ramblers Association to introduce MOROW,
-  flag the "Don't Lose Your Way" alignment, and explore partnership or signal-boosting.
-  Do this once Phase 1 is complete and there is something working to show them.
 - **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
-  reclaimed routes.
+  reclaimed routes. *(Elevated to Phase 6 once MVP is ready.)*
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
   Visually engaging; worth prototyping in Phase 3.
 - **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
