@@ -344,6 +344,17 @@ These are worth keeping but not yet prioritised:
 - [x] OSM Foundation infrastructure support — researched; OSMF EWG Microgrant is correct route. Proposal drafted. (✔)
 - [x] Tech stack — Flutter (Dart), Android-first, iOS extensible. (✔)
 
+---
+
+## Technical Debt
+
+In-code TODO/FIXME/HACK/WORKAROUND markers identified during a scan on 2026-05-27.
+Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
+
+**No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
+
+---
+
 ### Phase 1 — Completed Items
 
 - [x] Tech stack: Flutter (✔)
