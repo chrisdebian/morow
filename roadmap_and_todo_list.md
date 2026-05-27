@@ -4,7 +4,8 @@
 Way (PRoW) across the UK — with gamification, OSM integration, and accessibility in mind.
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
-**Version:** 0.4 (Created 2026-03-19, updated 2026-05-24)  
+**Version:** 0.4 (created 2026-03-19)  
+**Last updated:** 2026-05-27  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -56,7 +57,8 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
     developer to write the entire UI in SwiftUI from scratch — a much higher barrier to contribution.
   - Use cross-platform Flutter plugins (`geolocator`, `flutter_map`, etc.) throughout to keep
     the iOS path clear from day one.
-- **First-run experience:** Permissions → OSM map centred on user → nearest eligible path (✔)
+- **First-run experience:** Permissions → activity profile (two-step: activity type + accessibility preferences) → OSM map centred on user → nearest eligible path (✔ design settled 2026-05-27)
+  - Activity and accessibility are separate dimensions; accessibility preferences deferred to Phase 5 but shown as "coming soon" in first-run to signal commitment
 - **Units:** metric/imperial user preference, settable on first run and changeable in settings.
   Affects all distance display (walk summary, badges, points label) and GPX export metadata. (✔ 2026-05-21)
 - **Core gamification principle:** More points for lesser-walked paths; bonus for first-ever walk (✔)
@@ -196,14 +198,18 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 - [x] Scaffold project with CI (Forgejo Actions) (✔ 2026-05-22)
 - [x] Integrate OSM tile rendering (`flutter_map` + open source tile provider) (✔ 2026-05-22)
 - [ ] Implement OSM OAuth 2.0 login flow with GDPR consent screen
-- [ ] Activity profile and units selection on first run ("I'm walking / cycling / horse riding / driving"; metric or imperial)
-      — drives which OSM designation types are highlighted on the map
+- [ ] Activity profile and units selection on first run — two-step flow:
+      - **Step 1 — Activity:** Walker · Cyclist · Horse rider · 4×4/byway (all four active in v1 where designation data exists)
+      - **Step 2 — Accessibility preferences:** "I need accessible routes" toggle (coming soon — filters by `wheelchair=yes`, surface, smoothness, width, gradient OSM tags; deferred to Phase 5)
+      - Footer note on both steps: "You can change these at any time in Settings."
+      - Drives which OSM `designation` types are highlighted on the map; accessibility preferences layer on top of activity type
+      - Note: activity type and accessibility are separate dimensions — a wheelchair user selects "Walker" then "I need accessible routes"; a blind walker selects "Walker" only
 - [x] Request and handle device permissions (fine-grained location, storage) (✔ 2026-05-24)
 - [x] Display OSM map centred on user location (✔ 2026-05-24)
 - [ ] Highlight nearest eligible PRoW for the user's chosen activity type
 - [x] README.md (mission, non-goals, getting started, build instructions) (✔ 2026-05-24)
 - [x] CONTRIBUTING.md (✔ 2026-05-22)
-- [ ] Basic CI: lint, build, test
+- [x] Basic CI: lint, build, test (✔ 2026-05-22 — dart format, flutter analyze, flutter test --coverage, 80% threshold, debug APK build in Forgejo Actions)
 
 ---
 
