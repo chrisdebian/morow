@@ -96,10 +96,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Current Phase: Phase 1 complete — moving to Phase 2 (Core Walk Logging)**
 
-Phase 1 scaffold is complete as of 2026-05-28. The app has: GDPR consent screen, OSM OAuth 2.0
-login, first-run activity profile (Walker / Cyclist / Horse rider / 4×4), map centred on the
-user's location, and a live PRoW overlay filtered by the chosen activity type. All 71 tests
-pass; lint and build are clean.
+Phase 1 scaffold is complete as of 2026-05-28. Phase 2 walk logging is underway: GPS trace
+recording with live stats banner and local SQLite storage are done. The app has: GDPR consent
+screen, OSM OAuth 2.0 login, first-run activity profile (Walker / Cyclist / Horse rider / 4×4),
+map centred on the user's location, a live PRoW overlay filtered by the chosen activity type,
+a recording FAB with live duration/distance banner, and completed walks persisted to SQLite.
+All 94 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -220,10 +222,14 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 
 Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 
-- [ ] GPS trace recording (background-capable)
+- [x] GPS trace recording (background-capable) — `WalkRecorder` accumulates `WalkPoint`s from
+      GPS stream; `MapScreen` manages subscription; recording FAB with live duration/distance
+      banner; 1-second UI refresh timer (✔ 2026-05-28)
+- [x] Walk history (local storage) — `SqliteWalkRepository` backed by sqflite; two tables
+      (`walks`, `walk_points`); injected into `MapScreen`; 8 repository unit tests (✔ 2026-05-28)
 - [ ] GPX export
 - [ ] OSM GPS trace upload (via OSM API)
-- [ ] Walk history (local storage)
+- [ ] Walk history screen (list of past walks)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [ ] Basic points system (distance-based, activity-aware)
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
