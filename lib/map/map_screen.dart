@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
+import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
@@ -18,11 +20,13 @@ class MapScreen extends StatefulWidget {
     LocationService? locationService,
     this.prowRepository,
     this.walkRepository,
+    this.traceUploader,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
   final ProwRepository? prowRepository;
   final WalkRepository? walkRepository;
+  final OsmTraceUploader? traceUploader;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -58,6 +62,7 @@ class _MapScreenState extends State<MapScreen> {
 
   late final ProwRepository _prowRepo;
   late final WalkRepository _walkRepo;
+  late final OsmTraceUploader _traceUploader;
   StreamSubscription<LatLng>? _gpsSubscription;
   Timer? _recordingTimer;
 
@@ -70,6 +75,9 @@ class _MapScreenState extends State<MapScreen> {
     super.initState();
     _prowRepo = widget.prowRepository ?? ProwService();
     _walkRepo = widget.walkRepository ?? SqliteWalkRepository();
+    _traceUploader =
+        widget.traceUploader ??
+        OsmApiTraceUploader(authService: OsmAuthService());
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _initialiseLocation(),
     );
@@ -117,6 +125,7 @@ class _MapScreenState extends State<MapScreen> {
       _recordingTimer = null;
       final completed = _walkRecorder.stopWalk();
       unawaited(_walkRepo.saveWalk(completed));
+      unawaited(_traceUploader.uploadTrace(completed));
       setState(() {});
     } else {
       final actType = _activityType;
