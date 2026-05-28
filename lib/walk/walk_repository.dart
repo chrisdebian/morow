@@ -1,0 +1,126 @@
+import 'package:latlong2/latlong.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+abstract interface class WalkRepository {
+  Future<void> saveWalk(Walk walk);
+  Future<List<Walk>> listWalks();
+}
+
+class SqliteWalkRepository implements WalkRepository {
+  SqliteWalkRepository({String? dbPath, DatabaseFactory? factory})
+    // Dart disallows underscore-prefixed named parameters, so the public
+    // name 'dbPath' cannot be made an initializing formal for '_dbPath'.
+    // ignore: prefer_initializing_formals
+    : _dbPath = dbPath,
+      _factory = factory ?? databaseFactory;
+
+  final String? _dbPath;
+  final DatabaseFactory _factory;
+  Database? _db;
+
+  Future<Database> _getDb() async {
+    if (_db != null) return _db!;
+    final path = _dbPath ?? p.join(await getDatabasesPath(), 'morow.db');
+    _db = await _factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        singleInstance: false,
+        onCreate: (db, _) => _createSchema(db),
+      ),
+    );
+    return _db!;
+  }
+
+  Future<void> _createSchema(Database db) async {
+    await db.execute(
+      'CREATE TABLE walks('
+      ' id TEXT PRIMARY KEY,'
+      ' activity_type TEXT NOT NULL,'
+      ' started_at INTEGER NOT NULL,'
+      ' ended_at INTEGER,'
+      ' distance_metres REAL NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE walk_points('
+      ' id INTEGER PRIMARY KEY AUTOINCREMENT,'
+      ' walk_id TEXT NOT NULL,'
+      ' lat REAL NOT NULL,'
+      ' lon REAL NOT NULL,'
+      ' recorded_at INTEGER NOT NULL,'
+      ' FOREIGN KEY(walk_id) REFERENCES walks(id))',
+    );
+  }
+
+  @override
+  Future<void> saveWalk(Walk walk) async {
+    final db = await _getDb();
+    await db.transaction((txn) async {
+      await txn.insert('walks', {
+        'id': walk.id,
+        'activity_type': walk.activityType.prefsValue,
+        'started_at': walk.startedAt.millisecondsSinceEpoch,
+        'ended_at': walk.endedAt?.millisecondsSinceEpoch,
+        'distance_metres': walk.distanceMetres,
+      });
+      for (final point in walk.points) {
+        await txn.insert('walk_points', {
+          'walk_id': walk.id,
+          'lat': point.position.latitude,
+          'lon': point.position.longitude,
+          'recorded_at': point.timestamp.millisecondsSinceEpoch,
+        });
+      }
+    });
+  }
+
+  @override
+  Future<List<Walk>> listWalks() async {
+    final db = await _getDb();
+    final walkRows = await db.query('walks', orderBy: 'started_at DESC');
+    final walks = <Walk>[];
+
+    for (final row in walkRows) {
+      final id = row['id']! as String;
+      final actType = ActivityType.fromPrefs(row['activity_type']! as String);
+      if (actType == null) continue;
+
+      final pointRows = await db.query(
+        'walk_points',
+        where: 'walk_id = ?',
+        whereArgs: [id],
+        orderBy: 'recorded_at ASC',
+      );
+
+      final points = pointRows
+          .map(
+            (p) => WalkPoint(
+              position: LatLng(p['lat']! as double, p['lon']! as double),
+              timestamp: DateTime.fromMillisecondsSinceEpoch(
+                p['recorded_at']! as int,
+              ),
+            ),
+          )
+          .toList();
+
+      final endedAtMs = row['ended_at'] as int?;
+      walks.add(
+        Walk(
+          id: id,
+          activityType: actType,
+          startedAt: DateTime.fromMillisecondsSinceEpoch(
+            row['started_at']! as int,
+          ),
+          endedAt: endedAtMs == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(endedAtMs),
+          points: points,
+        ),
+      );
+    }
+    return walks;
+  }
+}

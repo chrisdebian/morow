@@ -4,33 +4,51 @@ import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_screen.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
+import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockLocationService extends Mock implements LocationService {}
 
 class MockProwRepository extends Mock implements ProwRepository {}
 
+class MockWalkRepository extends Mock implements WalkRepository {}
+
 void main() {
   late MockLocationService locationService;
   late MockProwRepository prowRepository;
+  late MockWalkRepository walkRepository;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     locationService = MockLocationService();
     prowRepository = MockProwRepository();
+    walkRepository = MockWalkRepository();
     when(
       () => prowRepository.fetchNearby(any()),
     ).thenAnswer((_) async => []);
+    when(
+      () => walkRepository.saveWalk(any()),
+    ).thenAnswer((_) async {});
   });
 
   setUpAll(() {
     registerFallbackValue(const LatLng(0, 0));
+    registerFallbackValue(
+      Walk(
+        id: '',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+      ),
+    );
   });
 
   MapScreen widget() => MapScreen(
     locationService: locationService,
     prowRepository: prowRepository,
+    walkRepository: walkRepository,
   );
 
   testWidgets('shows map when permission granted and location returned', (

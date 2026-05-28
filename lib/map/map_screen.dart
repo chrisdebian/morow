@@ -9,6 +9,7 @@ import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_recorder.dart';
+import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MapScreen extends StatefulWidget {
@@ -16,10 +17,12 @@ class MapScreen extends StatefulWidget {
     super.key,
     LocationService? locationService,
     this.prowRepository,
+    this.walkRepository,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
   final ProwRepository? prowRepository;
+  final WalkRepository? walkRepository;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -54,6 +57,7 @@ class _MapScreenState extends State<MapScreen> {
   final _walkRecorder = WalkRecorder();
 
   late final ProwRepository _prowRepo;
+  late final WalkRepository _walkRepo;
   StreamSubscription<LatLng>? _gpsSubscription;
   Timer? _recordingTimer;
 
@@ -65,6 +69,7 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _prowRepo = widget.prowRepository ?? ProwService();
+    _walkRepo = widget.walkRepository ?? SqliteWalkRepository();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _initialiseLocation(),
     );
@@ -110,8 +115,8 @@ class _MapScreenState extends State<MapScreen> {
       _gpsSubscription = null;
       _recordingTimer?.cancel();
       _recordingTimer = null;
-      _walkRecorder.stopWalk();
-      // TODO(chrisdebian): save completed walk to local storage
+      final completed = _walkRecorder.stopWalk();
+      unawaited(_walkRepo.saveWalk(completed));
       setState(() {});
     } else {
       final actType = _activityType;

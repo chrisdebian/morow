@@ -1,0 +1,139 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/walk_repository.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+SqliteWalkRepository _repo() => SqliteWalkRepository(
+  dbPath: inMemoryDatabasePath,
+  factory: databaseFactoryFfiNoIsolate,
+);
+
+Walk _completedWalk({
+  String id = '1',
+  ActivityType activityType = ActivityType.walker,
+  List<WalkPoint> points = const [],
+}) => Walk(
+  id: id,
+  activityType: activityType,
+  startedAt: DateTime(2026, 5, 28, 10),
+  endedAt: DateTime(2026, 5, 28, 11),
+  points: points,
+);
+
+WalkPoint _point(double lat, double lon) => WalkPoint(
+  position: LatLng(lat, lon),
+  timestamp: DateTime(2026, 5, 28, 10, 30),
+);
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  test('listWalks returns empty list when no walks saved', () async {
+    final repo = _repo();
+    expect(await repo.listWalks(), isEmpty);
+  });
+
+  test('saveWalk persists walk metadata', () async {
+    final repo = _repo();
+    final walk = _completedWalk(activityType: ActivityType.cyclist);
+    await repo.saveWalk(walk);
+
+    final result = await repo.listWalks();
+    expect(result, hasLength(1));
+    expect(result.first.id, '1');
+    expect(result.first.activityType, ActivityType.cyclist);
+    expect(result.first.startedAt, walk.startedAt);
+    expect(result.first.endedAt, walk.endedAt);
+  });
+
+  test('saveWalk persists track points', () async {
+    final repo = _repo();
+    final walk = _completedWalk(
+      points: [_point(51.5, -0.1), _point(51.51, -0.11)],
+    );
+    await repo.saveWalk(walk);
+
+    final result = await repo.listWalks();
+    expect(result.first.points, hasLength(2));
+    expect(
+      result.first.points.first.position.latitude,
+      closeTo(51.5, 0.000001),
+    );
+    expect(
+      result.first.points.first.position.longitude,
+      closeTo(-0.1, 0.000001),
+    );
+  });
+
+  test('saveWalk handles walk with no points', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk());
+
+    final result = await repo.listWalks();
+    expect(result.first.points, isEmpty);
+  });
+
+  test('listWalks returns all saved walks', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk(id: 'a'));
+    await repo.saveWalk(_completedWalk(id: 'b'));
+    await repo.saveWalk(_completedWalk(id: 'c'));
+
+    expect(await repo.listWalks(), hasLength(3));
+  });
+
+  test('listWalks returns walks in reverse chronological order', () async {
+    final repo = _repo();
+    await repo.saveWalk(
+      Walk(
+        id: 'older',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 5, 27),
+        endedAt: DateTime(2026, 5, 27, 1),
+      ),
+    );
+    await repo.saveWalk(
+      Walk(
+        id: 'newer',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 5, 28),
+        endedAt: DateTime(2026, 5, 28, 1),
+      ),
+    );
+
+    final result = await repo.listWalks();
+    expect(result.first.id, 'newer');
+    expect(result.last.id, 'older');
+  });
+
+  test('saved distance_metres matches walk.distanceMetres', () async {
+    final repo = _repo();
+    final walk = _completedWalk(
+      points: [_point(51.5, -0.1), _point(51.514, -0.1)],
+    );
+    final expectedDistance = walk.distanceMetres;
+    await repo.saveWalk(walk);
+
+    final result = await repo.listWalks();
+    expect(result.first.distanceMetres, closeTo(expectedDistance, 1));
+  });
+
+  test('all activity types round-trip correctly', () async {
+    final repo = _repo();
+    for (final type in ActivityType.values) {
+      await repo.saveWalk(
+        Walk(
+          id: type.prefsValue,
+          activityType: type,
+          startedAt: DateTime(2026),
+          endedAt: DateTime(2026, 1, 1, 1),
+        ),
+      );
+    }
+    final result = await repo.listWalks();
+    final savedTypes = result.map((w) => w.activityType).toSet();
+    expect(savedTypes, containsAll(ActivityType.values));
+  });
+}
