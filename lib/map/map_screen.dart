@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:morow/location/location_service.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/prow/prow_repository.dart';
+import 'package:morow/prow/prow_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({
     super.key,
     LocationService? locationService,
+    this.prowRepository,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
+  final ProwRepository? prowRepository;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -39,10 +45,15 @@ class _MapScreenState extends State<MapScreen> {
 
   final _mapController = MapController();
   LocationPermissionStatus? _permissionStatus;
+  ActivityType? _activityType;
+  List<ProwWay> _prowWays = [];
+
+  late final ProwRepository _prowRepo;
 
   @override
   void initState() {
     super.initState();
+    _prowRepo = widget.prowRepository ?? ProwService();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _initialiseLocation(),
     );
@@ -54,11 +65,25 @@ class _MapScreenState extends State<MapScreen> {
 
     setState(() => _permissionStatus = status);
 
-    if (status == LocationPermissionStatus.granted) {
-      final position = await widget.locationService.getCurrentLocation();
-      if (!mounted || position == null) return;
-      _mapController.move(position, _userZoom);
-    }
+    if (status != LocationPermissionStatus.granted) return;
+
+    final position = await widget.locationService.getCurrentLocation();
+    if (!mounted || position == null) return;
+    _mapController.move(position, _userZoom);
+
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final activityType = ActivityType.fromPrefs(
+      prefs.getString(kActivityTypeKey),
+    );
+
+    final ways = await _prowRepo.fetchNearby(position);
+    if (!mounted) return;
+
+    setState(() {
+      _activityType = activityType;
+      _prowWays = ways;
+    });
   }
 
   @override
@@ -77,6 +102,18 @@ class _MapScreenState extends State<MapScreen> {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'org.morow.morow',
+              ),
+              PolylineLayer(
+                polylines: <Polyline<Object>>[
+                  if (_activityType != null)
+                    for (final w in _prowWays)
+                      if (w.designation.isAllowedFor(_activityType!))
+                        Polyline(
+                          points: w.points,
+                          color: w.designation.colour,
+                          strokeWidth: 3,
+                        ),
+                ],
               ),
               const RichAttributionWidget(
                 attributions: [
