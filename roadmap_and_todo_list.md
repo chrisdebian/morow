@@ -227,7 +227,8 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       banner; 1-second UI refresh timer (✔ 2026-05-28)
 - [x] Walk history (local storage) — `SqliteWalkRepository` backed by sqflite; two tables
       (`walks`, `walk_points`); injected into `MapScreen`; 8 repository unit tests (✔ 2026-05-28)
-- [ ] GPX export
+- [x] GPX export — `walkToGpx()` generates GPX 1.1 with UTC-timestamped track
+      points; ready for OSM Traces API submission (✔ 2026-05-28)
 - [ ] OSM GPS trace upload (via OSM API)
 - [ ] Walk history screen (list of past walks)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
