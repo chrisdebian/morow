@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:morow/auth/osm_auth_service.dart';
-import 'package:morow/map/map_screen.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
 
 /// OSM sign-in screen shown after the user has given GDPR consent.
 class LoginScreen extends StatefulWidget {
@@ -28,7 +28,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       unawaited(
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const MapScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const ActivityProfileScreen(),
+          ),
         ),
       );
     } on Exception {

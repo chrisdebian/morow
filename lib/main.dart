@@ -5,6 +5,7 @@ import 'package:morow/auth/consent_screen.dart';
 import 'package:morow/auth/login_screen.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/map/map_screen.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -61,10 +62,23 @@ class _StartupRouterState extends State<_StartupRouter> {
     final loggedIn = await OsmAuthService().isLoggedIn;
     if (!mounted) return;
 
+    if (!loggedIn) {
+      unawaited(
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+        ),
+      );
+      return;
+    }
+
+    final hasActivityProfile = prefs.getString(kActivityTypeKey) != null;
+
     unawaited(
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => loggedIn ? const MapScreen() : const LoginScreen(),
+          builder: (_) => hasActivityProfile
+              ? const MapScreen()
+              : const ActivityProfileScreen(),
         ),
       ),
     );
