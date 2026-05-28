@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-05-27  
+**Last updated:** 2026-05-28  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -94,11 +94,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 ## Part 2 — Current Status
 
-**Current Phase: 0 — Requirements & Planning**
+**Current Phase: Phase 1 complete — moving to Phase 2 (Core Walk Logging)**
 
-Requirements are being gathered conversationally and will be consolidated into a `REQUIREMENTS.md`
-before any architecture or technology decisions are made. Initial drafts of `REQUIREMENTS.md` and
-`ARCHITECTURE.md` are complete; several Phase 0 items remain open.
+Phase 1 scaffold is complete as of 2026-05-28. The app has: GDPR consent screen, OSM OAuth 2.0
+login, first-run activity profile (Walker / Cyclist / Horse rider / 4×4), map centred on the
+user's location, and a live PRoW overlay filtered by the chosen activity type. All 71 tests
+pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -197,16 +198,18 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 
 - [x] Scaffold project with CI (Forgejo Actions) (✔ 2026-05-22)
 - [x] Integrate OSM tile rendering (`flutter_map` + open source tile provider) (✔ 2026-05-22)
-- [ ] Implement OSM OAuth 2.0 login flow with GDPR consent screen
-- [ ] Activity profile and units selection on first run — two-step flow:
-      - **Step 1 — Activity:** Walker · Cyclist · Horse rider · 4×4/byway (all four active in v1 where designation data exists)
-      - **Step 2 — Accessibility preferences:** "I need accessible routes" toggle (coming soon — filters by `wheelchair=yes`, surface, smoothness, width, gradient OSM tags; deferred to Phase 5)
-      - Footer note on both steps: "You can change these at any time in Settings."
-      - Drives which OSM `designation` types are highlighted on the map; accessibility preferences layer on top of activity type
-      - Note: activity type and accessibility are separate dimensions — a wheelchair user selects "Walker" then "I need accessible routes"; a blind walker selects "Walker" only
+- [x] Implement OSM OAuth 2.0 login flow with GDPR consent screen (✔ 2026-05-27)
+- [x] Activity profile on first run — Walker · Cyclist · Horse rider · 4×4/byway; persisted to
+      SharedPreferences; changeable in Settings; "Accessibility preferences — coming soon" stub
+      shown to signal commitment. (✔ 2026-05-28)
+      - **Deferred:** units preference (metric/imperial) UI — design settled; implementation
+        deferred to Phase 2 settings screen.
+      - **Deferred:** accessibility preferences toggle — deferred to Phase 5.
 - [x] Request and handle device permissions (fine-grained location, storage) (✔ 2026-05-24)
 - [x] Display OSM map centred on user location (✔ 2026-05-24)
-- [ ] Highlight nearest eligible PRoW for the user's chosen activity type
+- [x] Highlight eligible PRoW for the user's chosen activity type — Overpass API query (2 km
+      radius), five designation types, filtered client-side by activity; UK waymarker colours
+      (yellow/blue/red/purple/green); `ProwRepository` interface for test injection. (✔ 2026-05-28)
 - [x] README.md (mission, non-goals, getting started, build instructions) (✔ 2026-05-24)
 - [x] CONTRIBUTING.md (✔ 2026-05-22)
 - [x] Basic CI: lint, build, test (✔ 2026-05-22 — dart format, flutter analyze, flutter test --coverage, 80% threshold, debug APK build in Forgejo Actions)
@@ -373,3 +376,6 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 - [x] Request and handle device location permissions — `geolocator` + `LocationService` abstraction; granted/denied/deniedForever handled; banner with Settings shortcut shown on permanent denial (✔ 2026-05-24)
 - [x] Display OSM map centred on user location — `MapController.move()` on permission grant (✔ 2026-05-24)
 - [x] README.md — mission, non-goals, getting started, build instructions, contributing, acknowledgements (✔ 2026-05-24)
+- [x] OSM OAuth 2.0 login flow — `OsmAuthService` (PKCE, `flutter_web_auth_2`, `flutter_secure_storage`); `ConsentScreen` (GDPR); `LoginScreen`; startup router directs consent → login → activity profile → map (✔ 2026-05-27)
+- [x] First-run activity profile screen — `ActivityProfileScreen`; four-option card picker; `ActivityType` enum with `prefsValue`/`fromPrefs`; stored under `activity_type` in SharedPreferences; startup router skips on subsequent runs (✔ 2026-05-28)
+- [x] PRoW overlay filtered by activity type — `ProwDesignation` enum (5 types, `isAllowedFor`, UK waymarker colours); `ProwService` queries Overpass API (2 km bbox, 5 designation filters, silent-fail on network error); `PolylineLayer` on map; `ProwRepository` interface for test injection; 71 tests total (✔ 2026-05-28)
