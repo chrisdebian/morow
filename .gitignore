@@ -11,6 +11,7 @@ Desktop.ini
 *.iws
 
 # Flutter / Dart
+coverage/
 .dart_tool/
 .metadata
 .flutter-plugins
