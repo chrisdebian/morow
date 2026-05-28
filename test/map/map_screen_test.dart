@@ -104,4 +104,36 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('FAB toggles walk recording and shows banner', (tester) async {
+    SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.directions_walk), findsOneWidget);
+    expect(find.byIcon(Icons.stop), findsNothing);
+    expect(find.text('Recording'), findsNothing);
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+
+    expect(find.byIcon(Icons.stop), findsOneWidget);
+    expect(find.text('Recording'), findsOneWidget);
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+
+    expect(find.byIcon(Icons.directions_walk), findsOneWidget);
+    expect(find.text('Recording'), findsNothing);
+  });
 }

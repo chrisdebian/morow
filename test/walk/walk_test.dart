@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk.dart';
+
+Walk _walk({List<WalkPoint>? points, DateTime? endedAt}) => Walk(
+  id: '1',
+  activityType: ActivityType.walker,
+  startedAt: DateTime(2026),
+  endedAt: endedAt,
+  points: points,
+);
+
+WalkPoint _point(double lat, double lon) => WalkPoint(
+  position: LatLng(lat, lon),
+  timestamp: DateTime(2026),
+);
+
+void main() {
+  group('Walk.distanceMetres', () {
+    test('returns 0 for no points', () {
+      expect(_walk().distanceMetres, 0);
+    });
+
+    test('returns 0 for one point', () {
+      expect(_walk(points: [_point(51.5, -0.1)]).distanceMetres, 0);
+    });
+
+    test('calculates distance between two points', () {
+      // Approximately 1.57 km between these two points.
+      final w = _walk(
+        points: [_point(51.5, -0.1), _point(51.514, -0.1)],
+      );
+      expect(w.distanceMetres, greaterThan(1500));
+      expect(w.distanceMetres, lessThan(1600));
+    });
+
+    test('sums distance across three points', () {
+      final twoPoint = _walk(
+        points: [_point(51.5, -0.1), _point(51.514, -0.1)],
+      );
+      final threePoint = _walk(
+        points: [
+          _point(51.5, -0.1),
+          _point(51.514, -0.1),
+          _point(51.528, -0.1),
+        ],
+      );
+      expect(
+        threePoint.distanceMetres,
+        closeTo(twoPoint.distanceMetres * 2, 10),
+      );
+    });
+  });
+
+  group('Walk.duration', () {
+    test('uses endedAt when set', () {
+      final w = _walk(
+        endedAt: DateTime(2026, 1, 1, 1, 30),
+      );
+      expect(w.duration, const Duration(hours: 1, minutes: 30));
+    });
+
+    test('uses DateTime.now when endedAt is null', () {
+      final before = DateTime.now();
+      final w = _walk();
+      final after = DateTime.now();
+      expect(
+        w.duration.inSeconds,
+        greaterThanOrEqualTo(before.difference(DateTime(2026)).inSeconds),
+      );
+      expect(
+        w.duration.inSeconds,
+        lessThanOrEqualTo(after.difference(DateTime(2026)).inSeconds),
+      );
+    });
+  });
+}

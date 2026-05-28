@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,6 +7,8 @@ import 'package:morow/location/location_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
+import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/walk_recorder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MapScreen extends StatefulWidget {
@@ -36,6 +40,9 @@ class _DefaultLocationService implements LocationService {
 
   @override
   Future<void> openSettings() => _real.openSettings();
+
+  @override
+  Stream<LatLng> getPositionStream() => _real.getPositionStream();
 }
 
 class _MapScreenState extends State<MapScreen> {
@@ -44,11 +51,15 @@ class _MapScreenState extends State<MapScreen> {
   static const _userZoom = 13.0;
 
   final _mapController = MapController();
+  final _walkRecorder = WalkRecorder();
+
+  late final ProwRepository _prowRepo;
+  StreamSubscription<LatLng>? _gpsSubscription;
+  Timer? _recordingTimer;
+
   LocationPermissionStatus? _permissionStatus;
   ActivityType? _activityType;
   List<ProwWay> _prowWays = [];
-
-  late final ProwRepository _prowRepo;
 
   @override
   void initState() {
@@ -57,6 +68,13 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _initialiseLocation(),
     );
+  }
+
+  @override
+  void dispose() {
+    _gpsSubscription?.cancel().ignore();
+    _recordingTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _initialiseLocation() async {
@@ -86,10 +104,46 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
+  void _toggleRecording() {
+    if (_walkRecorder.isRecording) {
+      _gpsSubscription?.cancel().ignore();
+      _gpsSubscription = null;
+      _recordingTimer?.cancel();
+      _recordingTimer = null;
+      _walkRecorder.stopWalk();
+      // TODO(chrisdebian): save completed walk to local storage
+      setState(() {});
+    } else {
+      final actType = _activityType;
+      if (actType == null) return;
+      _walkRecorder.startWalk(actType);
+      _gpsSubscription = widget.locationService.getPositionStream().listen((
+        pos,
+      ) {
+        _walkRecorder.addPoint(pos);
+        if (mounted) setState(() {});
+      });
+      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (_walkRecorder.isRecording && mounted) setState(() {});
+      });
+      setState(() {});
+    }
+  }
+
+  bool get _canRecord =>
+      _permissionStatus == LocationPermissionStatus.granted &&
+      _activityType != null;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('MOROW')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _canRecord ? _toggleRecording : null,
+        child: Icon(
+          _walkRecorder.isRecording ? Icons.stop : Icons.directions_walk,
+        ),
+      ),
       body: Stack(
         children: [
           FlutterMap(
@@ -122,11 +176,63 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ],
           ),
+          if (_walkRecorder.isRecording && _walkRecorder.currentWalk != null)
+            Positioned(
+              top: 8,
+              left: 8,
+              right: 8,
+              child: _RecordingBanner(walk: _walkRecorder.currentWalk!),
+            ),
           if (_permissionStatus == LocationPermissionStatus.deniedForever)
             _PermissionBanner(
               onOpenSettings: widget.locationService.openSettings,
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _RecordingBanner extends StatelessWidget {
+  const _RecordingBanner({required this.walk});
+
+  final Walk walk;
+
+  static String formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
+  static String formatDistance(double metres) {
+    if (metres >= 1000) return '${(metres / 1000).toStringAsFixed(2)} km';
+    return '${metres.toStringAsFixed(0)} m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      elevation: 2,
+      borderRadius: BorderRadius.circular(8),
+      color: scheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            const Icon(Icons.fiber_manual_record, color: Colors.red, size: 14),
+            const SizedBox(width: 6),
+            const Text(
+              'Recording',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const Spacer(),
+            Text(formatDuration(walk.duration)),
+            const SizedBox(width: 12),
+            Text(formatDistance(walk.distanceMetres)),
+          ],
+        ),
       ),
     );
   }

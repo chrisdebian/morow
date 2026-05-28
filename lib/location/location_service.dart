@@ -23,6 +23,9 @@ abstract class LocationService {
 
   /// Opens the device app-settings screen so the user can grant permission.
   Future<void> openSettings();
+
+  /// Continuous stream of positions for walk recording.
+  Stream<LatLng> getPositionStream();
 }
 
 /// Production implementation backed by the geolocator package.
@@ -50,6 +53,14 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Future<void> openSettings() => Geolocator.openAppSettings();
+
+  @override
+  Stream<LatLng> getPositionStream() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 5,
+    ),
+  ).map((p) => LatLng(p.latitude, p.longitude));
 
   @override
   Future<LatLng?> getCurrentLocation() async {

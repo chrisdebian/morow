@@ -1,0 +1,80 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk_recorder.dart';
+
+void main() {
+  late WalkRecorder recorder;
+
+  setUp(() {
+    recorder = WalkRecorder();
+  });
+
+  test('is not recording initially', () {
+    expect(recorder.isRecording, isFalse);
+    expect(recorder.currentWalk, isNull);
+  });
+
+  test('starts recording after startWalk', () {
+    recorder.startWalk(ActivityType.walker);
+    expect(recorder.isRecording, isTrue);
+    expect(recorder.currentWalk, isNotNull);
+    expect(recorder.currentWalk!.activityType, ActivityType.walker);
+    expect(recorder.currentWalk!.points, isEmpty);
+  });
+
+  test('ignores duplicate startWalk calls', () {
+    recorder.startWalk(ActivityType.walker);
+    final idBefore = recorder.currentWalk!.id;
+    recorder.startWalk(ActivityType.cyclist);
+    expect(recorder.currentWalk!.id, idBefore);
+    expect(recorder.currentWalk!.activityType, ActivityType.walker);
+  });
+
+  test('addPoint appends to track', () {
+    recorder
+      ..startWalk(ActivityType.walker)
+      ..addPoint(const LatLng(51.5, -0.1))
+      ..addPoint(const LatLng(51.51, -0.11));
+    expect(recorder.currentWalk!.points, hasLength(2));
+  });
+
+  test('addPoint is ignored when not recording', () {
+    recorder.addPoint(const LatLng(51.5, -0.1));
+    expect(recorder.isRecording, isFalse);
+    expect(recorder.currentWalk, isNull);
+  });
+
+  test('stopWalk returns completed walk with endedAt set', () {
+    recorder
+      ..startWalk(ActivityType.cyclist)
+      ..addPoint(const LatLng(51.5, -0.1));
+    final before = DateTime.now();
+    final walk = recorder.stopWalk();
+    final after = DateTime.now();
+
+    expect(walk.endedAt, isNotNull);
+    expect(walk.endedAt!.isAfter(before) || walk.endedAt == before, isTrue);
+    expect(walk.endedAt!.isBefore(after) || walk.endedAt == after, isTrue);
+    expect(walk.activityType, ActivityType.cyclist);
+    expect(walk.points, hasLength(1));
+  });
+
+  test('stopWalk resets recording state', () {
+    recorder
+      ..startWalk(ActivityType.walker)
+      ..stopWalk();
+    expect(recorder.isRecording, isFalse);
+    expect(recorder.currentWalk, isNull);
+  });
+
+  test('currentWalk snapshot is independent of subsequent addPoints', () {
+    recorder
+      ..startWalk(ActivityType.walker)
+      ..addPoint(const LatLng(51.5, -0.1));
+    final snapshot = recorder.currentWalk!;
+    recorder.addPoint(const LatLng(51.51, -0.11));
+    expect(snapshot.points, hasLength(1));
+    expect(recorder.currentWalk!.points, hasLength(2));
+  });
+}
