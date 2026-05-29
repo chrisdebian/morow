@@ -72,8 +72,8 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
   not host third-party apps. Correct route is OSMF EWG Microgrant. Proposal drafted
   at `docs/osmf_microgrant_proposal.md`; submit when Phase 1 is complete. (✔)
 - **Eligible path types:** `public_footpath` (v1 walkers); `bridleway` and
-  `restricted_byway` added for cyclists and horse riders; `byway_open_to_all_vehicles`
-  for 4x4/driving. Activity profile drives eligible way types. See `ARCHITECTURE.md`. (✔)
+  `restricted_byway` added for cyclists and horse riders; `byway_open_to_all_traffic`
+  (BOAT) for 4x4/driving. Activity profile drives eligible way types. See `ARCHITECTURE.md`. (✔)
 - **Core scoring principle agreed:** bonus for lesser-walked / first-walked paths (✔)
 - **App licence:** GPLv3 confirmed (✔)
 - **Licensing clarification for ARCHITECTURE.md** — app code is GPLv3; data contributions go through OSM Contributor Terms (accepted at account creation via OSM OAuth 2.0 login), which grants OSM the right to use them under ODbL. GPLv3 and ODbL are not in conflict — the code licence and the data licence apply to different things. Document explicitly in ARCHITECTURE.md. (✔)
@@ -336,7 +336,7 @@ These are worth keeping but not yet prioritised:
   promising area, get a loop. Not walker-specific: the route is generated using the
   way types eligible for the user's current activity profile (walker → footpaths;
   cyclist → bridleways + restricted byways; horse rider → bridleways + restricted
-  byways; 4×4 → byways open to all vehicles). Activity profile drives both eligible
+  byways; 4×4 → byways open to all traffic (BOAT)). Activity profile drives both eligible
   ways and the default travel-speed assumption for duration mode.
   **Open questions before this can be phased:**
   - Routing engine: needs a tool that supports PRoW way types and can generate loops
