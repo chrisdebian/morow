@@ -332,19 +332,23 @@ These are worth keeping but not yet prioritised:
 - **Circular route planner** — User taps a starting point on the map (or uses their
   current location), specifies how long they want to travel for (e.g. 1 hour) or how
   far (e.g. 3 miles / 5 km), and MOROW generates a circular route on recognised ways
-  that returns to the start. Useful for pre-walk planning — browse the map, find a
-  promising area, get a loop.
+  that returns to the start. Useful for pre-journey planning — browse the map, find a
+  promising area, get a loop. Not walker-specific: the route is generated using the
+  way types eligible for the user's current activity profile (walker → footpaths;
+  cyclist → bridleways + restricted byways; horse rider → bridleways + restricted
+  byways; 4×4 → byways open to all vehicles). Activity profile drives both eligible
+  ways and the default travel-speed assumption for duration mode.
   **Open questions before this can be phased:**
-  - Routing engine: needs a tool that supports PRoW/pedestrian ways and can generate
-    loops (candidates: Valhalla, GraphHopper, BRouter, OpenRouteService). On-device vs
-    server-side? On-device avoids a hosted dependency but large data sets.
-  - Duration mode: requires an assumed walking speed (configurable? profile-based? flat
-    assumption of ~4 km/h?). Pace varies enormously between users.
+  - Routing engine: needs a tool that supports PRoW way types and can generate loops
+    (candidates: Valhalla, GraphHopper, BRouter, OpenRouteService). On-device vs
+    server-side? On-device avoids a hosted dependency but requires large data sets.
+  - Duration mode: requires an assumed travel speed per activity type (walking ~4 km/h;
+    cycling ~12–15 km/h; horse riding ~6–8 km/h). Configurable, or fixed per profile?
   - Starting point UX: long-press on map, crosshair drag, or "use my location" button?
-  - Route quality: avoid repeating the same path segment in both directions where
-    possible; prefer less-walked PRoW (aligns with core gamification principle).
-  - Scope: PRoW-only, or any walkable OSM way? PRoW-only is on-brand but limits route
-    variety in areas with sparse PRoW coverage.
+  - Route quality: avoid repeating the same segment in both directions where possible;
+    prefer less-walked PRoW (aligns with core gamification principle).
+  - Scope: eligible PRoW-only (on-brand, consistent with activity profile), or fall
+    back to any passable OSM way in areas with sparse PRoW coverage?
 
 ---
 
