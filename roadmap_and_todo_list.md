@@ -233,7 +233,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] OSM GPS trace upload — `OsmApiTraceUploader` posts multipart form to
       `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token from `OsmAuthService`;
       visibility `trackable`; 10 unit tests; fire-and-forget on walk stop (✔ 2026-05-29)
-- [ ] Walk history screen (list of past walks)
+- [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [ ] Basic points system (distance-based, activity-aware)
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,

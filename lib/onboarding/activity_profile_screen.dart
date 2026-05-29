@@ -20,6 +20,20 @@ enum ActivityType {
     if (value == null) return null;
     return ActivityType.values.where((e) => e.name == value).firstOrNull;
   }
+
+  String get displayName => switch (this) {
+    ActivityType.walker => 'Walker',
+    ActivityType.cyclist => 'Cyclist',
+    ActivityType.horseRider => 'Horse rider',
+    ActivityType.fourByFour => '4×4 / Byway',
+  };
+
+  IconData get icon => switch (this) {
+    ActivityType.walker => Icons.directions_walk,
+    ActivityType.cyclist => Icons.directions_bike,
+    ActivityType.horseRider => Icons.emoji_nature,
+    ActivityType.fourByFour => Icons.directions_car,
+  };
 }
 
 /// First-run screen asking the user to select their primary activity type.

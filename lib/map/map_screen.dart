@@ -10,6 +10,7 @@ import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -151,7 +152,21 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('MOROW')),
+      appBar: AppBar(
+        title: const Text('MOROW'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Walk history',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    WalkHistoryScreen(walkRepository: _walkRepo),
+              ),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _canRecord ? _toggleRecording : null,
         child: Icon(
