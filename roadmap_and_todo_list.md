@@ -97,10 +97,11 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 **Current Phase: Phase 1 complete — moving to Phase 2 (Core Walk Logging)**
 
 Phase 1 scaffold is complete as of 2026-05-28. Phase 2 walk logging is underway: GPS trace
-recording with live stats banner and local SQLite storage are done. The app has: GDPR consent
-screen, OSM OAuth 2.0 login, first-run activity profile (Walker / Cyclist / Horse rider / 4×4),
-map centred on the user's location, a live PRoW overlay filtered by the chosen activity type,
-a recording FAB with live duration/distance banner, and completed walks persisted to SQLite.
+recording with live stats banner, local SQLite storage, GPX export, and OSM trace upload are done.
+The app has: GDPR consent screen, OSM OAuth 2.0 login, first-run activity profile (Walker /
+Cyclist / Horse rider / 4×4), map centred on the user's location, a live PRoW overlay filtered
+by the chosen activity type, a recording FAB with live duration/distance banner, completed walks
+persisted to SQLite, and automatic GPX upload to OSM Traces on walk stop.
 All 94 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
@@ -229,7 +230,9 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       (`walks`, `walk_points`); injected into `MapScreen`; 8 repository unit tests (✔ 2026-05-28)
 - [x] GPX export — `walkToGpx()` generates GPX 1.1 with UTC-timestamped track
       points; ready for OSM Traces API submission (✔ 2026-05-28)
-- [ ] OSM GPS trace upload (via OSM API)
+- [x] OSM GPS trace upload — `OsmApiTraceUploader` posts multipart form to
+      `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token from `OsmAuthService`;
+      visibility `trackable`; 10 unit tests; fire-and-forget on walk stop (✔ 2026-05-29)
 - [ ] Walk history screen (list of past walks)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [ ] Basic points system (distance-based, activity-aware)
