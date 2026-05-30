@@ -234,6 +234,24 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token from `OsmAuthService`;
       visibility `trackable`; 10 unit tests; fire-and-forget on walk stop (✔ 2026-05-29)
 - [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
+- [ ] **Upload queue and status indicator** — walk history should show each trace's upload
+      state (Queued / Uploading / Complete / Failed); retry automatically on reconnect;
+      current fire-and-forget baseline gives no feedback if the upload silently fails.
+- [ ] **OSM source tagging for MOROW contributions** — traces uploaded by MOROW should be
+      identifiable within OSM: include `morow` in the `tags` API parameter and/or add
+      "Recorded with MOROW" to the trace `description`. This enables aggregate queries such as
+      "how many traces has MOROW contributed to OSM?" and supports the Phase 3 monthly
+      community stats. Discuss format with OSM community before implementing (a consistent
+      tag scheme across apps has broader value; StreetComplete uses `created_by` in changeset
+      tags as a precedent). Phase 4 changeset contributions should also include
+      `created_by=MOROW` in changeset metadata.
+- [ ] **In-app data licence notice at upload** — before (or shortly after) a user's first
+      trace is uploaded, show a brief notice: "Your GPS traces are uploaded to OpenStreetMap
+      under the Open Database Licence (ODbL), the same terms as any other OSM contribution.
+      You can view or delete your traces at any time via your OSM account." This supplements
+      the GDPR consent screen (which covers personal data) and makes the data-reuse
+      implications transparent to users who may not be familiar with OSM licensing.
+      Open questions: one-time notice or persistent info screen? Link to OSM Contributor Terms?
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [ ] Basic points system (distance-based, activity-aware)
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
