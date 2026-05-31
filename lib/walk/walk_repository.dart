@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 abstract interface class WalkRepository {
   Future<void> saveWalk(Walk walk);
   Future<List<Walk>> listWalks();
+  Future<void> updateUploadStatus(String walkId, UploadStatus status);
 }
 
 class SqliteWalkRepository implements WalkRepository {
@@ -27,9 +28,17 @@ class SqliteWalkRepository implements WalkRepository {
     _db = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         singleInstance: false,
         onCreate: (db, _) => _createSchema(db),
+        onUpgrade: (db, oldVersion, _) async {
+          if (oldVersion < 2) {
+            await db.execute(
+              'ALTER TABLE walks ADD COLUMN upload_status TEXT NOT NULL'
+              " DEFAULT 'pending'",
+            );
+          }
+        },
       ),
     );
     return _db!;
@@ -42,7 +51,8 @@ class SqliteWalkRepository implements WalkRepository {
       ' activity_type TEXT NOT NULL,'
       ' started_at INTEGER NOT NULL,'
       ' ended_at INTEGER,'
-      ' distance_metres REAL NOT NULL)',
+      ' distance_metres REAL NOT NULL,'
+      " upload_status TEXT NOT NULL DEFAULT 'pending')",
     );
     await db.execute(
       'CREATE TABLE walk_points('
@@ -65,6 +75,7 @@ class SqliteWalkRepository implements WalkRepository {
         'started_at': walk.startedAt.millisecondsSinceEpoch,
         'ended_at': walk.endedAt?.millisecondsSinceEpoch,
         'distance_metres': walk.distanceMetres,
+        'upload_status': walk.uploadStatus.name,
       });
       for (final point in walk.points) {
         await txn.insert('walk_points', {
@@ -107,6 +118,7 @@ class SqliteWalkRepository implements WalkRepository {
           .toList();
 
       final endedAtMs = row['ended_at'] as int?;
+      final uploadStatusStr = row['upload_status'] as String? ?? 'pending';
       walks.add(
         Walk(
           id: id,
@@ -117,10 +129,22 @@ class SqliteWalkRepository implements WalkRepository {
           endedAt: endedAtMs == null
               ? null
               : DateTime.fromMillisecondsSinceEpoch(endedAtMs),
+          uploadStatus: UploadStatus.values.byName(uploadStatusStr),
           points: points,
         ),
       );
     }
     return walks;
+  }
+
+  @override
+  Future<void> updateUploadStatus(String walkId, UploadStatus status) async {
+    final db = await _getDb();
+    await db.update(
+      'walks',
+      {'upload_status': status.name},
+      where: 'id = ?',
+      whereArgs: [walkId],
+    );
   }
 }

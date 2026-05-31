@@ -120,6 +120,50 @@ void main() {
     expect(result.first.distanceMetres, closeTo(expectedDistance, 1));
   });
 
+  test('saveWalk persists uploadStatus as pending by default', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk());
+
+    final result = await repo.listWalks();
+    expect(result.first.uploadStatus, UploadStatus.pending);
+  });
+
+  test('saveWalk round-trips explicit uploadStatus', () async {
+    final repo = _repo();
+    await repo.saveWalk(
+      Walk(
+        id: '1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+        endedAt: DateTime(2026, 1, 1, 1),
+        uploadStatus: UploadStatus.uploaded,
+      ),
+    );
+
+    final result = await repo.listWalks();
+    expect(result.first.uploadStatus, UploadStatus.uploaded);
+  });
+
+  test('updateUploadStatus changes status in database', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk());
+    await repo.updateUploadStatus('1', UploadStatus.failed);
+
+    final result = await repo.listWalks();
+    expect(result.first.uploadStatus, UploadStatus.failed);
+  });
+
+  test('updateUploadStatus cycles through all statuses', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk());
+
+    for (final status in UploadStatus.values) {
+      await repo.updateUploadStatus('1', status);
+      final result = await repo.listWalks();
+      expect(result.first.uploadStatus, status);
+    }
+  });
+
   test('all activity types round-trip correctly', () async {
     final repo = _repo();
     for (final type in ActivityType.values) {
