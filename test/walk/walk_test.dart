@@ -17,6 +17,22 @@ WalkPoint _point(double lat, double lon) => WalkPoint(
 );
 
 void main() {
+  group('UploadStatus', () {
+    test('Walk defaults to pending', () {
+      expect(_walk().uploadStatus, UploadStatus.pending);
+    });
+
+    test('Walk accepts explicit uploadStatus', () {
+      final w = Walk(
+        id: '1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+        uploadStatus: UploadStatus.uploaded,
+      );
+      expect(w.uploadStatus, UploadStatus.uploaded);
+    });
+  });
+
   group('Walk.distanceMetres', () {
     test('returns 0 for no points', () {
       expect(_walk().distanceMetres, 0);

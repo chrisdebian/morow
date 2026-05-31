@@ -1,6 +1,8 @@
 import 'package:latlong2/latlong.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 
+enum UploadStatus { pending, uploading, uploaded, failed }
+
 class WalkPoint {
   const WalkPoint({required this.position, required this.timestamp});
 
@@ -14,6 +16,7 @@ class Walk {
     required this.activityType,
     required this.startedAt,
     this.endedAt,
+    this.uploadStatus = UploadStatus.pending,
     List<WalkPoint>? points,
   }) : points = points ?? const [];
 
@@ -21,6 +24,7 @@ class Walk {
   final ActivityType activityType;
   final DateTime startedAt;
   final DateTime? endedAt;
+  final UploadStatus uploadStatus;
   final List<WalkPoint> points;
 
   /// Total distance in metres, summed across consecutive track points.
