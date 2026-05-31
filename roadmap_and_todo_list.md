@@ -237,21 +237,19 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [ ] **Upload queue and status indicator** — walk history should show each trace's upload
       state (Queued / Uploading / Complete / Failed); retry automatically on reconnect;
       current fire-and-forget baseline gives no feedback if the upload silently fails.
-- [ ] **OSM source tagging for MOROW contributions** — traces uploaded by MOROW should be
-      identifiable within OSM: include `morow` in the `tags` API parameter and/or add
-      "Recorded with MOROW" to the trace `description`. This enables aggregate queries such as
-      "how many traces has MOROW contributed to OSM?" and supports the Phase 3 monthly
-      community stats. Discuss format with OSM community before implementing (a consistent
-      tag scheme across apps has broader value; StreetComplete uses `created_by` in changeset
-      tags as a precedent). Phase 4 changeset contributions should also include
-      `created_by=MOROW` in changeset metadata.
-- [ ] **In-app data licence notice at upload** — before (or shortly after) a user's first
-      trace is uploaded, show a brief notice: "Your GPS traces are uploaded to OpenStreetMap
-      under the Open Database Licence (ODbL), the same terms as any other OSM contribution.
-      You can view or delete your traces at any time via your OSM account." This supplements
-      the GDPR consent screen (which covers personal data) and makes the data-reuse
-      implications transparent to users who may not be familiar with OSM licensing.
-      Open questions: one-time notice or persistent info screen? Link to OSM Contributor Terms?
+      Implementation plan (each step = one commit):
+      - [x] Step 1: Add `UploadStatus` enum (`pending/uploading/uploaded/failed`) + field to `Walk` (commit 8edc5b6)
+      - [ ] Step 2: SQLite schema v2 — add `upload_status` column; `updateUploadStatus()` on repository interface + `SqliteWalkRepository`
+      - [ ] Step 3: Change `OsmTraceUploader.uploadTrace` → `Future<bool>` (true=success)
+      - [ ] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start
+      - [ ] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off)
+- [x] **OSM source tagging for MOROW contributions** — `morow` added to `tags` field on every
+      GPS trace upload (commit ed359cf); activity type retained as second tag.
+      Phase 4 changeset contributions should also include `created_by=MOROW` in changeset
+      metadata.
+- [x] **In-app data licence notice at upload** — one-time `AlertDialog` shown on first walk
+      stop; informs user traces are uploaded under ODbL; persisted via
+      `osm_data_licence_shown` SharedPreferences key (commit fca26dc).
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [ ] Basic points system (distance-based, activity-aware)
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
