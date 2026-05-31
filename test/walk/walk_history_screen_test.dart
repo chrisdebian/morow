@@ -36,7 +36,9 @@ void main() {
 
     setUp(() => repo = _MockWalkRepository());
 
-    testWidgets('shows loading indicator while future is pending', (tester) async {
+    testWidgets('shows loading indicator while future is pending', (
+      tester,
+    ) async {
       final completer = Completer<List<Walk>>();
       when(() => repo.listWalks()).thenAnswer((_) => completer.future);
       await tester.pumpWidget(_wrap(repo));
@@ -49,7 +51,10 @@ void main() {
       await tester.pumpWidget(_wrap(repo));
       await tester.pumpAndSettle();
       expect(find.text('No walks recorded yet.'), findsOneWidget);
-      expect(find.text('Start a walk on the map to see it here.'), findsOneWidget);
+      expect(
+        find.text('Start a walk on the map to see it here.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('shows one tile per walk', (tester) async {
@@ -103,11 +108,17 @@ void main() {
     });
 
     test('formatWalkDuration under one hour', () {
-      expect(formatWalkDuration(const Duration(minutes: 45, seconds: 3)), '45m 03s');
+      expect(
+        formatWalkDuration(const Duration(minutes: 45, seconds: 3)),
+        '45m 03s',
+      );
     });
 
     test('formatWalkDuration one hour or more', () {
-      expect(formatWalkDuration(const Duration(hours: 1, minutes: 30)), '1h 30m');
+      expect(
+        formatWalkDuration(const Duration(hours: 1, minutes: 30)),
+        '1h 30m',
+      );
     });
 
     test('formatWalkDistance under 1 km', () {
