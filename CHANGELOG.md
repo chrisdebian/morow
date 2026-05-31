@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to MOROW will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+### Added
+
+**Phase 1 — Scaffold**
+- Flutter project with Forgejo Actions CI (lint, format, test, debug APK build).
+- OSM tile rendering via `flutter_map` + OpenStreetMap tiles.
+- Location permission handling — `LocationService` abstraction; map centres on
+  user at zoom 13 when granted; permanent-denial banner with Settings shortcut.
+- OSM OAuth 2.0 login flow (PKCE) with GDPR consent screen.
+- First-run activity profile screen — Walker / Cyclist / Horse rider / 4×4;
+  persisted to SharedPreferences; changeable in Settings; "Accessibility
+  preferences — coming soon" stub shown.
+- PRoW overlay filtered by activity type — Overpass API (2 km radius); five
+  `designation` types; UK waymarker colours; silent-fail on network error.
+
+**Phase 2 — Core Walk Logging**
+- GPS trace recording — `WalkRecorder` accumulates `WalkPoint`s; live
+  duration/distance banner in `MapScreen` while recording.
+- Walk history — `SqliteWalkRepository` (sqflite); `walks` and `walk_points`
+  tables; walks persisted on stop.
+- GPX export — `walkToGpx()` generates GPX 1.1 with UTC-timestamped track
+  points.
+- OSM GPS trace upload — `OsmApiTraceUploader`; multipart POST to
+  `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token auth; visibility
+  `trackable`; fire-and-forget on walk stop.
+- Walk history screen — `WalkHistoryScreen`; history icon in `MapScreen`
+  AppBar; colour/icon by activity type; formatted date, duration, and distance.
+- OSM source tagging — `morow` tag included in every uploaded trace so
+  contributions are attributable in OSM aggregate queries.
+- ODbL data licence notice — one-time `AlertDialog` shown on first walk stop;
+  informs user that GPS traces are uploaded under ODbL.
+- Upload queue infrastructure — `UploadStatus` enum
+  (`pending/uploading/uploaded/failed`) on `Walk`; `upload_status` column in
+  SQLite (schema v2 with `onUpgrade` migration); `updateUploadStatus()` on
+  `WalkRepository`.
+
+### Changed
+
+- Nothing yet.
+
+### Fixed
+
+- Nothing yet.
+
+---
+
+<!-- Releases will be added here as the project matures -->
