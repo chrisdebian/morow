@@ -126,7 +126,7 @@ class _MapScreenState extends State<MapScreen> {
       _recordingTimer = null;
       final completed = _walkRecorder.stopWalk();
       unawaited(_walkRepo.saveWalk(completed));
-      unawaited(_traceUploader.uploadTrace(completed));
+      unawaited(_maybeShowLicenceNoticeAndUpload(completed));
       setState(() {});
     } else {
       final actType = _activityType;
@@ -145,6 +145,34 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  Future<void> _maybeShowLicenceNoticeAndUpload(Walk walk) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool('osm_data_licence_shown') ?? false) && mounted) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Your walk contributes to OpenStreetMap'),
+          content: const Text(
+            'Your GPS trace is uploaded to OpenStreetMap under the '
+            'Open Database Licence (ODbL) — the same terms as any '
+            'other OSM contribution.\n\n'
+            'You can view or delete your traces at any time via your '
+            'OSM account at openstreetmap.org.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Got it'),
+            ),
+          ],
+        ),
+      );
+      await prefs.setBool('osm_data_licence_shown', true);
+    }
+    unawaited(_traceUploader.uploadTrace(walk));
+  }
+
   bool get _canRecord =>
       _permissionStatus == LocationPermissionStatus.granted &&
       _activityType != null;
@@ -160,8 +188,7 @@ class _MapScreenState extends State<MapScreen> {
             tooltip: 'Walk history',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) =>
-                    WalkHistoryScreen(walkRepository: _walkRepo),
+                builder: (_) => WalkHistoryScreen(walkRepository: _walkRepo),
               ),
             ),
           ),

@@ -133,7 +133,10 @@ void main() {
   });
 
   testWidgets('FAB toggles walk recording and shows banner', (tester) async {
-    SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'walker',
+      'osm_data_licence_shown': true,
+    });
     when(
       () => locationService.requestPermission(),
     ).thenAnswer((_) async => LocationPermissionStatus.granted);
@@ -162,5 +165,58 @@ void main() {
 
     expect(find.byIcon(Icons.directions_walk), findsOneWidget);
     expect(find.text('Recording'), findsNothing);
+  });
+
+  testWidgets('shows ODbL notice on first walk stop', (tester) async {
+    SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your walk contributes to OpenStreetMap'), findsOneWidget);
+    expect(find.textContaining('ODbL'), findsOneWidget);
+    expect(find.text('Got it'), findsOneWidget);
+  });
+
+  testWidgets('does not show ODbL notice when already acknowledged', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'walker',
+      'osm_data_licence_shown': true,
+    });
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your walk contributes to OpenStreetMap'), findsNothing);
   });
 }
