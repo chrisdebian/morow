@@ -311,7 +311,7 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] App Store (iOS) submission
 - [ ] Fastlane metadata
 - [ ] Woodpecker CI or equivalent for automated builds
-- [ ] CHANGELOG.md
+- [x] CHANGELOG.md (commit a498e46)
 - [ ] ROADMAP.md (public-facing, simplified version of this document)
 - [ ] Issue templates (bug report, feature request, path report)
 - [ ] CODE_OF_CONDUCT.md
