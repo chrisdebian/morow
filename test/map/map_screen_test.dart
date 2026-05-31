@@ -39,7 +39,7 @@ void main() {
     ).thenAnswer((_) async {});
     when(
       () => traceUploader.uploadTrace(any()),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => true);
   });
 
   setUpAll(() {

@@ -7,7 +7,8 @@ import 'package:morow/walk/walk.dart';
 // method is intentional, not an oversight.
 // ignore: one_member_abstracts
 abstract interface class OsmTraceUploader {
-  Future<void> uploadTrace(Walk walk);
+  /// Uploads the walk trace to OSM. Returns true on success, false on failure.
+  Future<bool> uploadTrace(Walk walk);
 }
 
 class OsmApiTraceUploader implements OsmTraceUploader {
@@ -20,11 +21,11 @@ class OsmApiTraceUploader implements OsmTraceUploader {
   final http.Client _client;
 
   @override
-  Future<void> uploadTrace(Walk walk) async {
-    if (walk.points.length < 2) return;
+  Future<bool> uploadTrace(Walk walk) async {
+    if (walk.points.length < 2) return false;
 
     final token = await authService.accessToken;
-    if (token == null) return;
+    if (token == null) return false;
 
     final request = http.MultipartRequest('POST', Uri.parse(_url))
       ..headers['Authorization'] = 'Bearer $token'
@@ -42,8 +43,9 @@ class OsmApiTraceUploader implements OsmTraceUploader {
     try {
       final response = await _client.send(request);
       await response.stream.drain<void>();
+      return response.statusCode == 200;
     } on Exception catch (_) {
-      // Network failure — walk is already persisted locally.
+      return false; // Network failure — walk is already persisted locally.
     }
   }
 

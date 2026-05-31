@@ -49,21 +49,30 @@ void main() {
     );
   });
 
-  test('does not send request when walk has fewer than 2 points', () async {
-    await uploader.uploadTrace(_walk(pointCount: 1));
+  test(
+    'returns false and does not send request when fewer than 2 points',
+    () async {
+      final result = await uploader.uploadTrace(_walk(pointCount: 1));
+      expect(result, isFalse);
+      verifyNever(() => client.send(any()));
+    },
+  );
+
+  test('returns false and does not send request when no points', () async {
+    final result = await uploader.uploadTrace(_walk(pointCount: 0));
+    expect(result, isFalse);
     verifyNever(() => client.send(any()));
   });
 
-  test('does not send request when walk has no points', () async {
-    await uploader.uploadTrace(_walk(pointCount: 0));
-    verifyNever(() => client.send(any()));
-  });
-
-  test('does not send request when no access token', () async {
-    when(() => authService.accessToken).thenAnswer((_) async => null);
-    await uploader.uploadTrace(_walk());
-    verifyNever(() => client.send(any()));
-  });
+  test(
+    'returns false and does not send request when no access token',
+    () async {
+      when(() => authService.accessToken).thenAnswer((_) async => null);
+      final result = await uploader.uploadTrace(_walk());
+      expect(result, isFalse);
+      verifyNever(() => client.send(any()));
+    },
+  );
 
   test('sends POST to OSM Traces API endpoint', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
@@ -139,17 +148,24 @@ void main() {
     expect(request.files.first.filename, 'trace.gpx');
   });
 
-  test('does not throw on network error', () async {
+  test('returns true on 200 response', () async {
+    when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+    when(() => client.send(any())).thenAnswer((_) async => _response(200));
+
+    expect(await uploader.uploadTrace(_walk()), isTrue);
+  });
+
+  test('returns false on network error', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenThrow(Exception('network failure'));
 
-    await expectLater(uploader.uploadTrace(_walk()), completes);
+    expect(await uploader.uploadTrace(_walk()), isFalse);
   });
 
-  test('does not throw on non-200 response', () async {
+  test('returns false on non-200 response', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(500));
 
-    await expectLater(uploader.uploadTrace(_walk()), completes);
+    expect(await uploader.uploadTrace(_walk()), isFalse);
   });
 }
