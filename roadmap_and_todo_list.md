@@ -239,7 +239,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       current fire-and-forget baseline gives no feedback if the upload silently fails.
       Implementation plan (each step = one commit):
       - [x] Step 1: Add `UploadStatus` enum (`pending/uploading/uploaded/failed`) + field to `Walk` (commit 8edc5b6)
-      - [ ] Step 2: SQLite schema v2 — add `upload_status` column; `updateUploadStatus()` on repository interface + `SqliteWalkRepository`
+      - [x] Step 2: SQLite schema v2 — add `upload_status` column; `updateUploadStatus()` on repository interface + `SqliteWalkRepository` (commit 44a6fc8)
       - [ ] Step 3: Change `OsmTraceUploader.uploadTrace` → `Future<bool>` (true=success)
       - [ ] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start
       - [ ] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off)
