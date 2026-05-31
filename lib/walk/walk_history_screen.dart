@@ -3,7 +3,7 @@ import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 
 class WalkHistoryScreen extends StatefulWidget {
-  const WalkHistoryScreen({super.key, required this.walkRepository});
+  const WalkHistoryScreen({required this.walkRepository, super.key});
 
   final WalkRepository walkRepository;
 
@@ -35,7 +35,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
           return ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: walks.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, index) => _WalkTile(walk: walks[index]),
           );
         },
@@ -45,8 +45,18 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
 }
 
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 String formatWalkDate(DateTime dt) {

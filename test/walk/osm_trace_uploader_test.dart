@@ -114,7 +114,7 @@ void main() {
     expect(request.fields['description'], contains('MOROW walk'));
   });
 
-  test('tags field matches activity type', () async {
+  test('tags field includes morow attribution and activity type', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
@@ -122,7 +122,8 @@ void main() {
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
-    expect(request.fields['tags'], ActivityType.walker.prefsValue);
+    expect(request.fields['tags'], contains('morow'));
+    expect(request.fields['tags'], contains(ActivityType.walker.prefsValue));
   });
 
   test('includes GPX file part named file', () async {

@@ -30,7 +30,7 @@ class OsmApiTraceUploader implements OsmTraceUploader {
       ..headers['Authorization'] = 'Bearer $token'
       ..fields['description'] = _description(walk)
       ..fields['visibility'] = 'trackable'
-      ..fields['tags'] = walk.activityType.prefsValue
+      ..fields['tags'] = 'morow,${walk.activityType.prefsValue}'
       ..files.add(
         http.MultipartFile.fromString(
           'file',
