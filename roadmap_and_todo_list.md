@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-05-29  
+**Last updated:** 2026-06-01  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -430,6 +430,8 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 - [x] Request and handle device location permissions — `geolocator` + `LocationService` abstraction; granted/denied/deniedForever handled; banner with Settings shortcut shown on permanent denial (✔ 2026-05-24)
 - [x] Display OSM map centred on user location — `MapController.move()` on permission grant (✔ 2026-05-24)
 - [x] README.md — mission, non-goals, getting started, build instructions, contributing, acknowledgements (✔ 2026-05-24)
+- [x] Launcher icon implemented — forest green circle, white waymarker arrow, four PRoW-colour dots on rim; legacy PNGs at all mipmap densities + adaptive icon (XML foreground/background + mipmap-anydpi-v26); source SVG in `Branding/source/` (✔ 2026-06-01)
+- [x] README hero banner — 1280×400 split-green design with icon, MOROW wordmark, tagline, and PRoW colour legend bar; `img/hero.png` (✔ 2026-06-01)
 - [x] OSM OAuth 2.0 login flow — `OsmAuthService` (PKCE, `flutter_web_auth_2`, `flutter_secure_storage`); `ConsentScreen` (GDPR); `LoginScreen`; startup router directs consent → login → activity profile → map (✔ 2026-05-27)
 - [x] First-run activity profile screen — `ActivityProfileScreen`; four-option card picker; `ActivityType` enum with `prefsValue`/`fromPrefs`; stored under `activity_type` in SharedPreferences; startup router skips on subsequent runs (✔ 2026-05-28)
 - [x] PRoW overlay filtered by activity type — `ProwDesignation` enum (5 types, `isAllowedFor`, UK waymarker colours); `ProwService` queries Overpass API (2 km bbox, 5 designation filters, silent-fail on network error); `PolylineLayer` on map; `ProwRepository` interface for test injection; 71 tests total (✔ 2026-05-28)
