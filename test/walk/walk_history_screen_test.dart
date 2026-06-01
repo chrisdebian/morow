@@ -75,13 +75,16 @@ void main() {
       expect(find.text('28 May 2026  09:05'), findsOneWidget);
     });
 
-    testWidgets('tile shows activity type label', (tester) async {
+    testWidgets('tile shows activity type and points in subtitle', (
+      tester,
+    ) async {
       when(() => repo.listWalks()).thenAnswer(
         (_) async => [_walk(activityType: ActivityType.cyclist)],
       );
       await tester.pumpWidget(_wrap(repo));
       await tester.pumpAndSettle();
-      expect(find.text('Cyclist'), findsOneWidget);
+      expect(find.textContaining('Cyclist'), findsOneWidget);
+      expect(find.textContaining('pts'), findsOneWidget);
     });
 
     testWidgets('tile shows duration', (tester) async {

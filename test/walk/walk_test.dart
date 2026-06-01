@@ -69,6 +69,26 @@ void main() {
     });
   });
 
+  group('Walk.score', () {
+    test('returns 0 for walk with no track points', () {
+      expect(_walk().score, 0);
+    });
+
+    test('returns 1 for short walk under 100 m', () {
+      final w = _walk(
+        points: [_point(51.5, -0.1), _point(51.5005, -0.1)],
+      );
+      expect(w.score, 1);
+    });
+
+    test('returns 10 for walk of approximately 1 km', () {
+      final w = _walk(
+        points: [_point(51.5, -0.1), _point(51.509, -0.1)],
+      );
+      expect(w.score, 10);
+    });
+  });
+
   group('Walk.duration', () {
     test('uses endedAt when set', () {
       final w = _walk(

@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+import 'package:morow/gamification/scoring.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 
 enum UploadStatus { pending, uploading, uploaded, failed }
@@ -43,4 +44,8 @@ class Walk {
     final end = endedAt ?? DateTime.now();
     return end.difference(startedAt);
   }
+
+  /// Points earned for this walk — base rate only.
+  /// Rarity multiplier is added in Phase 3 once backend data is available.
+  int get score => Scoring.basePoints(distanceMetres);
 }

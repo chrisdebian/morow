@@ -103,7 +103,7 @@ class _WalkTile extends StatelessWidget {
     return ListTile(
       leading: Icon(walk.activityType.icon, color: scheme.primary),
       title: Text(formatWalkDate(walk.startedAt)),
-      subtitle: Text(walk.activityType.displayName),
+      subtitle: Text('${walk.activityType.displayName}  •  ${walk.score} pts'),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
