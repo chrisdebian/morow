@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/walk.dart';
+import 'package:uuid/uuid.dart';
 
 /// Accumulates GPS positions during an active walk.
 ///
@@ -29,7 +30,7 @@ class WalkRecorder {
   /// Begins a new walk. Does nothing if already recording.
   void startWalk(ActivityType activityType) {
     if (isRecording) return;
-    _id = DateTime.now().millisecondsSinceEpoch.toString();
+    _id = const Uuid().v4();
     _activityType = activityType;
     _startedAt = DateTime.now();
     _points.clear();

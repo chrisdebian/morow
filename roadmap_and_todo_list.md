@@ -68,6 +68,14 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 - **Backend approach:** Hetzner CAX11 VPS, EU data centre, PostgreSQL. Full data
   model settled and documented in `ARCHITECTURE.md`. Client-side spatial matching
   (no PostGIS). GDPR compliance built into schema from day one. (✔)
+- **Backend opt-in:** The MOROW backend is entirely optional. The app works fully
+  offline without it — GPS recording, local walk storage, points (base rate), and
+  GPX upload to OSM all function without a MOROW account. Opting in to the backend
+  unlocks rarity multipliers, path-walked overlay, community stats, and leaderboards.
+  Users who value privacy can use MOROW indefinitely in local-only mode. (✔ 2026-06-01)
+- **Walk IDs:** UUID v4 (random). Globally unique across devices and users — required
+  for clean backend sync if a user later opts in. Existing walks created before this
+  change retain their millisecond-timestamp IDs; backend can accept both formats. (✔ 2026-06-01)
 - **OSM Foundation infrastructure support:** researched; OSMF Operations WG does
   not host third-party apps. Correct route is OSMF EWG Microgrant. Proposal drafted
   at `docs/osmf_microgrant_proposal.md`; submit when Phase 1 is complete. (✔)
