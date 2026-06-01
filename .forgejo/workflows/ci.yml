@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Security audit
+        run: dart pub audit
+
       - name: Check formatting
         run: dart format --set-exit-if-changed .
 

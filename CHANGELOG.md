@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `dart pub audit` security audit step added to CI — runs on every push and PR.
+
 **Phase 1 — Scaffold**
 - Flutter project with Forgejo Actions CI (lint, format, test, debug APK build).
 - OSM tile rendering via `flutter_map` + OpenStreetMap tiles.
