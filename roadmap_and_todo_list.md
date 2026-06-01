@@ -241,7 +241,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       - [x] Step 1: Add `UploadStatus` enum (`pending/uploading/uploaded/failed`) + field to `Walk` (commit 8edc5b6)
       - [x] Step 2: SQLite schema v2 — add `upload_status` column; `updateUploadStatus()` on repository interface + `SqliteWalkRepository` (commit 44a6fc8)
       - [x] Step 3: Change `OsmTraceUploader.uploadTrace` → `Future<bool>` (true=success) (commit de83087)
-      - [ ] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start
+      - [x] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start (commit 20dbdeb)
       - [ ] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off)
 - [x] **OSM source tagging for MOROW contributions** — `morow` added to `tags` field on every
       GPS trace upload (commit ed359cf); activity type retained as second tag.

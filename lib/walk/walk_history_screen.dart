@@ -85,10 +85,21 @@ class _WalkTile extends StatelessWidget {
 
   final Walk walk;
 
+  static (IconData, Color?) _uploadIcon(
+    UploadStatus status,
+    ColorScheme scheme,
+  ) => switch (status) {
+    UploadStatus.pending => (Icons.cloud_queue, scheme.outline),
+    UploadStatus.uploading => (Icons.cloud_upload, scheme.primary),
+    UploadStatus.uploaded => (Icons.cloud_done, Colors.green),
+    UploadStatus.failed => (Icons.cloud_off, scheme.error),
+  };
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final (uploadIcon, uploadColor) = _uploadIcon(walk.uploadStatus, scheme);
     return ListTile(
       leading: Icon(walk.activityType.icon, color: scheme.primary),
       title: Text(formatWalkDate(walk.startedAt)),
@@ -97,6 +108,7 @@ class _WalkTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          Icon(uploadIcon, size: 16, color: uploadColor),
           Text(formatWalkDuration(walk.duration), style: textTheme.bodyMedium),
           Text(
             formatWalkDistance(walk.distanceMetres),

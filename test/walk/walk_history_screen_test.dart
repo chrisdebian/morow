@@ -97,6 +97,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1h 30m'), findsOneWidget);
     });
+
+    testWidgets('tile shows cloud_done icon for uploaded walk', (tester) async {
+      when(() => repo.listWalks()).thenAnswer(
+        (_) async => [
+          Walk(
+            id: '1',
+            activityType: ActivityType.walker,
+            startedAt: DateTime(2026),
+            uploadStatus: UploadStatus.uploaded,
+          ),
+        ],
+      );
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.cloud_done), findsOneWidget);
+    });
+
+    testWidgets('tile shows cloud_off icon for failed walk', (tester) async {
+      when(() => repo.listWalks()).thenAnswer(
+        (_) async => [
+          Walk(
+            id: '1',
+            activityType: ActivityType.walker,
+            startedAt: DateTime(2026),
+            uploadStatus: UploadStatus.failed,
+          ),
+        ],
+      );
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+    });
+
+    testWidgets('tile shows cloud_queue icon for pending walk', (tester) async {
+      when(() => repo.listWalks()).thenAnswer(
+        (_) async => [_walk()],
+      );
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.cloud_queue), findsOneWidget);
+    });
   });
 
   group('formatters', () {

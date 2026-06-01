@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`pending/uploading/uploaded/failed`) on `Walk`; `upload_status` column in
   SQLite (schema v2 with `onUpgrade` migration); `updateUploadStatus()` on
   `WalkRepository`.
+- Upload status lifecycle — `MapScreen` sets status to `uploading` before
+  upload and `uploaded`/`failed` after; retries `pending`/`failed` walks on
+  app start.
 
 ### Changed
 
