@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Forest green circle -->
+  <circle cx="256" cy="256" r="240" fill="#2A5E38"/>
+  <!-- White upward broad arrow (waymarker style) -->
+  <path d="M256,128 L374,268 L312,268 L312,400 L200,400 L200,268 L138,268 Z" fill="white"/>
+  <!-- PRoW dots sitting on the rim of the circle -->
+  <!-- Top: Yellow — Public footpath -->
+  <circle cx="256" cy="28"  r="28" fill="#F5C400"/>
+  <!-- Left: Blue — Bridleway -->
+  <circle cx="28"  cy="256" r="28" fill="#2563EB"/>
+  <!-- Right: Purple — Restricted byway -->
+  <circle cx="484" cy="256" r="28" fill="#7C3AED"/>
+  <!-- Bottom: Red — Byway open to all traffic -->
+  <circle cx="256" cy="484" r="28" fill="#DC2626"/>
+</svg>
