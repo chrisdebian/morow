@@ -42,6 +42,9 @@ __pycache__/
 .venv/
 *.egg-info/
 
+# Branding — generated preview files (final assets live in mipmap-* and img/)
+Branding/*-preview.png
+
 # Secrets
 *.env
 *.pem
