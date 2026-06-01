@@ -38,12 +38,19 @@ void main() {
       () => walkRepository.saveWalk(any()),
     ).thenAnswer((_) async {});
     when(
+      () => walkRepository.listWalks(),
+    ).thenAnswer((_) async => []);
+    when(
+      () => walkRepository.updateUploadStatus(any(), any()),
+    ).thenAnswer((_) async {});
+    when(
       () => traceUploader.uploadTrace(any()),
     ).thenAnswer((_) async => true);
   });
 
   setUpAll(() {
     registerFallbackValue(const LatLng(0, 0));
+    registerFallbackValue(UploadStatus.pending);
     registerFallbackValue(
       Walk(
         id: '',
@@ -218,5 +225,109 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your walk contributes to OpenStreetMap'), findsNothing);
+  });
+
+  testWidgets('sets upload status to uploading then uploaded on walk stop', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'walker',
+      'osm_data_licence_shown': true,
+    });
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    final captured = verify(
+      () => walkRepository.updateUploadStatus(any(), captureAny()),
+    ).captured;
+    expect(
+      captured,
+      containsAllInOrder([UploadStatus.uploading, UploadStatus.uploaded]),
+    );
+  });
+
+  testWidgets('sets upload status to failed when upload returns false', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'walker',
+      'osm_data_licence_shown': true,
+    });
+    when(
+      () => traceUploader.uploadTrace(any()),
+    ).thenAnswer((_) async => false);
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    final captured = verify(
+      () => walkRepository.updateUploadStatus(any(), captureAny()),
+    ).captured;
+    expect(
+      captured,
+      containsAllInOrder([UploadStatus.uploading, UploadStatus.failed]),
+    );
+  });
+
+  testWidgets('retries pending and failed walks on startup', (tester) async {
+    final pendingWalk = Walk(
+      id: 'pending-1',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+    );
+    final failedWalk = Walk(
+      id: 'failed-1',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+      uploadStatus: UploadStatus.failed,
+    );
+    final uploadedWalk = Walk(
+      id: 'uploaded-1',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+      uploadStatus: UploadStatus.uploaded,
+    );
+    when(
+      () => walkRepository.listWalks(),
+    ).thenAnswer((_) async => [pendingWalk, failedWalk, uploadedWalk]);
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
+    verify(() => traceUploader.uploadTrace(failedWalk)).called(1);
+    verifyNever(() => traceUploader.uploadTrace(uploadedWalk));
   });
 }

@@ -79,9 +79,10 @@ class _MapScreenState extends State<MapScreen> {
     _traceUploader =
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _initialiseLocation(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_initialiseLocation());
+      unawaited(_retryPendingUploads());
+    });
   }
 
   @override
@@ -125,8 +126,7 @@ class _MapScreenState extends State<MapScreen> {
       _recordingTimer?.cancel();
       _recordingTimer = null;
       final completed = _walkRecorder.stopWalk();
-      unawaited(_walkRepo.saveWalk(completed));
-      unawaited(_maybeShowLicenceNoticeAndUpload(completed));
+      unawaited(_saveAndUpload(completed));
       setState(() {});
     } else {
       final actType = _activityType;
@@ -143,6 +143,11 @@ class _MapScreenState extends State<MapScreen> {
       });
       setState(() {});
     }
+  }
+
+  Future<void> _saveAndUpload(Walk walk) async {
+    await _walkRepo.saveWalk(walk);
+    await _maybeShowLicenceNoticeAndUpload(walk);
   }
 
   Future<void> _maybeShowLicenceNoticeAndUpload(Walk walk) async {
@@ -170,7 +175,26 @@ class _MapScreenState extends State<MapScreen> {
       );
       await prefs.setBool('osm_data_licence_shown', true);
     }
-    unawaited(_traceUploader.uploadTrace(walk));
+    await _uploadWalk(walk);
+  }
+
+  Future<void> _uploadWalk(Walk walk) async {
+    await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
+    final success = await _traceUploader.uploadTrace(walk);
+    await _walkRepo.updateUploadStatus(
+      walk.id,
+      success ? UploadStatus.uploaded : UploadStatus.failed,
+    );
+  }
+
+  Future<void> _retryPendingUploads() async {
+    final walks = await _walkRepo.listWalks();
+    for (final walk in walks) {
+      if (walk.uploadStatus == UploadStatus.pending ||
+          walk.uploadStatus == UploadStatus.failed) {
+        await _uploadWalk(walk);
+      }
+    }
   }
 
   bool get _canRecord =>
