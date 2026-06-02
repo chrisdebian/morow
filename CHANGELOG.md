@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upload status lifecycle — `MapScreen` sets status to `uploading` before
   upload and `uploaded`/`failed` after; retries `pending`/`failed` walks on
   app start.
+- Base points system — `Scoring.basePoints()` awards 1 point per 100m walked
+  on an eligible path; `Walk.score` stored in SQLite and displayed in walk
+  history. Rarity multiplier (Pioneer/Rare/Established) deferred to backend.
 
 ### Changed
 
