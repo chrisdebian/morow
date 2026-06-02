@@ -329,6 +329,9 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] **OSM diary entry** — announce MOROW on osm.org diary; describe the PRoW mission,
       OSM contribution mechanic, and link to Codeberg repo. *(When MVP is working and
       there is a sideload APK to share.)*
+- [ ] **UK OSM community forum** — post in the UK OSM forum (community.openstreetmap.org/c/communities/gb)
+      to introduce MOROW; PRoW improvement and rights-of-way logging are directly relevant to UK
+      mappers. Cross-post with the OSM diary entry. *(Same timing — sideload APK ready.)*
 - [ ] **Ramblers Association contact** — write to the Ramblers to introduce MOROW,
       flag the "Don't Lose Your Way" alignment, and explore signal-boosting or partnership.
       Consider pitching a short article to *Walk* magazine (the Ramblers' member publication).

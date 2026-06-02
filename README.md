@@ -8,7 +8,7 @@
 [![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
 [![Last commit](https://img.shields.io/gitea/last-commit/morow/morow?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/morow/morow/commits/branch/main)
 
-> **Status:** Early development — Phase 1 in progress; app not yet available for download.
+> **Status:** Early development — Phase 2 in progress; app not yet available for download.
 
 MOROW is an open source, cross-platform mobile app that gamifies walking Public Rights of Way
 (PRoW) across the UK. It encourages people to use lesser-walked footpaths — for health,
@@ -32,13 +32,22 @@ Every walk recorded in MOROW has the potential to:
 
 ---
 
-## Features (planned)
+## Features
 
-- OSM-based map with public footpaths highlighted
-- GPS trace recording and upload to OpenStreetMap
-- Points for every path walked — bonus points for paths walked rarely or never before
+### Working now
+
+- OSM map with public footpaths highlighted, colour-coded by type (waymarker colours) and filtered by activity profile
+- GPS trace recording and automatic upload to OpenStreetMap
 - OSM OAuth 2.0 login (no separate account required)
+- Activity profile on first run: Walker · Cyclist · Horse rider · 4×4/byway
+- Walk history with upload status (queued / uploading / uploaded / failed)
+- Base points system: 1 point per 100m walked on an eligible path
+
+### Planned
+
+- Rarity bonus points — Pioneer (3×), Rare (2×), Established (1×) — requires backend
 - Map quality reporting (blocked paths, missing signs, tagging errors)
+- Leaderboards (opt-in) and badges
 
 ---
 
@@ -81,9 +90,17 @@ Distribution via F-Droid (FOSS build) planned.
 
 ## Development Status
 
-Phase 1 is under way. The app opens an OSM map, requests location permission, and centres
-on the user. OSM OAuth 2.0 login, activity profile selection, and PRoW highlighting are next.
-See [`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for current progress and next steps.
+Phase 1 (scaffold) is complete. Phase 2 (core walk logging) is well under way.
+
+Implemented so far: OSM map with PRoW overlay, OSM OAuth 2.0 login, GDPR consent screen,
+activity profile selection, GPS trace recording, walk history with local SQLite storage,
+GPX export, automatic OSM trace upload with queue and status tracking, and a base points
+system. All 94 tests pass; lint and build are clean.
+
+Still to complete in Phase 2: path-walked status on the map (requires backend); community
+stats screen.
+
+See [`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for full progress and next steps.
 
 ---
 
