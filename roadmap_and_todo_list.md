@@ -242,7 +242,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token from `OsmAuthService`;
       visibility `trackable`; 10 unit tests; fire-and-forget on walk stop (✔ 2026-05-29)
 - [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
-- [ ] **Upload queue and status indicator** — walk history should show each trace's upload
+- [x] **Upload queue and status indicator** — all 5 steps complete; history shows cloud icons per walk (✔ 2026-06-01)
       state (Queued / Uploading / Complete / Failed); retry automatically on reconnect;
       current fire-and-forget baseline gives no feedback if the upload silently fails.
       Implementation plan (each step = one commit):
@@ -250,7 +250,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       - [x] Step 2: SQLite schema v2 — add `upload_status` column; `updateUploadStatus()` on repository interface + `SqliteWalkRepository` (commit 44a6fc8)
       - [x] Step 3: Change `OsmTraceUploader.uploadTrace` → `Future<bool>` (true=success) (commit de83087)
       - [x] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start (commit 20dbdeb)
-      - [ ] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off)
+      - [x] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off) (commit 5676085)
 - [x] **OSM source tagging for MOROW contributions** — `morow` added to `tags` field on every
       GPS trace upload (commit ed359cf); activity type retained as second tag.
       Phase 4 changeset contributions should also include `created_by=MOROW` in changeset
@@ -259,7 +259,7 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       stop; informs user traces are uploaded under ODbL; persisted via
       `osm_data_licence_shown` SharedPreferences key (commit fca26dc).
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
-- [ ] Basic points system (distance-based, activity-aware)
+- [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
       new paths walked for the first time, active users; breakdown by activity type
 
