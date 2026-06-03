@@ -2,7 +2,7 @@
 
 ![MOROW — Know the way. Respect the way.](img/hero.png)
 
-[![CI](https://codeberg.org/morow/morow/actions/workflows/ci.yml/badge.svg)](https://codeberg.org/morow/morow/actions)
+[![CI](https://codeberg.org/morow/morow/badges/workflows/ci.yml/badge.svg)](https://codeberg.org/morow/morow/actions)
 [![Licence: GPLv3](https://img.shields.io/badge/licence-GPLv3-blue)](LICENCE)
 [![Flutter](https://img.shields.io/badge/Flutter-stable-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
