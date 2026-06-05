@@ -9,6 +9,15 @@ This document will grow as the project matures.
 - Read [ARCHITECTURE.md](ARCHITECTURE.md) for settled design decisions
 - Check [roadmap_and_todo_list.md](roadmap_and_todo_list.md) for current priorities
 
+## Suggesting ideas
+
+Before opening a feature request, check:
+
+1. **[What MOROW is not](README.md#what-morow-is-not)** — if your idea falls outside MOROW's scope, it is unlikely to be accepted regardless of quality.
+2. **[roadmap_and_todo_list.md](roadmap_and_todo_list.md)** — your idea may already be planned or in the parking lot.
+
+If your idea fits, open an Issue using the Feature Request template and describe what problem you are trying to solve. Implementation suggestions are welcome but optional — the *why* matters more than the *how* at this stage.
+
 ## Language
 
 British English throughout — in all code comments, documentation, commit
