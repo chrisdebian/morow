@@ -51,11 +51,16 @@ Every walk recorded in MOROW has the potential to:
 
 ---
 
-## Non-Goals
+## What MOROW is not
 
-- MOROW is not a general-purpose navigation app
-- MOROW does not replace OSM editors such as iD, JOSM, or StreetComplete
-- MOROW does not cover Scotland or Northern Ireland in v1 (different PRoW frameworks apply)
+This section exists so that contributors can check their ideas against MOROW's scope before opening an issue.
+
+- **Not a general-purpose navigation app.** MOROW does not provide turn-by-turn directions or A-to-B routing. It shows Public Rights of Way and records your trace — where you go is up to you.
+- **Not an OSM editor.** MOROW does not let you edit OpenStreetMap directly. GPS trace uploads contribute evidence passively; a future phase will add StreetComplete-style prompted tasks for users who want to do more, but free-form map editing is out of scope.
+- **Not a route planner (v1).** MOROW does not generate suggested routes. It shows you what PRoW is nearby — planning a walk is left to the user.
+- **Not a replacement for OS Maps or the Definitive Map.** MOROW uses OpenStreetMap data only. It cannot guarantee that every path shown is currently open, passable, or accurately mapped. A path on the map is not a promise.
+- **Scotland and Northern Ireland are not supported in v1.** PRoW frameworks in Scotland and Northern Ireland differ substantially from England and Wales. They are future geography, not a v1 target.
+- **Non-walking users are not supported in v1 — but they are explicitly committed to.** Wheelchair users, cyclists, and horse riders are equal citizens in MOROW's vision. v1 serves walkers because scope must be managed, not because other users matter less. The codebase must not make adding them harder.
 
 ---
 

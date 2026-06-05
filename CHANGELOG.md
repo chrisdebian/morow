@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `dart pub audit` security audit step added to CI — runs on every push and PR.
+- README: expanded "Non-Goals" into "What MOROW is not" — makes scope clear to contributors before they propose features.
 
 **Phase 1 — Scaffold**
 - Flutter project with Forgejo Actions CI (lint, format, test, debug APK build).
