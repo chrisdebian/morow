@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-06-02  
+**Last updated:** 2026-06-06  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -258,6 +258,10 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] **In-app data licence notice at upload** — one-time `AlertDialog` shown on first walk
       stop; informs user traces are uploaded under ODbL; persisted via
       `osm_data_licence_shown` SharedPreferences key (commit fca26dc).
+- [x] **Backend tech stack settled** — FastAPI + asyncpg + Alembic (Python); JWT auth via OSM
+      token exchange; full API endpoint design documented in `ARCHITECTURE.md`. (✔ 2026-06-06)
+- [ ] **Backend scaffold** — `backend/` directory; FastAPI app skeleton; Alembic migrations for
+      the Phase 2 schema (`users`, `ways`, `walks`, `walk_ways`, `points_events`); CI job; `.env.example`
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,

@@ -271,6 +271,210 @@ grace period, unless the user requests a grace period). Aggregate path statistic
 
 ---
 
+#### API framework (✔)
+
+**Decision:** FastAPI (Python) + asyncpg + Alembic, deployed via uvicorn behind nginx on the Hetzner VPS.
+
+**Alternatives considered and rejected:**
+
+| Option | Reason rejected |
+|--------|----------------|
+| Go (stdlib / chi / Echo) | More verbose; smaller contributor base; error-handling patterns unfamiliar to the existing team; single-binary deployment advantage is irrelevant at MOROW's scale |
+| Node.js (Express / Fastify) | No meaningful advantage over Python; npm dependency churn; larger runtime footprint |
+| Django REST Framework | Too much scaffolding for a small, purpose-built API; ORM adds complexity without benefit given the hand-tuned SQL in the data model |
+
+**Why FastAPI specifically:**
+
+1. **Auto-generated OpenAPI documentation.** FastAPI produces a live `/docs` Swagger UI from type annotations alone — no manual spec maintenance. Essential for a community project where contributors need to understand the API surface without reading implementation code.
+2. **Same stack as an active project in this workspace.** OSM Road Closures uses FastAPI. Patterns, idioms, and tooling carry over directly.
+3. **Pydantic validation.** Request and response models are declared as Pydantic classes; invalid payloads are rejected with structured errors before reaching business logic.
+4. **asyncpg for PostgreSQL.** async/await throughout — avoids thread-pool overhead at the uvicorn layer.
+5. **Alembic for schema migrations.** Versioned, reviewable schema changes; critical for a long-lived project where the DB schema evolves across app versions.
+6. **Community contributor accessibility.** Python is the most widely known language in the OSM and open-source mapping ecosystem. A contributor familiar with any OSM-adjacent Python project will be comfortable here immediately.
+
+**Deployment:** uvicorn worker process managed by a systemd service; nginx reverse-proxy in front for TLS termination. No container orchestration — the VPS is simple enough that a single systemd unit is the right tool.
+
+**Backend location:** `backend/` subdirectory within the MOROW repo. Keeping app and backend together means a single PR can span a new app feature and its supporting endpoint — the natural unit of work for a small team.
+
+---
+
+#### Authentication flow (✔)
+
+The Flutter app handles the OSM OAuth 2.0 PKCE dance and receives an OSM access token. That token is exchanged for a MOROW-issued JWT:
+
+1. App calls `POST /api/v1/auth/login` with the OSM access token.
+2. Backend calls `https://api.openstreetmap.org/api/0.6/user/details.json` with that token — one OSM round-trip, only at login.
+3. OSM returns the user's `id`, `display_name`, and account metadata.
+4. Backend creates or updates the `users` row; records `consent_at` on first login.
+5. Backend issues a signed MOROW JWT (HS256; 24-hour expiry; `sub` = OSM user ID) and returns it.
+6. All subsequent requests carry `Authorization: Bearer <morow_jwt>`.
+7. Backend verifies the JWT signature locally on every request — no DB lookup, no OSM round-trip.
+8. When the JWT expires, the app re-exchanges the OSM token (step 1) for a fresh one.
+
+**Why a MOROW JWT rather than forwarding the OSM token on every request?**
+Validating an OSM token requires a round-trip to OSM's servers on every call — unacceptably slow and creates a hard dependency on OSM availability. A locally-verified JWT adds one exchange at login and nothing thereafter.
+
+**JWT secret:** stored as an environment variable (`SECRET_KEY`) on the server; never committed to the repository. A `.env.example` file documents its existence.
+
+---
+
+#### API endpoint design — Phase 2 (✔)
+
+Minimum endpoints for Phase 2 features (path walked status on map; community stats screen). All endpoints versioned under `/api/v1/`.
+
+**Auth**
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `POST` | `/api/v1/auth/login` | None | Exchange OSM token for MOROW JWT |
+
+Request: `{ "osm_access_token": "xxxxxxxx" }`
+
+Response:
+```json
+{
+  "access_token": "eyJ...",
+  "token_type": "bearer",
+  "expires_in": 86400,
+  "osm_user_id": 12345678,
+  "display_name": "chris_debian"
+}
+```
+
+---
+
+**Walk submission**
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `POST` | `/api/v1/walks` | Required | Submit a completed walk; receive points breakdown |
+
+Request:
+```json
+{
+  "started_at":   "2026-06-06T09:00:00Z",
+  "ended_at":     "2026-06-06T10:30:00Z",
+  "distance_m":   4500,
+  "activity":     "walking",
+  "osm_trace_id": 12345678,
+  "ways": [
+    { "osm_way_id": 123456, "distance_m": 200 },
+    { "osm_way_id": 789012, "distance_m": 150 }
+  ]
+}
+```
+
+`osm_trace_id` is optional — present only if the GPS trace uploaded to OSM successfully. `activity` must be one of `walking | cycling | horse_riding | driving`.
+
+Response:
+```json
+{
+  "walk_id": "550e8400-e29b-41d4-a716-446655440000",
+  "total_points": 45,
+  "breakdown": [
+    { "osm_way_id": 123456, "points": 30, "reason": "first_morow_walk" },
+    { "osm_way_id": 789012, "points": 15, "reason": "distance" }
+  ]
+}
+```
+
+The backend processes walk submission in a single transaction: inserts the `walks` row, upserts each `ways` row (incrementing `walk_count`), inserts `walk_ways` rows, computes points, writes `points_events`. Partial walk data is never committed.
+
+---
+
+**Way status**
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `POST` | `/api/v1/ways/status` | Required | Query rarity tier for a set of OSM way IDs |
+
+POST rather than GET because the payload (way IDs for the current map view) may be hundreds of items; query-string encoding is impractical at that scale.
+
+Request: `{ "way_ids": [123456, 789012, 345678] }`
+
+Response:
+```json
+{
+  "ways": [
+    { "osm_way_id": 123456, "walk_count": 0,  "tier": "pioneer",     "walked_by_me": false },
+    { "osm_way_id": 789012, "walk_count": 3,  "tier": "rare",        "walked_by_me": true  },
+    { "osm_way_id": 345678, "walk_count": 12, "tier": "established", "walked_by_me": true  }
+  ]
+}
+```
+
+Way IDs not yet in the `ways` table (never walked on MOROW) are returned with `walk_count: 0, tier: "pioneer", walked_by_me: false`.
+
+**Tier thresholds** (authoritative definition):
+
+| Tier | Walk count | Points multiplier |
+|------|-----------|------------------|
+| `pioneer` | 0 — user would be the first | 3× |
+| `rare` | 1–4 walks across all users | 2× |
+| `established` | 5 or more walks | 1× |
+
+---
+
+**Community stats**
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/api/v1/stats` | None | Aggregate community metrics (intentionally public) |
+
+Query parameter: `period=YYYY-MM` for a specific month, or `period=all-time`. Defaults to current month.
+
+Response:
+```json
+{
+  "period": "2026-06",
+  "traces_uploaded_to_osm": 142,
+  "km_walked": 847,
+  "new_paths_walked": 23,
+  "active_users": 31,
+  "breakdown_by_activity": {
+    "walking":      { "km": 710, "users": 25 },
+    "cycling":      { "km": 100, "users":  4 },
+    "horse_riding": { "km":  37, "users":  2 },
+    "driving":      { "km":   0, "users":  0 }
+  }
+}
+```
+
+Public with no auth — aggregate only, no personal data. Enables external dashboards, the README live badge (parking lot), and the cross-app contribution reporting standard proposal.
+
+---
+
+**User profile and GDPR endpoints**
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET`    | `/api/v1/me`        | Required | Current user's profile and total points |
+| `GET`    | `/api/v1/me/export` | Required | GDPR Article 15 — full data export (JSON download) |
+| `DELETE` | `/api/v1/me`        | Required | GDPR Article 17 — right to erasure |
+
+`GET /api/v1/me` response:
+```json
+{
+  "osm_user_id":  12345678,
+  "display_name": "chris_debian",
+  "joined_at":    "2026-06-01T12:00:00Z",
+  "total_points": 1240,
+  "walks_count":  12,
+  "km_walked":    45.3
+}
+```
+
+`DELETE /api/v1/me`: cascades `walks`, `walk_ways`, `points_events` via `ON DELETE CASCADE`; sets `ways.first_walked_by = NULL` where this user was first; returns `204 No Content`. The `users.anonymised_at` timestamp is set before the cascade so any in-flight requests from that session fail gracefully.
+
+---
+
+**Deferred to Phase 3+:**
+- `GET /api/v1/leaderboard` — opt-in leaderboard
+- `GET /api/v1/me/walks` — per-user walk history
+- `POST /api/v1/ways/{osm_way_id}/reports` — condition reports (Pathfinder badge trigger)
+
+---
+
 ## Community Contribution Reporting
 
 A regular, public record of MOROW's collective OSM contribution serves two purposes:
