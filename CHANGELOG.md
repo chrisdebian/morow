@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Ramblers "Don't Lose Your Way" roadmap entries: Phase 6 contact plan (Jack Cornish, dlyw@ramblers.org.uk) with 5 specific objectives including publicity to 100k+ members; Parking Lot deep-integration ideas (DLYW path layer, evidence export, "missing path" flag, DLYW Pioneer bonus).
 - Backend scaffold (`backend/` directory): FastAPI skeleton with all Phase 2 API endpoints stubbed (`/api/v1/auth/exchange`, `/api/v1/walks`, `/api/v1/ways/status`, `/api/v1/stats`, `/api/v1/users/me`), asyncpg connection pool, Pydantic request/response schemas, Alembic migrations for the full Phase 2 schema (`users`, `ways`, `walks`, `walk_ways`, `points_events`), `.env.example`, and a dedicated Forgejo Actions CI job.
 - `dart pub audit` security audit step added to CI — runs on every push and PR.
 - README: expanded "Non-Goals" into "What MOROW is not" — makes scope clear to contributors before they propose features.

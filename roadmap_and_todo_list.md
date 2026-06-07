@@ -336,10 +336,19 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] **UK OSM community forum** — post in the UK OSM forum (community.openstreetmap.org/c/communities/gb)
       to introduce MOROW; PRoW improvement and rights-of-way logging are directly relevant to UK
       mappers. Cross-post with the OSM diary entry. *(Same timing — sideload APK ready.)*
-- [ ] **Ramblers Association contact** — write to the Ramblers to introduce MOROW,
-      flag the "Don't Lose Your Way" alignment, and explore signal-boosting or partnership.
-      Consider pitching a short article to *Walk* magazine (the Ramblers' member publication).
-      *(Phase 1 is nearly complete — this can be actioned soon.)*
+- [ ] **Ramblers Association — "Don't Lose Your Way" contact and partnership**
+      Contact details (confirmed 2026-06-07):
+      - Campaign email: dlyw@ramblers.org.uk (general project questions, missing path reports)
+      - Programme Manager: Jack Cornish
+      - Zendesk: dlyw@ramblers.zendesk.com
+      - Local coordinators: Ramblers Assemble volunteer hub → Document Hub
+      Objectives for initial contact:
+      1. Introduce MOROW and its PRoW logging + OSM contribution mechanic
+      2. Propose that MOROW GPS traces can serve as evidence of path use in DLYW applications
+      3. Explore promotion to Ramblers members (100,000+ members — significant publicity channel)
+      4. Pitch a short article to *Walk* magazine (member publication)
+      5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
+      *(Do not contact until there is a sideload APK to share — same timing as the OSM diary entry.)*
 
 ---
 
@@ -347,8 +356,20 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
-- **Ramblers partnership** — Formal link to "Don't Lose Your Way" campaign; bonus points for
-  reclaimed routes. *(Elevated to Phase 6 once MVP is ready.)*
+- **Ramblers "Don't Lose Your Way" deep integration** — Beyond the initial contact (Phase 6),
+  potential deeper features once a relationship is established:
+  - **DLYW path layer**: Overlay DLYW research/claimed paths on the MOROW map so users can
+    deliberately walk them and generate GPS trace evidence in support of reinstatement applications.
+    Requires Ramblers to provide a machine-readable data export; worth asking in first contact.
+  - **Evidence export**: When a user walks a path under DLYW investigation, offer a one-tap export
+    of their trace in a format suitable for formal path applications (GPX + metadata: date, device,
+    user consent statement). Directly amplifies the core DLYW workflow.
+  - **"Missing path" flag**: Extend Phase 4 condition reporting with a "path on ground but not in
+    OSM or Definitive Map" flag type. Reports could feed back to DLYW researchers as crowdsourced
+    leads — exactly the kind of local intelligence that's hard to gather at scale.
+  - **Pioneer bonus for DLYW paths**: Extra points multiplier for walking a DLYW research path
+    (separate from the standard rarity tier system). Incentivises users to seek out contested routes
+    and generate evidence — aligns perfectly with the core gamification principle.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
   Visually engaging; worth prototyping in Phase 3.
 - **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
