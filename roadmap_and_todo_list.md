@@ -348,7 +348,7 @@ Goal: App available to a wider audience; community contribution enabled.
       3. Explore promotion to Ramblers members (100,000+ members — significant publicity channel)
       4. Pitch a short article to *Walk* magazine (member publication)
       5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
-      **Status:** Draft email sent to Gmail drafts 2026-06-07 — awaiting Chris to review and send.
+      **Status:** Email sent to dlyw@ramblers.org.uk 2026-06-07 — awaiting reply.
 
 ---
 
