@@ -1,0 +1,28 @@
+# MOROW backend — Python dependencies
+# Pin exact versions for reproducible builds; update via `pip-compile` or manual review.
+
+# API framework
+fastapi>=0.115,<0.116
+uvicorn[standard]>=0.32,<0.34
+
+# Database
+asyncpg>=0.30,<0.31
+sqlalchemy[asyncio]>=2.0,<3.0  # used by Alembic; not used for ORM in the API
+
+# Migrations
+alembic>=1.14,<2.0
+
+# Settings and validation
+pydantic>=2.9,<3.0
+pydantic-settings>=2.6,<3.0
+
+# Auth
+python-jose[cryptography]>=3.3,<4.0
+httpx>=0.27,<0.29  # OSM token exchange + test client
+
+# Testing
+pytest>=8.3,<9.0
+pytest-asyncio>=0.24,<0.26
+
+# Linting (dev only)
+ruff>=0.8,<1.0

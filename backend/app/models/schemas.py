@@ -1,0 +1,100 @@
+"""Pydantic request/response models for all MOROW API endpoints."""
+
+from datetime import datetime
+from uuid import UUID
+from pydantic import BaseModel
+
+
+# ---------------------------------------------------------------------------
+# Auth
+# ---------------------------------------------------------------------------
+
+class OsmTokenExchangeRequest(BaseModel):
+    osm_access_token: str
+    consent_accepted: bool
+    privacy_notice_version: int
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+# ---------------------------------------------------------------------------
+# Users
+# ---------------------------------------------------------------------------
+
+class UserProfile(BaseModel):
+    osm_user_id: int
+    display_name: str
+    joined_at: datetime
+    default_activity: str
+    total_points: int
+
+
+# ---------------------------------------------------------------------------
+# Walks
+# ---------------------------------------------------------------------------
+
+class WalkWayIn(BaseModel):
+    osm_way_id: int
+    distance_m: int
+
+
+class WalkSubmitRequest(BaseModel):
+    walk_id: UUID
+    activity: str  # 'walking' | 'cycling' | 'horse_riding' | 'driving'
+    started_at: datetime
+    ended_at: datetime
+    distance_m: int
+    osm_trace_id: int | None = None
+    ways: list[WalkWayIn]
+
+
+class PointsBreakdownItem(BaseModel):
+    osm_way_id: int
+    points: int
+    reason: str  # 'distance' | 'first_morow_walk' | 'rare_path'
+
+
+class WalkSubmitResponse(BaseModel):
+    walk_id: UUID
+    total_points: int
+    breakdown: list[PointsBreakdownItem]
+
+
+# ---------------------------------------------------------------------------
+# Ways
+# ---------------------------------------------------------------------------
+
+class WayStatusRequest(BaseModel):
+    osm_way_ids: list[int]
+
+
+class WayStatus(BaseModel):
+    osm_way_id: int
+    walk_count: int
+    tier: str  # 'pioneer' | 'rare' | 'established'
+    walked_by_me: bool
+
+
+class WayStatusResponse(BaseModel):
+    ways: list[WayStatus]
+
+
+# ---------------------------------------------------------------------------
+# Stats
+# ---------------------------------------------------------------------------
+
+class ActivityStats(BaseModel):
+    km: float
+    users: int
+
+
+class CommunityStatsResponse(BaseModel):
+    period: str  # e.g. '2026-06'
+    total_walks: int
+    total_km: float
+    new_paths_first_walked: int
+    active_users: int
+    by_activity: dict[str, ActivityStats]
