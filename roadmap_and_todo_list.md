@@ -344,11 +344,11 @@ Goal: App available to a wider audience; community contribution enabled.
       - Local coordinators: Ramblers Assemble volunteer hub → Document Hub
       Objectives for initial contact:
       1. Introduce MOROW and its PRoW logging + OSM contribution mechanic
-      2. Propose that MOROW GPS traces can serve as evidence of path use in DLYW applications
+      2. Crowdsourced "ghost path" flagging as a lead-generation tool for DLYW researchers
       3. Explore promotion to Ramblers members (100,000+ members — significant publicity channel)
       4. Pitch a short article to *Walk* magazine (member publication)
       5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
-      *(Do not contact until there is a sideload APK to share — same timing as the OSM diary entry.)*
+      **Status:** Draft email sent to Gmail drafts 2026-06-07 — awaiting Chris to review and send.
 
 ---
 
