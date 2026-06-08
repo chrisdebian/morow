@@ -361,6 +361,11 @@ These are worth keeping but not yet prioritised:
   - **DLYW path layer**: Overlay DLYW research/claimed paths on the MOROW map so users can
     deliberately walk them and generate GPS trace evidence in support of reinstatement applications.
     Requires Ramblers to provide a machine-readable data export; worth asking in first contact.
+    *Note: the DLYW GeoServer WFS endpoint (`gis-dlyw-ramblers.astuntechnology.com`) is behind
+    SAML/Auth0 login — direct API access requires a Ramblers account. The DevTools sniffing
+    method (Firefox Network tab → XHR filter → pan map while logged in) will capture the
+    authenticated layer URLs; layer name is likely `dlyw:lost_paths`. Licence must be confirmed
+    before any OSM use.*
   - **Evidence export**: When a user walks a path under DLYW investigation, offer a one-tap export
     of their trace in a format suitable for formal path applications (GPX + metadata: date, device,
     user consent statement). Directly amplifies the core DLYW workflow.
@@ -370,6 +375,19 @@ These are worth keeping but not yet prioritised:
   - **Pioneer bonus for DLYW paths**: Extra points multiplier for walking a DLYW research path
     (separate from the standard rarity tier system). Incentivises users to seek out contested routes
     and generate evidence — aligns perfectly with the core gamification principle.
+  - **AI-assisted path prioritisation**: Use data analysis to surface which DLYW lost paths are
+    most worth challenging / walking for evidence. Key signals to combine:
+    1. **Network gap analysis** — paths whose restoration connects two existing PROW segments
+       (high network value; computable by intersecting DLYW WFS data with OSM PROW bbox query)
+    2. **Population proximity** — paths within walking distance of population centres reach
+       more walkers if restored
+    3. **Historical evidence strength** — cross-reference with NPE/1st-edition OS map coverage
+       (path clearly visible = stronger reinstatement case)
+    4. **Terrain openness** — open farmland is easier to challenge than blocked forestry
+    5. **Challenge status deduplication** — flag paths already under active application so
+       effort is not duplicated
+    A lightweight Python script against the DLYW WFS + Overpass API could produce a ranked
+    GeoJSON; MOROW could surface this as an optional "priority paths" overlay.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
   Visually engaging; worth prototyping in Phase 3.
 - **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
