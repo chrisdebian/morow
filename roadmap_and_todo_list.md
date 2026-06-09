@@ -265,6 +265,9 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] **Auth endpoint** — `POST /api/v1/auth/exchange`: verifies OSM token, upserts user row,
       returns MOROW JWT; `services/auth_service.py` + `services/jwt_service.py`; 3 pytest tests;
       CI updated to run `pytest tests/ -v` (✔ 2026-06-09)
+- [x] **Auth dependency** — `get_current_user_id` FastAPI dependency in `app/dependencies.py`;
+      extracts and verifies MOROW JWT from `Authorization: Bearer` header; wired into all three
+      `/users/me` endpoints; 3 tests (no token → 403, invalid token → 401, valid → 501) (✔ 2026-06-09)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
