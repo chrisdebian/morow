@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend — lint and import check
+    name: Backend — lint, tests, import check
     runs-on: ubuntu-latest
 
     defaults:
@@ -40,10 +40,18 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Lint with ruff
-        run: ruff check app/
+        run: ruff check app/ tests/
 
       - name: Check formatting
-        run: ruff format --check app/
+        run: ruff format --check app/ tests/
+
+      - name: Run tests
+        env:
+          DATABASE_URL: postgresql://morow:morow@localhost:5432/morow_test
+          OSM_CLIENT_ID: ci_placeholder
+          OSM_CLIENT_SECRET: ci_placeholder
+          JWT_SECRET: ci_placeholder_secret_long_enough_for_hs256
+        run: pytest tests/ -v
 
       - name: Verify app imports cleanly
         env:

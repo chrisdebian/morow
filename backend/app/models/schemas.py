@@ -9,6 +9,7 @@ from pydantic import BaseModel
 # Auth
 # ---------------------------------------------------------------------------
 
+
 class OsmTokenExchangeRequest(BaseModel):
     osm_access_token: str
     consent_accepted: bool
@@ -24,6 +25,7 @@ class TokenResponse(BaseModel):
 # Users
 # ---------------------------------------------------------------------------
 
+
 class UserProfile(BaseModel):
     osm_user_id: int
     display_name: str
@@ -35,6 +37,7 @@ class UserProfile(BaseModel):
 # ---------------------------------------------------------------------------
 # Walks
 # ---------------------------------------------------------------------------
+
 
 class WalkWayIn(BaseModel):
     osm_way_id: int
@@ -67,6 +70,7 @@ class WalkSubmitResponse(BaseModel):
 # Ways
 # ---------------------------------------------------------------------------
 
+
 class WayStatusRequest(BaseModel):
     osm_way_ids: list[int]
 
@@ -85,6 +89,7 @@ class WayStatusResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Stats
 # ---------------------------------------------------------------------------
+
 
 class ActivityStats(BaseModel):
     km: float

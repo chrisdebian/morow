@@ -4,7 +4,9 @@ from ..models.schemas import WalkSubmitRequest, WalkSubmitResponse
 router = APIRouter(tags=["walks"])
 
 
-@router.post("/walks", response_model=WalkSubmitResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/walks", response_model=WalkSubmitResponse, status_code=status.HTTP_201_CREATED
+)
 async def submit_walk(body: WalkSubmitRequest) -> WalkSubmitResponse:
     """Submit a completed walk and receive a points breakdown.
 
