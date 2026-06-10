@@ -268,6 +268,11 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] **Auth dependency** — `get_current_user_id` FastAPI dependency in `app/dependencies.py`;
       extracts and verifies MOROW JWT from `Authorization: Bearer` header; wired into all three
       `/users/me` endpoints; 3 tests (no token → 403, invalid token → 401, valid → 501) (✔ 2026-06-09)
+- [x] **Walk submission endpoint** — `POST /api/v1/walks`: inserts walk row, upserts each way
+      (incrementing walk_count), inserts walk_ways, computes and writes points_events — all in a
+      single transaction; tier scoring (3× pioneer / 2× rare / 1× established) per settled
+      gamification rules; `WalkWayIn.designation` added to schema; 15 pytest tests covering
+      auth guards, pure scoring helpers, and all three tiers (✔ 2026-06-10)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,

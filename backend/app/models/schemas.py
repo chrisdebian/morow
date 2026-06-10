@@ -42,6 +42,7 @@ class UserProfile(BaseModel):
 class WalkWayIn(BaseModel):
     osm_way_id: int
     distance_m: int
+    designation: str
 
 
 class WalkSubmitRequest(BaseModel):

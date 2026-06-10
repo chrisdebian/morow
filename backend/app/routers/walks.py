@@ -1,20 +1,130 @@
-from fastapi import APIRouter, HTTPException, status
-from ..models.schemas import WalkSubmitRequest, WalkSubmitResponse
+import asyncpg
+from fastapi import APIRouter, Depends, status
+
+from ..database import get_pool
+from ..dependencies import get_current_user_id
+from ..models.schemas import (
+    PointsBreakdownItem,
+    WalkSubmitRequest,
+    WalkSubmitResponse,
+)
 
 router = APIRouter(tags=["walks"])
+
+
+def _tier(prior_count: int) -> tuple[int, str]:
+    """Return (multiplier, reason) for a way with the given prior walk count.
+
+    Thresholds per the settled gamification rules:
+      0 prior walks  → 3× pioneer  ('first_morow_walk')
+      1–4 prior walks → 2× rare    ('rare_path')
+      5+ prior walks  → 1× standard ('distance')
+    """
+    if prior_count == 0:
+        return 3, "first_morow_walk"
+    if prior_count < 5:
+        return 2, "rare_path"
+    return 1, "distance"
+
+
+def _way_points(distance_m: int) -> int:
+    """Base points for a single way: 1 pt per 100 m, minimum 1 if distance > 0."""
+    if distance_m <= 0:
+        return 0
+    return max(1, distance_m // 100)
 
 
 @router.post(
     "/walks", response_model=WalkSubmitResponse, status_code=status.HTTP_201_CREATED
 )
-async def submit_walk(body: WalkSubmitRequest) -> WalkSubmitResponse:
+async def submit_walk(
+    body: WalkSubmitRequest,
+    user_id: int = Depends(get_current_user_id),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> WalkSubmitResponse:
     """Submit a completed walk and receive a points breakdown.
 
     Inserts the walk row, upserts each way (incrementing walk_count),
     inserts walk_ways rows, computes and writes points_events.
     The entire operation runs in a single transaction — partial data is never committed.
     """
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not yet implemented",
+    breakdown: list[PointsBreakdownItem] = []
+    total_points = 0
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute(
+                """
+                INSERT INTO walks (walk_id, user_id, activity,
+                                   started_at, ended_at, distance_m, osm_trace_id)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                """,
+                body.walk_id,
+                user_id,
+                body.activity,
+                body.started_at,
+                body.ended_at,
+                body.distance_m,
+                body.osm_trace_id,
+            )
+
+            for way in body.ways:
+                row = await conn.fetchrow(
+                    "SELECT walk_count FROM ways WHERE osm_way_id = $1",
+                    way.osm_way_id,
+                )
+                prior_count: int = row["walk_count"] if row else 0
+                multiplier, reason = _tier(prior_count)
+
+                await conn.execute(
+                    """
+                    INSERT INTO ways (osm_way_id, designation, walk_count,
+                                     last_walked_at, first_walked_at, first_walked_by)
+                    VALUES ($1, $2, 1, now(), now(), $3)
+                    ON CONFLICT (osm_way_id) DO UPDATE
+                        SET walk_count       = ways.walk_count + 1,
+                            last_walked_at   = now(),
+                            first_walked_at  = COALESCE(ways.first_walked_at, now()),
+                            first_walked_by  = COALESCE(ways.first_walked_by, $3)
+                    """,
+                    way.osm_way_id,
+                    way.designation,
+                    user_id,
+                )
+
+                await conn.execute(
+                    """
+                    INSERT INTO walk_ways (walk_id, osm_way_id, distance_m)
+                    VALUES ($1, $2, $3)
+                    """,
+                    body.walk_id,
+                    way.osm_way_id,
+                    way.distance_m,
+                )
+
+                points = _way_points(way.distance_m) * multiplier
+                if points > 0:
+                    await conn.execute(
+                        """
+                        INSERT INTO points_events
+                            (user_id, walk_id, osm_way_id, points, reason)
+                        VALUES ($1, $2, $3, $4, $5)
+                        """,
+                        user_id,
+                        body.walk_id,
+                        way.osm_way_id,
+                        points,
+                        reason,
+                    )
+                    breakdown.append(
+                        PointsBreakdownItem(
+                            osm_way_id=way.osm_way_id, points=points, reason=reason
+                        )
+                    )
+                    total_points += points
+
+    return WalkSubmitResponse(
+        walk_id=body.walk_id,
+        total_points=total_points,
+        breakdown=breakdown,
     )

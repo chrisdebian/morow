@@ -20,31 +20,49 @@ from app.main import app  # noqa: E402
 from app.database import get_pool  # noqa: E402
 
 
+class _FakeTransaction:
+    async def __aenter__(self) -> "_FakeTransaction":
+        return self
+
+    async def __aexit__(self, *args: object) -> None:
+        pass
+
+
 class _FakeConn:
     """Minimal asyncpg connection stub — records execute calls."""
 
-    def __init__(self) -> None:
+    def __init__(self, fetchrow_result: object = None) -> None:
         self.executed: list[tuple] = []
+        self._fetchrow_result = fetchrow_result
 
-    async def execute(self, query: str, *args) -> None:
+    async def execute(self, query: str, *args: object) -> None:
         self.executed.append((query, args))
 
-    async def fetchrow(self, query: str, *args):
-        return None
+    async def fetchrow(self, query: str, *args: object) -> object:
+        return self._fetchrow_result
+
+    def transaction(self) -> _FakeTransaction:
+        return _FakeTransaction()
 
 
 class _FakePool:
     """Minimal asyncpg pool stub that yields a _FakeConn."""
 
+    def __init__(self, fetchrow_result: object = None) -> None:
+        self._fetchrow_result = fetchrow_result
+
     def acquire(self) -> "_FakeAcquireCtx":
-        return _FakeAcquireCtx()
+        return _FakeAcquireCtx(self._fetchrow_result)
 
 
 class _FakeAcquireCtx:
-    async def __aenter__(self) -> _FakeConn:
-        return _FakeConn()
+    def __init__(self, fetchrow_result: object = None) -> None:
+        self._fetchrow_result = fetchrow_result
 
-    async def __aexit__(self, *args) -> None:
+    async def __aenter__(self) -> _FakeConn:
+        return _FakeConn(self._fetchrow_result)
+
+    async def __aexit__(self, *args: object) -> None:
         pass
 
 
