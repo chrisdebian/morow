@@ -273,6 +273,9 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       single transaction; tier scoring (3× pioneer / 2× rare / 1× established) per settled
       gamification rules; `WalkWayIn.designation` added to schema; 15 pytest tests covering
       auth guards, pure scoring helpers, and all three tiers (✔ 2026-06-10)
+- [x] **Way status endpoint** — `POST /api/v1/ways/status`: batch walk_count + tier +
+      walked_by_me lookup; unknown ways default to pioneer; response preserves input order;
+      `_FakePool(fetch_result=…)` added to test conftest; 11 pytest tests (✔ 2026-06-10)
 - [ ] Path "walked" status on map (colour-coded by recency, driven by backend)
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,

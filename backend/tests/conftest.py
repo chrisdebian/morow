@@ -31,15 +31,23 @@ class _FakeTransaction:
 class _FakeConn:
     """Minimal asyncpg connection stub — records execute calls."""
 
-    def __init__(self, fetchrow_result: object = None) -> None:
+    def __init__(
+        self,
+        fetchrow_result: object = None,
+        fetch_result: list | None = None,
+    ) -> None:
         self.executed: list[tuple] = []
         self._fetchrow_result = fetchrow_result
+        self._fetch_result: list = fetch_result if fetch_result is not None else []
 
     async def execute(self, query: str, *args: object) -> None:
         self.executed.append((query, args))
 
     async def fetchrow(self, query: str, *args: object) -> object:
         return self._fetchrow_result
+
+    async def fetch(self, query: str, *args: object) -> list:
+        return self._fetch_result
 
     def transaction(self) -> _FakeTransaction:
         return _FakeTransaction()
@@ -48,19 +56,29 @@ class _FakeConn:
 class _FakePool:
     """Minimal asyncpg pool stub that yields a _FakeConn."""
 
-    def __init__(self, fetchrow_result: object = None) -> None:
+    def __init__(
+        self,
+        fetchrow_result: object = None,
+        fetch_result: list | None = None,
+    ) -> None:
         self._fetchrow_result = fetchrow_result
+        self._fetch_result = fetch_result
 
     def acquire(self) -> "_FakeAcquireCtx":
-        return _FakeAcquireCtx(self._fetchrow_result)
+        return _FakeAcquireCtx(self._fetchrow_result, self._fetch_result)
 
 
 class _FakeAcquireCtx:
-    def __init__(self, fetchrow_result: object = None) -> None:
+    def __init__(
+        self,
+        fetchrow_result: object = None,
+        fetch_result: list | None = None,
+    ) -> None:
         self._fetchrow_result = fetchrow_result
+        self._fetch_result = fetch_result
 
     async def __aenter__(self) -> _FakeConn:
-        return _FakeConn(self._fetchrow_result)
+        return _FakeConn(self._fetchrow_result, self._fetch_result)
 
     async def __aexit__(self, *args: object) -> None:
         pass
