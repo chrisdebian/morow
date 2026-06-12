@@ -87,6 +87,17 @@ class WayStatusResponse(BaseModel):
     ways: list[WayStatus]
 
 
+class WayHistoryItem(BaseModel):
+    osm_way_id: int
+    walk_count: int
+    tier: str  # 'pioneer' | 'rare' | 'established'
+    last_walked_at: datetime | None
+
+
+class WaysHistoryResponse(BaseModel):
+    ways: list[WayHistoryItem]
+
+
 # ---------------------------------------------------------------------------
 # Stats
 # ---------------------------------------------------------------------------

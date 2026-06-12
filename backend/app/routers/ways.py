@@ -3,7 +3,13 @@ from fastapi import APIRouter, Depends
 
 from ..database import get_pool
 from ..dependencies import get_current_user_id
-from ..models.schemas import WayStatus, WayStatusRequest, WayStatusResponse
+from ..models.schemas import (
+    WayHistoryItem,
+    WayStatus,
+    WayStatusRequest,
+    WayStatusResponse,
+    WaysHistoryResponse,
+)
 
 router = APIRouter(tags=["ways"])
 
@@ -84,3 +90,45 @@ async def get_way_status(
             )
 
     return WayStatusResponse(ways=ways)
+
+
+@router.get("/ways/history", response_model=WaysHistoryResponse)
+async def get_ways_history(
+    user_id: int = Depends(get_current_user_id),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> WaysHistoryResponse:
+    """Return all OSM way IDs ever walked by the current user.
+
+    Results are ordered by osm_way_id. Bbox spatial filtering will be added
+    in a future migration once way geometry is persisted in the database.
+    walk_count and tier reflect the global (all-user) totals, matching the
+    values shown by POST /ways/status.
+    """
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT w.osm_way_id, w.walk_count, w.last_walked_at
+            FROM ways w
+            WHERE EXISTS (
+                SELECT 1
+                FROM walk_ways ww
+                JOIN walks wk ON wk.walk_id = ww.walk_id
+                WHERE ww.osm_way_id = w.osm_way_id
+                  AND wk.user_id = $1
+            )
+            ORDER BY w.osm_way_id
+            """,
+            user_id,
+        )
+
+    return WaysHistoryResponse(
+        ways=[
+            WayHistoryItem(
+                osm_way_id=row["osm_way_id"],
+                walk_count=row["walk_count"],
+                tier=_tier_name(row["walk_count"]),
+                last_walked_at=row["last_walked_at"],
+            )
+            for row in rows
+        ]
+    )

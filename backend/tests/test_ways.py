@@ -1,4 +1,4 @@
-"""Tests for POST /api/v1/ways/status."""
+"""Tests for POST /api/v1/ways/status and GET /api/v1/ways/history."""
 
 import pytest
 from httpx import AsyncClient
@@ -10,7 +10,10 @@ from app.services.jwt_service import create_access_token
 
 from .conftest import _FakePool
 
-WAYS_URL = "/api/v1/ways/status"
+WAYS_STATUS_URL = "/api/v1/ways/status"
+WAYS_HISTORY_URL = "/api/v1/ways/history"
+
+WAYS_URL = WAYS_STATUS_URL  # kept for backwards-compat with existing tests
 
 
 def _auth(user_id: int = 42) -> dict:
@@ -202,3 +205,118 @@ async def test_way_status_preserves_input_order(client: AsyncClient) -> None:
     assert resp.status_code == 200
     ids = [w["osm_way_id"] for w in resp.json()["ways"]]
     assert ids == [1, 2, 3]
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/ways/history
+# ---------------------------------------------------------------------------
+
+
+def _history_row(
+    osm_way_id: int,
+    walk_count: int = 1,
+    last_walked_at: str | None = "2026-06-12T10:00:00+00:00",
+) -> dict:
+    """Build a fake asyncpg-compatible row for the history query."""
+    return {
+        "osm_way_id": osm_way_id,
+        "walk_count": walk_count,
+        "last_walked_at": last_walked_at,
+    }
+
+
+@pytest.mark.asyncio
+async def test_ways_history_no_token_returns_403(client: AsyncClient) -> None:
+    resp = await client.get(WAYS_HISTORY_URL)
+
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_ways_history_invalid_token_returns_401(client: AsyncClient) -> None:
+    resp = await client.get(
+        WAYS_HISTORY_URL,
+        headers={"Authorization": "Bearer not.a.real.jwt"},
+    )
+
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_ways_history_no_walks_returns_empty(client: AsyncClient) -> None:
+    resp = await client.get(WAYS_HISTORY_URL, headers=_auth())
+
+    assert resp.status_code == 200
+    assert resp.json() == {"ways": []}
+
+
+@pytest.mark.asyncio
+async def test_ways_history_returns_walked_ways(client: AsyncClient) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[
+            _history_row(1001, walk_count=1),
+            _history_row(1002, walk_count=3),
+        ]
+    )
+    try:
+        resp = await client.get(WAYS_HISTORY_URL, headers=_auth())
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    ways = resp.json()["ways"]
+    assert len(ways) == 2
+    assert ways[0]["osm_way_id"] == 1001
+    assert ways[1]["osm_way_id"] == 1002
+
+
+@pytest.mark.asyncio
+async def test_ways_history_tier_computed_from_walk_count(
+    client: AsyncClient,
+) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[
+            _history_row(1001, walk_count=0),
+            _history_row(1002, walk_count=4),
+            _history_row(1003, walk_count=5),
+        ]
+    )
+    try:
+        resp = await client.get(WAYS_HISTORY_URL, headers=_auth())
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    ways = {w["osm_way_id"]: w for w in resp.json()["ways"]}
+    assert ways[1001]["tier"] == "pioneer"
+    assert ways[1002]["tier"] == "rare"
+    assert ways[1003]["tier"] == "established"
+
+
+@pytest.mark.asyncio
+async def test_ways_history_includes_last_walked_at(client: AsyncClient) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[_history_row(1001, last_walked_at="2026-06-10T08:00:00+00:00")]
+    )
+    try:
+        resp = await client.get(WAYS_HISTORY_URL, headers=_auth())
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    ways = resp.json()["ways"]
+    assert ways[0]["last_walked_at"] == "2026-06-10T08:00:00Z"
+
+
+@pytest.mark.asyncio
+async def test_ways_history_null_last_walked_at_allowed(client: AsyncClient) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[_history_row(1001, last_walked_at=None)]
+    )
+    try:
+        resp = await client.get(WAYS_HISTORY_URL, headers=_auth())
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    assert resp.json()["ways"][0]["last_walked_at"] is None
