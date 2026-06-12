@@ -298,6 +298,27 @@ void main() {
     );
   });
 
+  testWidgets('about dialog shows MOROW full name and repo URL', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Maintaining Our Rights of Way'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('codeberg.org/morow/morow'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
+  });
+
   testWidgets('retries pending and failed walks on startup', (tester) async {
     final pendingWalk = Walk(
       id: 'pending-1',

@@ -150,6 +150,28 @@ class _MapScreenState extends State<MapScreen> {
     await _maybeShowLicenceNoticeAndUpload(walk);
   }
 
+  Future<void> _showAboutDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('MOROW'),
+        content: const Text(
+          'Maintaining Our Rights of Way\n\n'
+          'Know the way. Respect the way.\n\n'
+          'An open source app for exploring, logging, and preserving '
+          'Public Rights of Way across the UK.\n\n'
+          'codeberg.org/morow/morow',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _maybeShowLicenceNoticeAndUpload(Walk walk) async {
     final prefs = await SharedPreferences.getInstance();
     if (!(prefs.getBool('osm_data_licence_shown') ?? false) && mounted) {
@@ -207,6 +229,11 @@ class _MapScreenState extends State<MapScreen> {
       appBar: AppBar(
         title: const Text('MOROW'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'About MOROW',
+            onPressed: _showAboutDialog,
+          ),
           IconButton(
             icon: const Icon(Icons.history),
             tooltip: 'Walk history',
