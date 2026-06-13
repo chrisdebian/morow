@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-06-12  
+\*\*Last updated:\*\* 2026-06-13  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -311,9 +311,25 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
 Goal: Users can flag map quality issues discovered during walks.
 
-- [ ] Flag path condition (overgrown, blocked, missing signage); re-walkable confirmation
-      triggers **Pathfinder** badge — incentivises users to return and verify cleared paths
+- [ ] **Report an impassable path** — user taps a path and selects a reason:
+      overgrown / physically blocked / gate or stile issue / signage missing / other.
+      Optional note and photo. Report saved locally and synced to MOROW backend.
+      After saving, the app offers two follow-on actions:
+      - **Post OSM Note** — pre-filled note at the user's GPS position (no auth needed;
+        `POST /api/0.6/notes`): *"PRoW [prow_ref] reported impassable — reason: [x]
+        (via MOROW)"*. Immediately visible to OSM mappers.
+      - **Report to your council** — use [Mapit API](https://mapit.mysociety.org/) to
+        identify the local highway authority from GPS coordinates, then open the
+        council's PRoW reporting page in the browser (maintained lookup table of
+        council slugs → reporting URLs). The council has a legal duty to keep PRoW open.
+      Re-walkable confirmation by the same user triggers the **Pathfinder** badge.
 - [ ] Flag OSM tagging issues (missing `prow_ref`, wrong `designation`)
+- [ ] **PRoW reference overlay** — show `prow_ref` reference numbers on path lines in the map
+  view so users can cross-reference with signage on the ground; aids correct path identification
+  during a walk (noted 2026-06-13)
+- [ ] **Highlight PRoW missing from OSM** — surface footpaths that exist in local authority
+  Definitive Map records (where OGL-licensed) but have no matching OSM way; shown as a distinct
+  highlight layer to prompt walkers and mappers to verify on the ground (noted 2026-06-13)
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
 - [ ] Integration with osm.mathmos.net data (if API available)
 - [ ] StreetComplete-style task prompts (optional stretch goal)
@@ -368,6 +384,7 @@ Goal: App available to a wider audience; community contribution enabled.
       4. Pitch a short article to *Walk* magazine (member publication)
       5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
       **Status:** Email sent to dlyw@ramblers.org.uk 2026-06-07 — awaiting reply.
+      Follow-up draft saved in Gmail. Send if no reply by **2026-06-21**.
 
 ---
 
