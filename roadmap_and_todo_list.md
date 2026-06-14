@@ -284,8 +284,8 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       (green halo beneath designation-colour line; `MorowApiService` handles JWT exchange +
       caching; graceful empty-set fallback when not logged in or backend unreachable) (✔ 2026-06-14)
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
-- [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
-      new paths walked for the first time, active users; breakdown by activity type
+- [x] In-app community stats screen — monthly totals: traces uploaded, km walked,
+      new paths walked for the first time, active users; breakdown by activity type (✔ 2026-06-14)
 
 ---
 

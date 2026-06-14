@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Community stats screen** — bar-chart icon in the map app bar opens a monthly stats view: total walks, total km, new paths first walked, and active users; breaks down km and users by activity type. Month navigation arrows let you browse history. `GET /api/v1/stats?period=YYYY-MM` backend endpoint implemented (no auth required; aggregate only); 7 pytest tests.
 - **Walked-path overlay** — paths the user has previously walked now appear on the map with a green halo behind the designation-colour line. The app silently calls `GET /api/v1/ways/history` on launch (JWT cached in secure storage; graceful no-op if not logged in or backend unreachable).
 - About dialog (info icon in app bar): shows full app name "Maintaining Our Rights of Way", tagline, one-line description, and Codeberg repo URL.
 - Ramblers "Don't Lose Your Way" roadmap entries: Phase 6 contact plan (Jack Cornish, dlyw@ramblers.org.uk) with 5 specific objectives including publicity to 100k+ members; Parking Lot deep-integration ideas (DLYW path layer, evidence export, "missing path" flag, DLYW Pioneer bonus).
