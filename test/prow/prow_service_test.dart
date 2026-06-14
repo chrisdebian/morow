@@ -14,9 +14,10 @@ const _centre = LatLng(51.5, -0.1);
 Map<String, dynamic> _element({
   required String designation,
   required List<Map<String, double>> geometry,
+  int id = 1,
 }) => {
   'type': 'way',
-  'id': 1,
+  'id': id,
   'tags': {'designation': designation},
   'geometry': geometry,
 };
@@ -70,6 +71,7 @@ void main() {
 
     final ways = await service.fetchNearby(_centre);
     expect(ways, hasLength(1));
+    expect(ways.first.osmId, 1);
     expect(ways.first.designation, ProwDesignation.publicFootpath);
     expect(ways.first.points, hasLength(2));
     expect(ways.first.points.first.latitude, closeTo(51.5, 0.0001));

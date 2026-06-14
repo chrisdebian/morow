@@ -1,0 +1,90 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:morow/auth/osm_auth_service.dart';
+import 'package:morow/walk/walked_ways_repository.dart';
+
+class MorowApiService implements WalkedWaysRepository {
+  MorowApiService({
+    OsmAuthService? authService,
+    FlutterSecureStorage? storage,
+    http.Client? client,
+    String? baseUrl,
+  }) : _authService = authService ?? OsmAuthService(),
+       _storage = storage ?? const FlutterSecureStorage(),
+       _client = client ?? http.Client(),
+       _baseUrl =
+           baseUrl ??
+           const String.fromEnvironment(
+             'MOROW_API_BASE_URL',
+             defaultValue: 'http://10.0.2.2:8000',
+           );
+
+  static const _jwtKey = 'morow_jwt';
+  static const _privacyNoticeVersion = 1;
+
+  final OsmAuthService _authService;
+  final FlutterSecureStorage _storage;
+  final http.Client _client;
+  final String _baseUrl;
+
+  Future<String?> _getJwt() async {
+    final cached = await _storage.read(key: _jwtKey);
+    if (cached != null) return cached;
+
+    final osmToken = await _authService.accessToken;
+    if (osmToken == null) return null;
+
+    final http.Response response;
+    try {
+      response = await _client.post(
+        Uri.parse('$_baseUrl/api/v1/auth/exchange'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'osm_access_token': osmToken,
+          'consent_accepted': true,
+          'privacy_notice_version': _privacyNoticeVersion,
+        }),
+      );
+    } on Exception {
+      return null;
+    }
+
+    if (response.statusCode != 200) return null;
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final jwt = body['access_token'] as String?;
+    if (jwt != null) await _storage.write(key: _jwtKey, value: jwt);
+    return jwt;
+  }
+
+  Future<void> _clearJwt() => _storage.delete(key: _jwtKey);
+
+  @override
+  Future<Set<int>> fetchWalkedWayIds() async {
+    try {
+      final jwt = await _getJwt();
+      if (jwt == null) return {};
+
+      final response = await _client.get(
+        Uri.parse('$_baseUrl/api/v1/ways/history'),
+        headers: {'Authorization': 'Bearer $jwt'},
+      );
+
+      if (response.statusCode == 401) {
+        await _clearJwt();
+        return {};
+      }
+      if (response.statusCode != 200) return {};
+
+      final data = jsonDecode(response.body) as List<dynamic>;
+      return data
+          .cast<Map<String, dynamic>>()
+          .map((e) => e['way_id'] as int)
+          .toSet();
+    } on Exception {
+      return {};
+    }
+  }
+}

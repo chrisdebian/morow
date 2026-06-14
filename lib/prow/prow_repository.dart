@@ -2,8 +2,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:morow/prow/prow_designation.dart';
 
 class ProwWay {
-  const ProwWay({required this.designation, required this.points});
+  const ProwWay({
+    required this.osmId,
+    required this.designation,
+    required this.points,
+  });
 
+  final int osmId;
   final ProwDesignation designation;
   final List<LatLng> points;
 }

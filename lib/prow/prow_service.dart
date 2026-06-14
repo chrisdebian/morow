@@ -51,6 +51,7 @@ class ProwService implements ProwRepository {
     for (final element in elements) {
       final e = element as Map<String, dynamic>;
       if (e['type'] != 'way') continue;
+      final osmId = e['id'] as int;
       final tags = e['tags'] as Map<String, dynamic>?;
       final designation = ProwDesignation.fromOsmValue(
         tags?['designation'] as String?,
@@ -63,7 +64,7 @@ class ProwService implements ProwRepository {
           .map((n) => LatLng(n['lat'] as double, n['lon'] as double))
           .toList();
       if (points.length < 2) continue;
-      ways.add(ProwWay(designation: designation, points: points));
+      ways.add(ProwWay(osmId: osmId, designation: designation, points: points));
     }
 
     return ways;

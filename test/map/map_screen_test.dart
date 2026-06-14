@@ -9,6 +9,7 @@ import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
+import 'package:morow/walk/walked_ways_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockLocationService extends Mock implements LocationService {}
@@ -19,11 +20,14 @@ class MockWalkRepository extends Mock implements WalkRepository {}
 
 class MockOsmTraceUploader extends Mock implements OsmTraceUploader {}
 
+class MockWalkedWaysRepository extends Mock implements WalkedWaysRepository {}
+
 void main() {
   late MockLocationService locationService;
   late MockProwRepository prowRepository;
   late MockWalkRepository walkRepository;
   late MockOsmTraceUploader traceUploader;
+  late MockWalkedWaysRepository walkedWaysRepository;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -46,6 +50,10 @@ void main() {
     when(
       () => traceUploader.uploadTrace(any()),
     ).thenAnswer((_) async => true);
+    walkedWaysRepository = MockWalkedWaysRepository();
+    when(
+      () => walkedWaysRepository.fetchWalkedWayIds(),
+    ).thenAnswer((_) async => {});
   });
 
   setUpAll(() {
@@ -65,6 +73,7 @@ void main() {
     prowRepository: prowRepository,
     walkRepository: walkRepository,
     traceUploader: traceUploader,
+    walkedWaysRepository: walkedWaysRepository,
   );
 
   testWidgets('shows map when permission granted and location returned', (

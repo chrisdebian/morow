@@ -8,11 +8,13 @@ import 'package:morow/location/location_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
+import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
+import 'package:morow/walk/walked_ways_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MapScreen extends StatefulWidget {
@@ -22,12 +24,14 @@ class MapScreen extends StatefulWidget {
     this.prowRepository,
     this.walkRepository,
     this.traceUploader,
+    this.walkedWaysRepository,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
   final ProwRepository? prowRepository;
   final WalkRepository? walkRepository;
   final OsmTraceUploader? traceUploader;
+  final WalkedWaysRepository? walkedWaysRepository;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -64,12 +68,14 @@ class _MapScreenState extends State<MapScreen> {
   late final ProwRepository _prowRepo;
   late final WalkRepository _walkRepo;
   late final OsmTraceUploader _traceUploader;
+  late final WalkedWaysRepository _walkedWaysRepo;
   StreamSubscription<LatLng>? _gpsSubscription;
   Timer? _recordingTimer;
 
   LocationPermissionStatus? _permissionStatus;
   ActivityType? _activityType;
   List<ProwWay> _prowWays = [];
+  Set<int> _walkedWayIds = {};
 
   @override
   void initState() {
@@ -79,6 +85,7 @@ class _MapScreenState extends State<MapScreen> {
     _traceUploader =
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
+    _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads());
@@ -110,12 +117,16 @@ class _MapScreenState extends State<MapScreen> {
       prefs.getString(kActivityTypeKey),
     );
 
-    final ways = await _prowRepo.fetchNearby(position);
+    final results = await (
+      _prowRepo.fetchNearby(position),
+      _walkedWaysRepo.fetchWalkedWayIds(),
+    ).wait;
     if (!mounted) return;
 
     setState(() {
       _activityType = activityType;
-      _prowWays = ways;
+      _prowWays = results.$1;
+      _walkedWayIds = results.$2;
     });
   }
 
@@ -263,6 +274,17 @@ class _MapScreenState extends State<MapScreen> {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'org.morow.morow',
+              ),
+              PolylineLayer(
+                polylines: <Polyline<Object>>[
+                  for (final w in _prowWays)
+                    if (_walkedWayIds.contains(w.osmId))
+                      Polyline(
+                        points: w.points,
+                        color: const Color(0x992E7D32),
+                        strokeWidth: 6,
+                      ),
+                ],
               ),
               PolylineLayer(
                 polylines: <Polyline<Object>>[
