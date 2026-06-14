@@ -279,9 +279,10 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] **GET /api/v1/ways/history** — backend endpoint: returns all OSM way IDs walked by the
       current user, with walk_count, tier, last_walked_at; 7 new tests; 39 backend tests
       passing (✔ 2026-06-12). Bbox spatial filtering deferred until way geometry is stored.
-- [ ] Path "walked" overlay on map — Flutter layer: call `GET /ways/history` on map load,
+- [x] Path "walked" overlay on map — Flutter layer: call `GET /ways/history` on map load,
       cross-reference with Overpass-fetched way IDs in viewport, draw colour-coded polylines
-      (tier colour or walked/unwalked distinction)
+      (green halo beneath designation-colour line; `MorowApiService` handles JWT exchange +
+      caching; graceful empty-set fallback when not logged in or backend unreachable) (✔ 2026-06-14)
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [ ] In-app community stats screen — monthly totals: traces uploaded, km walked,
       new paths walked for the first time, active users; breakdown by activity type

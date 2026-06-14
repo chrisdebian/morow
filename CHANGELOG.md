@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Walked-path overlay** — paths the user has previously walked now appear on the map with a green halo behind the designation-colour line. The app silently calls `GET /api/v1/ways/history` on launch (JWT cached in secure storage; graceful no-op if not logged in or backend unreachable).
 - About dialog (info icon in app bar): shows full app name "Maintaining Our Rights of Way", tagline, one-line description, and Codeberg repo URL.
 - Ramblers "Don't Lose Your Way" roadmap entries: Phase 6 contact plan (Jack Cornish, dlyw@ramblers.org.uk) with 5 specific objectives including publicity to 100k+ members; Parking Lot deep-integration ideas (DLYW path layer, evidence export, "missing path" flag, DLYW Pioneer bonus).
 - Way status endpoint (`POST /api/v1/ways/status`): batch query returning walk_count, tier (`pioneer`/`rare`/`established`), and `walked_by_me` for each OSM way ID; unknown ways return pioneer defaults; response preserves input order; 11 pytest tests.
