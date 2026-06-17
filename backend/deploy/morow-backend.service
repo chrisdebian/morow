@@ -1,0 +1,29 @@
+[Unit]
+Description=MOROW FastAPI backend
+Documentation=https://codeberg.org/morow/morow
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=morow
+Group=morow
+WorkingDirectory=/opt/morow/backend
+EnvironmentFile=/opt/morow/backend/.env
+ExecStart=/opt/morow/backend/.venv/bin/uvicorn \
+    app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 2 \
+    --log-level info
+Restart=on-failure
+RestartSec=5s
+
+# Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/morow
+
+[Install]
+WantedBy=multi-user.target
