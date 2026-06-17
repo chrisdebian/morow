@@ -138,7 +138,7 @@ All 94 tests pass; lint and build are clean.
       - Phase 4 layers in StreetComplete-style prompted tasks for users who want to do more
         (guided, guardrailed — no free-form direct API editing to minimise bad-edit risk).
       - Direct OSM API editing deferred: too high-risk without changeset review guardrails.
-- [ ] Monetisation / sustainability model (Ko-fi? donations? none?)
+- [ ] **Monetisation / sustainability model** — Ko-fi voluntary donations for hosting costs is the implicit choice (Phase 6 already includes a Ko-fi implementation task and README badge). Formally record this as a settled decision in Part 2 and close this item. If the decision has changed, update Phase 6 accordingly.
 - [ ] **Access disclaimer and temporary closure handling** — MOROW shows PRoW data from OSM,
       but a recorded right of way may be temporarily closed, diverted, or disputed. The app
       must never imply that a listed path is currently safe or legally accessible to walk.
@@ -156,7 +156,7 @@ All 94 tests pass; lint and build are clean.
       UK GDPR compliant; lawful basis: consent; covers GPS traces, walk records, OSM upload,
       Hetzner as data processor. Consent recorded in `users.consent_at` + `users.consent_version`.
       **Outstanding before launch:**
-      - [ ] Sign DPA with Hetzner before any personal data is processed
+      - [ ] **⚠️ HARD BLOCKER — sign DPA with Hetzner before Phase 2 is complete.** The backend already exchanges OSM tokens, stores user rows, and records walk data. If any real user data is processed without a signed DPA this is a UK GDPR compliance breach. Tracked in Phase 2.6 deployment checklist.
       - [x] Privacy contact email: cjhandrew@gmail.com (✔ 2026-05-22)
       - [ ] Link notice from first-run consent screen (Phase 1 implementation task)
       - [ ] Backend endpoints for right of access and right to erasure (Phase 1/2)
@@ -289,10 +289,74 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 
 ---
 
+### Phase 2.5 — Validation and Field Testing
+
+Goal: Measure real-world behaviour with real users before committing to Phase 3 investment.
+Pass/fail criteria must be defined and met before Phase 3 begins.
+
+- [ ] Recruit 10–20 real users for observed walks (friends, local walking groups, Ramblers contacts)
+- [ ] Instrument and measure:
+      - Walk completion rate (target >90%)
+      - GPX upload success rate (target >95%)
+      - Crash-free session rate (target >99%)
+      - Battery drain over a 2-hour walk on a mid-range Android device
+      - GPS accuracy and trace fidelity on different terrain
+      - Path discovery behaviour (do users find nearby PRoW without prompting?)
+      - Early retention (do users return for a second walk within 7 days?)
+- [ ] Record findings; write a brief validation report; decide whether to proceed to Phase 3 or iterate first
+
+---
+
+### Phase 2.6 — Backend Deployment (prerequisite for Phase 2.5)
+
+Goal: Get the MOROW backend running on a live server so Phase 2.5 testers
+can use walk upload, path overlay, and community stats.
+
+**Admin tasks (browser — no code):**
+- [ ] Register domain `2e0fru.uk` (or best available TLD) via Namecheap or
+      similar; check TLD availability first (`.uk`, `.co.uk`, `.dev`, `.net`)
+- [ ] Add domain to Cloudflare (free); point nameservers at Cloudflare
+- [ ] Add Cloudflare redirect rule: `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU`
+- [ ] **Sign DPA with Hetzner** — Hetzner console → Account → Legal documents;
+      tick the standard Data Processing Agreement. Required for UK GDPR compliance
+      before any real user data is processed. *(Estimated: 5 minutes)*
+- [ ] Create Hetzner account; order **CAX11** VPS (ARM, Debian 12, Falkenstein
+      or Helsinki DC, ~£4/month)
+- [ ] Register MOROW OAuth2 app at openstreetmap.org/oauth2/applications;
+      redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`
+- [ ] Add DNS A record in Cloudflare: `morow.2e0fru.uk` → VPS IP
+
+**Server setup (one-time, run on VPS as root):**
+- [ ] Run `backend/deploy/server-setup.sh` — installs PostgreSQL, Python,
+      nginx, certbot; creates `morow` user and database; clones repo; writes
+      `.env`; runs Alembic migrations; starts systemd service; obtains
+      Let's Encrypt TLS certificate
+- [ ] Verify: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
+
+**Release APK (local):**
+- [ ] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`
+- [ ] Upload APK to Codeberg as a pre-release; share with Phase 2.5 testers
+
+**Future apps** — the same VPS and domain will host other app backends
+as subdomains (e.g. `pillarpoint.2e0fru.uk`) — no additional server needed.
+
+---
+
 ### Phase 3 — Gamification
 
 Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
+- [ ] **Path completion definition** — formally settle what counts as a path being "walked" before the rarity tier system goes live: minimum percentage of a way's geometry that must be covered; GPS accuracy threshold required; handling of traces that clearly deviate from the path (e.g. cut across a field). Without this, Pioneer/Rare/Established tier assignment is arbitrary and gameable.
+- [ ] **Anti-cheating and data integrity rules** — minimum set required before leaderboards launch:
+      - GPS spoofing detection (implausible coordinates, teleporting between points)
+      - Speed sanity checks (a trace at 60 mph on a footpath is not a walk)
+      - Duplicate trace detection (same route uploaded repeatedly to farm Pioneer points)
+      - Suspicious activity flagging for manual review
+      Leaderboards must not launch without at least these basic integrity checks in place.
+- [ ] **Tile usage policy** — document the chosen tile provider (currently `tile.openstreetmap.org`), verify its acceptable-use policy is compatible with a publicly distributed app, and record a fallback plan for when distribution volume exceeds the OSM tile server's fair-use limit. Candidates: OpenFreeMap, self-hosted, MapTiler. Decision should be recorded in `ARCHITECTURE.md` before Phase 6 distribution.
+- [ ] **F-Droid compatibility audit** — before the dependency list grows, audit all current packages for proprietary components and reproducible-build requirements; address any incompatibilities now while the list is manageable. Record findings in `ARCHITECTURE.md`.
+- [ ] **SQLite migration strategy** — the schema is already at v2 (added `upload_status` column). Document how future schema changes are applied for users upgrading mid-use; confirm data is preserved across migrations; add a migration integration test. Even a brief note in `ARCHITECTURE.md` confirming the approach is sufficient.
+- [ ] **Phase 3 specification** — before implementation begins, document in `ARCHITECTURE.md`: how rarity tiers are computed server-side and refreshed; how the leaderboard privacy model works in practice (opt-in mechanics, display name vs OSM username); how badges are awarded, stored, and displayed.
 - [ ] Bonus points for paths with no recent trace
 - [ ] Bonus points for first-ever MOROW walk of a path
 - [ ] User profile / points total with per-activity breakdown
@@ -334,6 +398,7 @@ Goal: Users can flag map quality issues discovered during walks.
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
 - [ ] Integration with osm.mathmos.net data (if API available)
 - [ ] StreetComplete-style task prompts (optional stretch goal)
+- [ ] **Community governance model** — before condition reporting ships, define who reviews contested path reports, what happens when a condition flag is disputed, and how moderation decisions are made. Even a lightweight model ("maintainer reviews flagged reports; community forum for disputes") needs to be written down. Relevant to the Ramblers partnership, where evidence quality matters.
 
 ---
 
@@ -347,6 +412,7 @@ This phase is explicitly committed to; these users are equal citizens in MOROW's
 - [ ] Bonus points for wheelchair users on accessible paths (encourages accessibility data)
 - [ ] Accessibility reporting (surface condition, gate/stile types, gradient)
 - [ ] Bridleway and byway support
+- [ ] **Colour contrast audit on path overlay** — the current overlay uses a green halo beneath designation-colour lines (yellow, blue, red, purple). Run a deuteranopia simulation on all colour combinations; green/red distinction is unreliable for approximately 8% of male users. Address before the overlay design is established. Directly relevant to the accessibility commitments in this phase.
 
 ---
 
@@ -436,6 +502,8 @@ These are worth keeping but not yet prioritised:
   GPS traces uploaded, km walked, etc. Buildable once the Phase 3 public stats API
   (`/api/v1/stats`) exists — shields.io supports a custom JSON endpoint and renders it
   as a badge automatically. Would sit in the README alongside the Ko-fi badge.
+- **Data quality layer** — the rarity tier system counts walks, but walk count alone is a weak quality signal. Future data model additions to consider: a confidence score per path (derived from number of independent walkers, GPS accuracy consistency, and trace spread); a "last verified" date; independent walker count distinct from total trace count. This would make MOROW data genuinely useful for formal Ramblers path applications, where evidence quality matters.
+- **Path adoption** — users or local groups "adopt" a specific PRoW, committing to walk it regularly and report conditions. Creates a cooperative layer beyond the competitive leaderboard; directly serves the path-preservation mission; provides a social engagement mechanism that does not penalise users with limited access to rare rural paths (the known tension already noted in the gamification section). Aligns with the Ramblers partnership.
 - **Circular route planner** — User taps a starting point on the map (or uses their
   current location), specifies how long they want to travel for (e.g. 1 hour) or how
   far (e.g. 3 miles / 5 km), and MOROW generates a circular route on recognised ways
@@ -516,6 +584,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 - [x] Launcher icon implemented — forest green circle, white waymarker arrow, four PRoW-colour dots on rim; legacy PNGs at all mipmap densities + adaptive icon (XML foreground/background + mipmap-anydpi-v26); source SVG in `Branding/source/` (✔ 2026-06-01)
 - [x] README hero banner — 1280×400 split-green design with icon, MOROW wordmark, tagline, and PRoW colour legend bar; `img/hero.png` (✔ 2026-06-01)
 - [ ] **README screenshots** — at least 2–3 annotated screenshots showing the map with PRoW overlay, a walk in progress, and the activity profile screen; store in `img/` and embed in README below the hero banner
+- [ ] **README backend documentation** — Getting Started currently reads as a Flutter-only project. Update it to acknowledge the FastAPI backend (Hetzner, PostgreSQL, JWT auth); point to `ARCHITECTURE.md` for the full picture; note any backend prerequisites for contributors who want to run the complete stack locally
 - [x] **README "What MOROW is not" section** — surface the non-goals from `requirements.md §Non-Goals` into a visible section of `README.md`; makes scope clear to contributors before they propose features (✔ 2026-06-05)
 - [x] **CONTRIBUTING.md "Suggesting ideas" section** — short paragraph explaining how to propose new features (open an Issue with the Feature Request template, check the non-goals section first) (✔ 2026-06-05)
 - [x] OSM OAuth 2.0 login flow — `OsmAuthService` (PKCE, `flutter_web_auth_2`, `flutter_secure_storage`); `ConsentScreen` (GDPR); `LoginScreen`; startup router directs consent → login → activity profile → map (✔ 2026-05-27)
