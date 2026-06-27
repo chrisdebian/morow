@@ -567,6 +567,14 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 **No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
 
+### CI / build gaps (identified 2026-06-27)
+
+- **`INTERNET` permission missing from main manifest** — `android/app/src/main/AndroidManifest.xml` only declared location permissions; `INTERNET` appeared only in the debug/profile overlay manifests which are not included in release builds. A release APK would have had no network access at all, breaking OSM OAuth, PRoW queries, GPX upload, and the backend API. **Fixed 2026-06-27.**
+- **`pubspec.yaml` version `1.0.0+1` doesn't match roadmap version `0.4`** — synchronise to e.g. `0.4.0+1` so diagnostic reports match the roadmap phase.
+- **Backend CI (`backend.yml`) has no Python dependency vulnerability scan** — ruff and pytest run but no `pip-audit` check. Add `pip install pip-audit && pip-audit` step alongside the existing checks.
+- **`ci.yml` and `backend.yml` use third-party `subosito/flutter-action@v2`** — PillarPoint and TrailDigi clone Flutter directly from git, which is more portable on Codeberg's Forgejo runners. If `subosito/flutter-action` becomes unavailable or API-incompatible, CI breaks silently. Consider switching to a direct clone as in PillarPoint.
+- **No Trivy scan for Flutter dependencies** — `dart pub audit` is present but there is no filesystem-level vulnerability scan. PillarPoint has both. Consider adding a Trivy step to the security workflow.
+
 ---
 
 ### Phase 1 — Completed Items
