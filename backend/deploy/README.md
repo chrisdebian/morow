@@ -1,6 +1,6 @@
 # MOROW backend — deployment guide
 
-This guide takes you from a blank Hetzner VPS to a running MOROW API
+This guide takes you from a blank Mythic Beasts VPS to a running MOROW API
 with HTTPS in about 30 minutes.
 
 ## Before you start
@@ -9,37 +9,34 @@ Have the following ready:
 
 | What | Where to get it |
 |---|---|
-| Hetzner account | hetzner.com |
-| Hetzner DPA signed | Hetzner console → Account → Legal documents |
-| DuckDNS account + subdomain | duckdns.org (sign in with GitHub) |
-| DuckDNS token | duckdns.org dashboard (one token per account) |
+| Mythic Beasts account | mythic-beasts.com (already registered) |
+| VPS provisioned | Mythic Beasts control panel → Servers |
 | OSM OAuth2 client ID + secret | openstreetmap.org/oauth2/applications |
 
 ---
 
 ## Step 1 — Provision the VPS
 
-In the Hetzner console:
+In the Mythic Beasts control panel:
 
-1. **New server**
-2. Location: Falkenstein (Germany) or Helsinki (Finland)
-3. Image: **Debian 12**
-4. Type: **CAX11** (ARM, 2 vCPU, 4 GB RAM, 40 GB — ~£4/month)
-5. SSH key: add your public key
-6. Click **Create & Buy**
+1. Go to **Servers → Virtual Machines → Order**
+2. Image: **Debian 12**
+3. Choose a VM size (~£5/month is sufficient for Phase 2.5 testing)
+4. Add your SSH public key
+5. Click **Order**
 
-Note the public IP address — you'll need it in the next step.
+Note the public IP address — you'll need it for the DNS A record and SSH.
 
 ---
 
-## Step 2 — Point DuckDNS at the VPS
+## Step 2 — Add DNS A record
 
-1. Go to duckdns.org and log in
-2. Create the subdomain `morow` (or your chosen name)
-3. Enter the VPS IP address and click **update ip**
-4. Copy your token — it's on the same page
+In Mythic Beasts DNS panel for `2e0fru.uk`:
 
-The domain will be `morow.duckdns.org` (or whatever you chose).
+1. Add an **A record**: hostname `morow`, data `<VPS IP>`
+2. TTL: 300 (5 minutes)
+
+The domain will be `morow.2e0fru.uk`.
 
 ---
 
@@ -47,7 +44,7 @@ The domain will be `morow.duckdns.org` (or whatever you chose).
 
 1. Go to openstreetmap.org → Settings → OAuth 2 applications → Register new
 2. Name: `MOROW`
-3. Redirect URIs: `https://morow.duckdns.org/api/v1/auth/callback`
+3. Redirect URIs: `https://morow.2e0fru.uk/api/v1/auth/callback`
 4. Permissions: `read user information`
 5. Save — copy the **client ID** and **client secret**
 
@@ -58,14 +55,14 @@ The domain will be `morow.duckdns.org` (or whatever you chose).
 SSH into the VPS as root, then run:
 
 ```bash
-ssh root@morow.duckdns.org
+ssh root@morow.2e0fru.uk
 
 # Download and run the setup script:
 curl -fsSL https://codeberg.org/morow/morow/raw/branch/main/backend/deploy/server-setup.sh | bash
 ```
 
-The script will prompt for your DuckDNS token, OSM credentials, and admin
-email (for Let's Encrypt), then do everything else automatically:
+The script will prompt for your OSM credentials and admin email (for Let's Encrypt),
+then do everything else automatically:
 
 - Install PostgreSQL, Python, nginx, certbot
 - Create the `morow` system user and database
@@ -80,10 +77,10 @@ email (for Let's Encrypt), then do everything else automatically:
 ## Step 5 — Verify the deployment
 
 ```bash
-curl https://morow.duckdns.org/health
+curl https://morow.2e0fru.uk/health
 # Expected: {"status":"ok"}
 
-curl https://morow.duckdns.org/docs
+curl https://morow.2e0fru.uk/docs
 # FastAPI auto-generated OpenAPI docs
 ```
 
@@ -97,7 +94,7 @@ On your local machine:
 cd /home/chris/dev/MOROW
 flutter clean
 flutter build apk --release \
-    --dart-define=MOROW_API_BASE_URL=https://morow.duckdns.org
+    --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk
 ```
 
 The APK is at `build/app/outputs/flutter-apk/app-release.apk`.
@@ -148,5 +145,4 @@ sudo -u postgres psql morow
 - PostgreSQL only listens on localhost.
 - uvicorn only listens on `127.0.0.1:8000`; all external traffic goes through nginx.
 - The `morow` system user has no login shell and cannot run `sudo`.
-- Hetzner DPA must be signed before any real user data is processed —
-  see Hetzner console → Account → Legal documents.
+- Mythic Beasts is a UK-based processor subject to UK GDPR directly.

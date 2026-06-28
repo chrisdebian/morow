@@ -65,7 +65,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 - **v1 user type:** Walkers (✔)
 - **Roadmap commitment:** Wheelchair users, cyclists, horse riders — equal citizens, explicitly
   committed to on the roadmap, not afterthoughts (✔)
-- **Backend approach:** Hetzner CAX11 VPS, EU data centre, PostgreSQL. Full data
+- **Backend approach:** Mythic Beasts VPS, UK, PostgreSQL. Full data
   model settled and documented in `ARCHITECTURE.md`. Client-side spatial matching
   (no PostGIS). GDPR compliance built into schema from day one. (✔)
 - **Backend opt-in:** The MOROW backend is entirely optional. The app works fully
@@ -154,9 +154,9 @@ All 94 tests pass; lint and build are clean.
       *(Wording informed by OS Maps, Komoot, Ramblers, and AllTrails approaches — 2026-05-22)*
 - [x] **Privacy policy / GDPR** — `docs/privacy_notice.md` written 2026-05-22 (✔).
       UK GDPR compliant; lawful basis: consent; covers GPS traces, walk records, OSM upload,
-      Hetzner as data processor. Consent recorded in `users.consent_at` + `users.consent_version`.
+      Mythic Beasts as data processor. Consent recorded in `users.consent_at` + `users.consent_version`.
       **Outstanding before launch:**
-      - [ ] **⚠️ HARD BLOCKER — sign DPA with Hetzner before Phase 2 is complete.** The backend already exchanges OSM tokens, stores user rows, and records walk data. If any real user data is processed without a signed DPA this is a UK GDPR compliance breach. Tracked in Phase 2.6 deployment checklist.
+      - [x] **DPA — Mythic Beasts** (UK company, subject to UK GDPR directly; standard terms cover data processing — no separate DPA required. Also update `docs/privacy_notice.md` to name Mythic Beasts as data processor instead of Hetzner.) ✔ 2026-06-28
       - [x] Privacy contact email: cjhandrew@gmail.com (✔ 2026-05-22)
       - [ ] Link notice from first-run consent screen (Phase 1 implementation task)
       - [ ] Backend endpoints for right of access and right to erasure (Phase 1/2)
@@ -314,25 +314,19 @@ can use walk upload, path overlay, and community stats.
 
 Do these one at a time — each step is independent and takes under 10 minutes.
 
-**Step 1 — Register domain** *(browser — Namecheap or similar)*
-- [ ] Check availability of `2e0fru.uk` (also try `.co.uk`, `.dev`, `.net`)
-- [ ] Register whichever is available (~£10–15/yr)
+**Step 1 — Register domain** *(browser — Mythic Beasts)* ✔ 2026-06-28
+- [x] Check availability of `2e0fru.uk` (also try `.co.uk`, `.dev`, `.net`)
+- [x] Register whichever is available (~£10–15/yr) — registered `2e0fru.uk` via Mythic Beasts
 
-**Step 2 — Add domain to Cloudflare** *(browser — cloudflare.com, free plan)*
-- [ ] Create Cloudflare account; add `2e0fru.uk` as a site
-- [ ] Point nameservers at Cloudflare (two NS records at registrar)
-- [ ] Add redirect rule: `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU`
+**Step 2 — Enable DNS** *(browser — Mythic Beasts DNS panel)* ✔ 2026-06-28
+- [x] Enable Mythic Beasts DNS for `2e0fru.uk` — nameservers already correct (ns1/ns2.mythic-beasts.com)
+- [ ] Optional later: add URL redirect `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU` (needs Mythic Beasts hosting product; non-blocking)
 
-**Step 3 — Create Hetzner account** *(browser — hetzner.com)*
-- [ ] Sign up for a Hetzner account
-- [ ] Sign the DPA: Hetzner console → Account → Legal documents → tick Data Processing Agreement
-      *(Required for UK GDPR before any real user data is processed — ~5 minutes)*
+**Step 3 — Order VPS** *(browser — Mythic Beasts control panel)*
+- [ ] Log in to mythic-beasts.com → Servers → Virtual Machines → order a VM (Debian 12, ~£5/month)
+- [ ] Note the VPS IP address once provisioned
 
-**Step 4 — Order VPS** *(browser — Hetzner console)*
-- [ ] Order **CAX11** (ARM, Debian 12, Falkenstein or Helsinki DC, ~£4/month)
-- [ ] Note the VPS IP address
-
-**Step 5 — Add DNS record** *(browser — Cloudflare dashboard)*
+**Step 5 — Add DNS A record** *(browser — Mythic Beasts DNS panel)*
 - [ ] Add A record: `morow.2e0fru.uk` → VPS IP
 
 **Step 6 — Register OSM OAuth2 app** *(browser — openstreetmap.org)*
@@ -561,7 +555,7 @@ These are worth keeping but not yet prioritised:
   - OSMF Operations WG manages OSMF's own infrastructure only — NOT a route for community app hosting.
   - **OSMF Engineering Working Group Microgrant** is the right route: up to £6,000 per project from a £30,000 annual pool. Applications via GitHub; contact engineering@osmfoundation.org. Runs annually — 2025 programme closed; watch for 2026 announcement.
   - **OSMUK** (osmuk.org, board@osmuk.org) — UK local chapter; worth a short introductory email for community alignment, not for funding or hosting.
-  - **Backend hosting:** plan to self-host on Hetzner VPS (~£8/month). Microgrant could cover this cost if awarded.
+  - **Backend hosting:** self-hosted on Mythic Beasts VPS (~£5/month, UK). Microgrant could cover this cost if awarded.
 - [x] Draft OSMF EWG Microgrant proposal — see `docs/osmf_microgrant_proposal.md` (✔)
 - [x] Choose app licence — GPLv3 confirmed (✔)
 - [x] LICENCE file created (✔)

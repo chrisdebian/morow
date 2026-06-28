@@ -127,14 +127,13 @@ to any of them.
 
 ### Backend approach (✔)
 
-**Decision:** Self-hosted Hetzner VPS (EU data centre) running PostgreSQL. Cloud
+**Decision:** Self-hosted Mythic Beasts VPS (UK) running PostgreSQL. Cloud
 providers rejected (proprietary dependency, cost at scale). OSMF Operations WG does
 not host third-party community apps — the right OSMF relationship is a microgrant
 application to the Engineering Working Group (see `docs/osmf_microgrant_proposal.md`).
 
-**Hosting:** Hetzner CAX11 (2 ARM vCPUs, 4 GB RAM, 40 GB NVMe, ~£4–5/month).
-EU data centre required for GDPR compliance. Hetzner provides a standard Data
-Processing Agreement (DPA) — this must be signed before launch.
+**Hosting:** Mythic Beasts Virtual Machine (~£5/month). UK-based, employee-owned,
+subject to UK GDPR directly. No separate DPA required — covered by standard terms.
 
 **Database:** PostgreSQL. No PostGIS required (spatial matching done client-side —
 see below).
@@ -258,8 +257,7 @@ It returns all of a user's walks, walk_ways, and points_events as a downloadable
 gamification features require. No precise GPS coordinates are stored server-side —
 only OSM way IDs and distances.
 
-**Data residency:** Hetzner EU data centre. A signed DPA with Hetzner is required
-before any personal data is processed.
+**Data residency:** Mythic Beasts UK data centre. UK GDPR applies directly.
 
 **Privacy notice:** Must be written and published before launch. To be added as
 `docs/privacy_notice.md` and linked from the app's first-run consent screen.
@@ -273,7 +271,7 @@ grace period, unless the user requests a grace period). Aggregate path statistic
 
 #### API framework (✔)
 
-**Decision:** FastAPI (Python) + asyncpg + Alembic, deployed via uvicorn behind nginx on the Hetzner VPS.
+**Decision:** FastAPI (Python) + asyncpg + Alembic, deployed via uvicorn behind nginx on the Mythic Beasts VPS.
 
 **Alternatives considered and rejected:**
 

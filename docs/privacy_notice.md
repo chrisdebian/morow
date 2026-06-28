@@ -58,12 +58,13 @@ each upload.
 
 | Recipient | Purpose | Location |
 |---|---|---|
-| Hetzner Online GmbH (processor) | Cloud hosting for the MOROW backend database | EU (Germany) |
+| Mythic Beasts Ltd (processor) | Cloud hosting for the MOROW backend database | UK |
 | OpenStreetMap Foundation (separate controller) | GPS trace uploads via OSM Traces API | Worldwide (per OSM policy) |
 
 No data is sold, rented, or shared with advertisers or data brokers.
 
-Hetzner processes data on our behalf under a Data Processing Agreement (DPA) in
+Mythic Beasts Ltd processes data on our behalf as a UK-based hosting provider subject
+to UK GDPR. Their standard terms of service cover data processing obligations in
 accordance with Article 28 UK GDPR.
 
 ---

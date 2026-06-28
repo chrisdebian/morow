@@ -67,7 +67,7 @@ class ConsentScreen extends StatelessWidget {
               '  •  Walk records (path, distance, points earned)\n\n'
               'We do not sell your data, show you adverts, or share your '
               'information with third parties other than OpenStreetMap and '
-              'our EU hosting provider (Hetzner).\n\n'
+              'our UK hosting provider (Mythic Beasts).\n\n'
               'Full privacy notice:\n'
               'codeberg.org/morow/morow (docs/privacy_notice.md)\n\n'
               'You can withdraw consent and delete your data at any time '
