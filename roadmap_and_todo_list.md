@@ -312,28 +312,42 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
 Goal: Get the MOROW backend running on a live server so Phase 2.5 testers
 can use walk upload, path overlay, and community stats.
 
-**Admin tasks (browser — no code):**
-- [ ] Register domain `2e0fru.uk` (or best available TLD) via Namecheap or
-      similar; check TLD availability first (`.uk`, `.co.uk`, `.dev`, `.net`)
-- [ ] Add domain to Cloudflare (free); point nameservers at Cloudflare
-- [ ] Add Cloudflare redirect rule: `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU`
-- [ ] **Sign DPA with Hetzner** — Hetzner console → Account → Legal documents;
-      tick the standard Data Processing Agreement. Required for UK GDPR compliance
-      before any real user data is processed. *(Estimated: 5 minutes)*
-- [ ] Create Hetzner account; order **CAX11** VPS (ARM, Debian 12, Falkenstein
-      or Helsinki DC, ~£4/month)
-- [ ] Register MOROW OAuth2 app at openstreetmap.org/oauth2/applications;
-      redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`
-- [ ] Add DNS A record in Cloudflare: `morow.2e0fru.uk` → VPS IP
+Do these one at a time — each step is independent and takes under 10 minutes.
 
-**Server setup (one-time, run on VPS as root):**
-- [ ] Run `backend/deploy/server-setup.sh` — installs PostgreSQL, Python,
-      nginx, certbot; creates `morow` user and database; clones repo; writes
-      `.env`; runs Alembic migrations; starts systemd service; obtains
-      Let's Encrypt TLS certificate
+**Step 1 — Register domain** *(browser — Namecheap or similar)*
+- [ ] Check availability of `2e0fru.uk` (also try `.co.uk`, `.dev`, `.net`)
+- [ ] Register whichever is available (~£10–15/yr)
+
+**Step 2 — Add domain to Cloudflare** *(browser — cloudflare.com, free plan)*
+- [ ] Create Cloudflare account; add `2e0fru.uk` as a site
+- [ ] Point nameservers at Cloudflare (two NS records at registrar)
+- [ ] Add redirect rule: `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU`
+
+**Step 3 — Create Hetzner account** *(browser — hetzner.com)*
+- [ ] Sign up for a Hetzner account
+- [ ] Sign the DPA: Hetzner console → Account → Legal documents → tick Data Processing Agreement
+      *(Required for UK GDPR before any real user data is processed — ~5 minutes)*
+
+**Step 4 — Order VPS** *(browser — Hetzner console)*
+- [ ] Order **CAX11** (ARM, Debian 12, Falkenstein or Helsinki DC, ~£4/month)
+- [ ] Note the VPS IP address
+
+**Step 5 — Add DNS record** *(browser — Cloudflare dashboard)*
+- [ ] Add A record: `morow.2e0fru.uk` → VPS IP
+
+**Step 6 — Register OSM OAuth2 app** *(browser — openstreetmap.org)*
+- [ ] Go to openstreetmap.org → My Account → My Client Applications → Register
+- [ ] Name: `MOROW`; redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`
+- [ ] Note the Client ID and Secret
+
+**Step 7 — Run server setup script** *(terminal — SSH into VPS)*
+- [ ] `ssh root@<VPS IP>`
+- [ ] Run `backend/deploy/server-setup.sh` (installs PostgreSQL, Python, nginx,
+      certbot; creates `morow` user and DB; clones repo; writes `.env`; runs
+      Alembic migrations; starts systemd service; obtains TLS certificate)
 - [ ] Verify: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
 
-**Release APK (local):**
+**Step 8 — Build and release APK** *(local terminal)*
 - [ ] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`
 - [ ] Upload APK to Codeberg as a pre-release; share with Phase 2.5 testers
 
