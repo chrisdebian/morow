@@ -96,6 +96,15 @@ or observations about when the bug does or does not occur. -->
 
 ---
 
+## 9. Reporter Credit
+
+If this report leads to a fix, would you like to be credited in the changelog?
+
+- [ ] Yes — credit me as: <!-- your name, callsign, or username -->
+- [ ] No credit needed
+
+---
+
 ## Notes for Maintainers
 
 - Issues that cannot be reproduced may be closed until more information is provided.
