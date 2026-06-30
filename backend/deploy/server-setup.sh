@@ -95,6 +95,7 @@ DATABASE_URL="postgresql://morow:${DB_PASS}@localhost:5432/morow"
 REPO_DIR="/opt/morow"
 if [[ ! -d "${REPO_DIR}/.git" ]]; then
     info "Cloning MOROW repository to ${REPO_DIR}..."
+    rm -rf "${REPO_DIR}"
     git clone "https://codeberg.org/morow/morow.git" "${REPO_DIR}"
     chown -R morow:morow "${REPO_DIR}"
 else
