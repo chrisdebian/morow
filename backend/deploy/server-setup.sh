@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # MOROW backend — one-time server bootstrap.
 # Run as root on a fresh Debian 12 (Bookworm) VPS.
-# Tested on Hetzner CAX11 (ARM, aarch64).
+# Tested on Mythic Beasts VPS (x86_64).
+#
+# Prerequisites:
+#   • DNS A record morow.2e0fru.uk → this VPS IP already set in Mythic Beasts panel
+#   • OSM OAuth2 app registered at openstreetmap.org (client ID and secret to hand)
 #
 # Usage:
 #   wget -qO- https://codeberg.org/morow/morow/raw/branch/main/backend/deploy/server-setup.sh | bash
@@ -17,8 +21,7 @@
 #   7. Runs Alembic migrations
 #   8. Installs and enables the systemd service
 #   9. Installs and enables the nginx config
-#  10. Sets up a DuckDNS IP-update cron job
-#  11. Runs certbot to obtain a Let's Encrypt TLS certificate
+#  10. Runs certbot to obtain a Let's Encrypt TLS certificate
 
 set -euo pipefail
 
@@ -37,18 +40,15 @@ echo "  MOROW backend — server setup"
 echo "═══════════════════════════════════════════════"
 echo
 echo "You will be asked for a few values. Have ready:"
-echo "  • Your DuckDNS token (from duckdns.org)"
 echo "  • Your OSM OAuth2 client ID and secret"
 echo "    (from openstreetmap.org/oauth2/applications)"
 echo
 
-read -rp "DuckDNS subdomain (e.g. morow → morow.duckdns.org): " DUCKDNS_SUBDOMAIN
-read -rp "DuckDNS token: " DUCKDNS_TOKEN
 read -rp "OSM OAuth2 client ID: " OSM_CLIENT_ID
 read -rp "OSM OAuth2 client secret: " OSM_CLIENT_SECRET
 read -rp "Admin email (for Let's Encrypt): " ADMIN_EMAIL
 
-DOMAIN="${DUCKDNS_SUBDOMAIN}.duckdns.org"
+DOMAIN="morow.2e0fru.uk"
 DB_PASS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
 JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 
@@ -162,26 +162,6 @@ rm -f /etc/nginx/sites-enabled/default
 
 nginx -t && systemctl reload nginx
 
-# ── DuckDNS cron ─────────────────────────────────────────────────────────────
-info "Setting up DuckDNS IP-update cron job (every 5 minutes)..."
-DUCKDNS_SCRIPT="/opt/morow/duckdns-update.sh"
-cat > "${DUCKDNS_SCRIPT}" <<EOF
-#!/usr/bin/env bash
-curl -sf "https://www.duckdns.org/update?domains=${DUCKDNS_SUBDOMAIN}&token=${DUCKDNS_TOKEN}&ip=" \
-    -o /var/log/duckdns.log
-EOF
-chmod 700 "${DUCKDNS_SCRIPT}"
-chown morow:morow "${DUCKDNS_SCRIPT}"
-
-# Run once immediately to set the IP before certbot needs the domain.
-bash "${DUCKDNS_SCRIPT}"
-info "DuckDNS updated — current IP registered."
-
-# Add to root crontab (runs as morow).
-(crontab -l 2>/dev/null || true; \
- echo "*/5 * * * * morow /opt/morow/duckdns-update.sh") \
-    | crontab -
-
 # ── Let's Encrypt ─────────────────────────────────────────────────────────────
 info "Obtaining Let's Encrypt TLS certificate for ${DOMAIN}..."
 info "(Waiting 10 s for DNS propagation...)"
@@ -212,10 +192,7 @@ echo "  Service logs : journalctl -u morow-backend -f"
 echo "  Deploy updates: bash ${BACKEND_DIR}/deploy/deploy.sh"
 echo
 echo "Next steps:"
-echo "  1. Update the OSM OAuth2 redirect URI at"
-echo "     openstreetmap.org/oauth2/applications"
-echo "     to: https://${DOMAIN}/api/v1/auth/callback"
-echo "  2. Build a release APK with:"
+echo "  1. Build a release APK with:"
 echo "     flutter build apk --release \\"
 echo "       --dart-define=MOROW_API_BASE_URL=https://${DOMAIN}"
 echo
