@@ -8,7 +8,7 @@
 [![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
 [![Last commit](https://img.shields.io/gitea/last-commit/morow/morow?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/morow/morow/commits/branch/main)
 
-> **Status:** Early development — Phase 2 in progress; app not yet available for download.
+> **Status:** Early development — Phase 2 complete; backend live at `https://morow.2e0fru.uk`. Beta APK available on the [releases page](https://codeberg.org/morow/morow/releases).
 
 MOROW is an open source, cross-platform mobile app that gamifies walking Public Rights of Way
 (PRoW) across the UK. It encourages people to use lesser-walked footpaths — for health,
@@ -95,15 +95,15 @@ Distribution via F-Droid (FOSS build) planned.
 
 ## Development Status
 
-Phase 1 (scaffold) is complete. Phase 2 (core walk logging) is well under way.
+Phases 1 and 2 are complete. The backend is live at `https://morow.2e0fru.uk`.
 
-Implemented so far: OSM map with PRoW overlay, OSM OAuth 2.0 login, GDPR consent screen,
+Implemented: OSM map with PRoW overlay, OSM OAuth 2.0 login, GDPR consent screen,
 activity profile selection, GPS trace recording, walk history with local SQLite storage,
-GPX export, automatic OSM trace upload with queue and status tracking, and a base points
-system. All 94 tests pass; lint and build are clean.
+GPX export, automatic OSM trace upload with queue and status tracking, base points system,
+walked-path overlay, community stats screen, and a FastAPI backend with full walk submission
+and rarity-tier endpoints. All tests pass; lint and build are clean.
 
-Still to complete in Phase 2: path-walked status on the map (requires backend); community
-stats screen.
+Next: Phase 3 — gamification (rarity multipliers, badges, leaderboards).
 
 See [`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for full progress and next steps.
 
