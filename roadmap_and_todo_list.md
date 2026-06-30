@@ -322,24 +322,24 @@ Do these one at a time — each step is independent and takes under 10 minutes.
 - [x] Enable Mythic Beasts DNS for `2e0fru.uk` — nameservers already correct (ns1/ns2.mythic-beasts.com)
 - [ ] Optional later: add URL redirect `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU` (needs Mythic Beasts hosting product; non-blocking)
 
-**Step 3 — Order VPS** *(browser — Mythic Beasts control panel)*
-- [ ] Log in to mythic-beasts.com → Servers → Virtual Machines → order a VM (Debian 12, ~£5/month)
-- [ ] Note the VPS IP address once provisioned
+**Step 3 — Order VPS** *(browser — Mythic Beasts control panel)* ✔ 2026-06-30
+- [x] Log in to mythic-beasts.com → Servers → Virtual Machines → order a VM (Debian 12, ~£5/month)
+- [x] VPS provisioned: `morow.vs.mythic-beasts.com` — IPv4 `176.126.245.213`
 
-**Step 5 — Add DNS A record** *(browser — Mythic Beasts DNS panel)*
-- [ ] Add A record: `morow.2e0fru.uk` → VPS IP
+**Step 5 — Add DNS A record** *(browser — Mythic Beasts DNS panel)* ✔ 2026-06-30
+- [x] Add A record: `morow.2e0fru.uk` → VPS IP (`176.126.245.213`)
 
 **Step 6 — Register OSM OAuth2 app** *(browser — openstreetmap.org)* ✔ 2026-06-30
 - [x] Go to openstreetmap.org → My Account → OAuth 2 Applications → Register
 - [x] Name: `MOROW`; redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`; permissions: read_prefs, write_gpx, openid
 - [x] Credentials saved to `backend/.env` (gitignored)
 
-**Step 7 — Run server setup script** *(terminal — SSH into VPS)*
-- [ ] `ssh root@<VPS IP>`
-- [ ] Run `backend/deploy/server-setup.sh` (installs PostgreSQL, Python, nginx,
+**Step 7 — Run server setup script** *(terminal — SSH into VPS)* ✔ 2026-06-30
+- [x] `ssh root@176.126.245.213`
+- [x] Run `backend/deploy/server-setup.sh` (installs PostgreSQL, Python, nginx,
       certbot; creates `morow` user and DB; clones repo; writes `.env`; runs
       Alembic migrations; starts systemd service; obtains TLS certificate)
-- [ ] Verify: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
+- [x] Verified: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
 
 **Step 8 — Build and release APK** *(local terminal)*
 - [ ] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`

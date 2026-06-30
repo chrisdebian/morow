@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Backend live at `https://morow.2e0fru.uk`** — Phase 2.6 deployment complete: Mythic Beasts VPS (Debian 12, UK), PostgreSQL 15, FastAPI + Alembic, nginx reverse proxy, Let's Encrypt TLS. Deploy script at `backend/deploy/server-setup.sh`. Health endpoint: `https://morow.2e0fru.uk/health`.
 - **Community stats screen** — bar-chart icon in the map app bar opens a monthly stats view: total walks, total km, new paths first walked, and active users; breaks down km and users by activity type. Month navigation arrows let you browse history. `GET /api/v1/stats?period=YYYY-MM` backend endpoint implemented (no auth required; aggregate only); 7 pytest tests.
 - **Walked-path overlay** — paths the user has previously walked now appear on the map with a green halo behind the designation-colour line. The app silently calls `GET /api/v1/ways/history` on launch (JWT cached in secure storage; graceful no-op if not logged in or backend unreachable).
 - About dialog (info icon in app bar): shows full app name "Maintaining Our Rights of Way", tagline, one-line description, and Codeberg repo URL.
