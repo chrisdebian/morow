@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-06-17  
+\*\*Last updated:\*\* 2026-06-30  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -329,10 +329,10 @@ Do these one at a time — each step is independent and takes under 10 minutes.
 **Step 5 — Add DNS A record** *(browser — Mythic Beasts DNS panel)*
 - [ ] Add A record: `morow.2e0fru.uk` → VPS IP
 
-**Step 6 — Register OSM OAuth2 app** *(browser — openstreetmap.org)*
-- [ ] Go to openstreetmap.org → My Account → My Client Applications → Register
-- [ ] Name: `MOROW`; redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`
-- [ ] Note the Client ID and Secret
+**Step 6 — Register OSM OAuth2 app** *(browser — openstreetmap.org)* ✔ 2026-06-30
+- [x] Go to openstreetmap.org → My Account → OAuth 2 Applications → Register
+- [x] Name: `MOROW`; redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`; permissions: read_prefs, write_gpx, openid
+- [x] Credentials saved to `backend/.env` (gitignored)
 
 **Step 7 — Run server setup script** *(terminal — SSH into VPS)*
 - [ ] `ssh root@<VPS IP>`
