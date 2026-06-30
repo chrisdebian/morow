@@ -367,6 +367,21 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 - [ ] **Phase 3 specification** — before implementation begins, document in `ARCHITECTURE.md`: how rarity tiers are computed server-side and refreshed; how the leaderboard privacy model works in practice (opt-in mechanics, display name vs OSM username); how badges are awarded, stored, and displayed.
 - [ ] Bonus points for paths with no recent trace
 - [ ] Bonus points for first-ever MOROW walk of a path
+- [ ] **Remoteness multiplier** — paths far from any settlement earn a bonus multiplier,
+      encouraging users to seek out neglected rural PRoWs. Remoteness is defined as
+      straight-line distance from the OSM way centroid to the nearest `place=*` node
+      (city, town, village, or hamlet). Proposed scale:
+      - < 2 km from settlement: 1× (no bonus)
+      - 2–5 km: 1.5×
+      - 5–15 km: 2×
+      - > 15 km: 3×
+      Stacks multiplicatively with the existing rarity multiplier (Pioneer 3× on a
+      remoteness 3× path = 9× base points). Pre-computed and stored in the `ways` table
+      (`remoteness_km` column); populated by a one-off enrichment job querying OSM
+      Overpass. Requires a schema migration.
+      **Map display:** remote paths (> 5 km) shown with a distinct visual treatment —
+      gold/amber tint or a small star icon — so users can spot high-value targets before
+      setting off. Exact treatment TBD in the Phase 3 design pass.
 - [ ] User profile / points total with per-activity breakdown
 - [ ] Walk history with points earned
 - [ ] (TBD) Leaderboard — to be decided; privacy implications to consider
