@@ -12,7 +12,7 @@
 #   — or copy the file and run: bash server-setup.sh
 #
 # What it does:
-#   1. Installs PostgreSQL 16, Python 3.12, nginx, certbot, git
+#   1. Installs PostgreSQL, Python 3 (system default), nginx, certbot, git
 #   2. Creates a 'morow' system user
 #   3. Creates the PostgreSQL database and user
 #   4. Clones the repo to /opt/morow
@@ -62,7 +62,7 @@ apt-get update -qq
 info "Installing packages (PostgreSQL, Python, nginx, certbot, git)..."
 apt-get install -y -qq \
     postgresql \
-    python3.12 python3.12-venv python3.12-dev \
+    python3 python3-venv python3-dev \
     nginx \
     certbot python3-certbot-nginx \
     git \
@@ -106,7 +106,7 @@ BACKEND_DIR="${REPO_DIR}/backend"
 VENV_DIR="${BACKEND_DIR}/.venv"
 
 info "Creating Python virtual environment..."
-sudo -u morow python3.12 -m venv "${VENV_DIR}"
+sudo -u morow python3 -m venv "${VENV_DIR}"
 
 info "Installing Python dependencies..."
 sudo -u morow "${VENV_DIR}/bin/pip" install -q -r "${BACKEND_DIR}/requirements.txt"
