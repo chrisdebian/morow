@@ -473,6 +473,97 @@ Public with no auth — aggregate only, no personal data. Enables external dashb
 
 ---
 
+## Phase 3 — Gamification Specification
+
+### Rarity tier computation
+
+Tiers are assigned server-side when a walk is submitted (`POST /api/v1/walks`) and stored in `ways.walk_count` and `points_events.tier`. The rules are already live in the backend:
+
+| Tier | Condition | Multiplier |
+|------|-----------|-----------|
+| Pioneer | First ever walk of this way (`walk_count` was 0) | 3× |
+| Rare | Way walked 1–4 times total | 2× |
+| Established | Way walked 5+ times | 1× |
+
+`walk_count` is incremented atomically within the walk submission transaction. Tier assignment uses the count **before** increment so the pioneer who triggers a way from 0→1 always receives 3×.
+
+**Refresh policy:** tiers are fixed at the time of walk submission and never retroactively changed. A user who Pioneer-walks a path keeps their 3× points even after others walk the same path and demote it to Rare. This is intentional — the reward reflects what the user achieved at that moment.
+
+### Path completion definition
+
+A way counts as "walked" when ≥ 60 % of its geometry is covered by the GPS trace, with points within 30 m of the centreline. Traces that clearly deviate from the path (average offset > 50 m across the covered segment) are rejected. These thresholds are implemented in the walk submission endpoint and stored as constants in `backend/app/services/walk_service.py`.
+
+**Outstanding:** The 60 %/30 m thresholds are engineering estimates. They must be validated against real walks on curved and hilly PRoW before Phase 3 goes live. Record validation results here.
+
+### Anti-cheating (minimum set before leaderboards)
+
+All checks run server-side at walk submission:
+
+1. **Speed sanity** — reject any trace segment where speed > 15 km/h (sustained over ≥ 30 s) for a footpath (`designation = public_footpath`). Higher limits for bridleway (horse/cycle) and BOAT.
+2. **Teleport detection** — reject if any two consecutive GPS points are > 500 m apart and the time delta < 10 s.
+3. **Duplicate submission** — reject a walk if its bounding box, distance, and start time are within 5 % of an existing walk by the same user submitted within the last 24 hours.
+4. **Implausible coordinates** — reject if any point falls outside the UK bounding box (49.5–61.0 N, 8.2 W–2.0 E) for v1.
+
+Flagged walks are stored with `status = 'flagged'` in the `walks` table for manual review; points are not awarded until status is cleared to `'verified'`. Initial threshold: flag rather than silently drop, so legitimate edge cases can be reviewed.
+
+### Leaderboard privacy model
+
+Leaderboards are **opt-in only**. Default is hidden. The opt-in flow:
+
+1. User taps "Join leaderboard" in their profile screen.
+2. App prompts: "Your display name on the leaderboard will be your OSM username. You can opt out at any time in Settings."
+3. User confirms. `users.leaderboard_opt_in = TRUE` is set on the backend.
+4. The `GET /api/v1/leaderboard` endpoint returns only opted-in users.
+
+**Display name:** OSM username only — no real name, no location. GDPR lawful basis: consent. Consent recorded in `users.leaderboard_opt_in` alongside `users.consent_at`.
+
+**Opt-out:** Setting `leaderboard_opt_in = FALSE` removes the user from all future leaderboard responses immediately. Historical leaderboard snapshots (if any are ever stored) must also redact the user — implement using `anonymised_at` pattern already in the schema.
+
+### Badge mechanics
+
+Badges are awarded server-side and stored in a `badges` table (to be created in Phase 3 migration):
+
+```
+badges(
+  id            BIGSERIAL PRIMARY KEY,
+  user_id       BIGINT REFERENCES users(id) ON DELETE CASCADE,
+  badge_type    TEXT NOT NULL,        -- e.g. 'pioneer', 'explorer_10', 'distance_50km'
+  awarded_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  context_id    BIGINT,               -- e.g. walk_id or way_id that triggered the award
+  UNIQUE (user_id, badge_type)        -- no duplicates; override for repeatable badges
+)
+```
+
+**v1 badges and triggers:**
+
+| Badge | Trigger | Notes |
+|-------|---------|-------|
+| Pioneer | First ever walk of a specific way | Awarded per way; user can hold many |
+| Explorer 10 | 10 distinct ways walked (cumulative) | One-time; checked at walk submission |
+| Explorer 50 | 50 distinct ways walked | One-time |
+| Explorer 100 | 100 distinct ways walked | One-time |
+| Explorer 250 | 250 distinct ways walked | One-time |
+| Distance 50 km | 50 km total walked on PRoW | One-time; sum of `walk.distance_m` |
+| Distance 100 km | 100 km total | One-time |
+| Distance 500 km | 500 km total | One-time |
+
+Badges are checked inside the walk submission transaction. The `UNIQUE(user_id, badge_type)` constraint means the INSERT is idempotent — no double-awards even if the endpoint is called twice.
+
+**Display:** badges are returned by `GET /api/v1/me` and displayed on the user profile screen. No push notifications in v1.
+
+### Remoteness multiplier (Phase 3 extension)
+
+See roadmap for definition. Implementation plan:
+
+1. Add `remoteness_km NUMERIC(6,2)` column to `ways` table (migration required).
+2. One-off enrichment job: for each way in `ways`, query Overpass for nearest `place=*` node (city/town/village/hamlet) using the way centroid. Store distance in `remoteness_km`.
+3. Walk submission reads `remoteness_km` and applies the multiplier before writing to `points_events`. Multiplier stacks with rarity tier.
+4. Map display: ways with `remoteness_km > 5` receive a gold/amber visual treatment (exact rendering TBD in UI design pass).
+
+The enrichment job runs once at migration time and incrementally for new ways as they are first submitted. OSM `place=*` data changes rarely enough that quarterly re-enrichment is sufficient.
+
+---
+
 ## Community Contribution Reporting
 
 A regular, public record of MOROW's collective OSM contribution serves two purposes:
