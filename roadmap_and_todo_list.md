@@ -341,9 +341,9 @@ Do these one at a time — each step is independent and takes under 10 minutes.
       Alembic migrations; starts systemd service; obtains TLS certificate)
 - [x] Verified: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
 
-**Step 8 — Build and release APK** *(local terminal)*
-- [ ] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`
-- [ ] Upload APK to Codeberg as a pre-release; share with Phase 2.5 testers
+**Step 8 — Build and release APK** *(local terminal)* ✔ 2026-06-30
+- [x] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`
+- [x] Upload APK to Codeberg as a pre-release; share with Phase 2.5 testers (v0.4.0-beta.1, 50.9 MB, points at live backend)
 
 **Future apps** — the same VPS and domain will host other app backends
 as subdomains (e.g. `pillarpoint.2e0fru.uk`) — no additional server needed.
