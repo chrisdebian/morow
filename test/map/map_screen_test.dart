@@ -30,7 +30,7 @@ void main() {
   late MockWalkedWaysRepository walkedWaysRepository;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'access_disclaimer_shown': true});
     locationService = MockLocationService();
     prowRepository = MockProwRepository();
     walkRepository = MockWalkRepository();
@@ -152,6 +152,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'activity_type': 'walker',
       'osm_data_licence_shown': true,
+      'access_disclaimer_shown': true,
     });
     when(
       () => locationService.requestPermission(),
@@ -201,6 +202,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'activity_type': 'horseRider',
       'osm_data_licence_shown': true,
+      'access_disclaimer_shown': true,
     });
     when(
       () => locationService.requestPermission(),
@@ -234,7 +236,10 @@ void main() {
   });
 
   testWidgets('shows ODbL notice on first walk stop', (tester) async {
-    SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'walker',
+      'access_disclaimer_shown': true,
+    });
     when(
       () => locationService.requestPermission(),
     ).thenAnswer((_) async => LocationPermissionStatus.granted);
@@ -264,6 +269,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'activity_type': 'walker',
       'osm_data_licence_shown': true,
+      'access_disclaimer_shown': true,
     });
     when(
       () => locationService.requestPermission(),
@@ -292,6 +298,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'activity_type': 'walker',
       'osm_data_licence_shown': true,
+      'access_disclaimer_shown': true,
     });
     when(
       () => locationService.requestPermission(),
@@ -326,6 +333,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'activity_type': 'walker',
       'osm_data_licence_shown': true,
+      'access_disclaimer_shown': true,
     });
     when(
       () => traceUploader.uploadTrace(any()),
@@ -376,6 +384,44 @@ void main() {
     );
     expect(find.textContaining('codeberg.org/morow/morow'), findsOneWidget);
     expect(find.text('Close'), findsOneWidget);
+  });
+
+  testWidgets('shows access disclaimer on first run only', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Before you set out'), findsOneWidget);
+    expect(find.textContaining('access may be temporarily'), findsOneWidget);
+
+    await tester.tap(find.text('Understood'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Before you set out'), findsNothing);
+    expect(
+      (await SharedPreferences.getInstance()).getBool(
+        'access_disclaimer_shown',
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('does not show access disclaimer when already acknowledged', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'access_disclaimer_shown': true});
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Before you set out'), findsNothing);
   });
 
   testWidgets('retries pending and failed walks on startup', (tester) async {

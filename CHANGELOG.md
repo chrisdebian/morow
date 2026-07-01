@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Access disclaimer** — one-time notice shown on first map load, warning that a path shown on the map may not currently be open, legal, or passable; shorter persistent reminder added to the "About MOROW" dialog too.
+- **Privacy notice link** — the first-run consent screen now has a tappable link to the full privacy notice, instead of showing its URL as unclickable text.
+- **GDPR right of access and right to erasure endpoints implemented** — `GET /api/v1/users/me` (profile + total points), `DELETE /api/v1/users/me` (deletes personal walk records, anonymises the user row), `GET /api/v1/users/me/export` (full JSON data export). Previously stubbed returning 501; 15 new/updated backend tests.
 - **Phase 3 gamification specification** in `ARCHITECTURE.md` — rarity tier rules, path completion thresholds, anti-cheating checks, leaderboard opt-in privacy model, badge schema and v1 triggers, remoteness multiplier implementation plan.
 - **Backend live at `https://morow.2e0fru.uk`** — Phase 2.6 deployment complete: Mythic Beasts VPS (Debian 12, UK), PostgreSQL 15, FastAPI + Alembic, nginx reverse proxy, Let's Encrypt TLS. Deploy script at `backend/deploy/server-setup.sh`. Health endpoint: `https://morow.2e0fru.uk/health`.
 - **Community stats screen** — bar-chart icon in the map app bar opens a monthly stats view: total walks, total km, new paths first walked, and active users; breaks down km and users by activity type. Month navigation arrows let you browse history. `GET /api/v1/stats?period=YYYY-MM` backend endpoint implemented (no auth required; aggregate only); 7 pytest tests.

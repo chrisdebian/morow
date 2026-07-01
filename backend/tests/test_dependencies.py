@@ -27,5 +27,7 @@ async def test_valid_token_passes_auth_layer(client: AsyncClient) -> None:
     token = create_access_token(osm_user_id=42)
     resp = await client.get(ME_URL, headers={"Authorization": f"Bearer {token}"})
 
-    # Auth succeeded — endpoint is stubbed so 501 is expected, not 401/403
-    assert resp.status_code == 501
+    # Auth succeeded — the default fake pool has no matching user row, so the
+    # endpoint itself returns 404, not 401/403. See test_users.py for full
+    # coverage of the endpoint's own behaviour.
+    assert resp.status_code == 404

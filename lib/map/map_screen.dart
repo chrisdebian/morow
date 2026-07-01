@@ -88,9 +88,41 @@ class _MapScreenState extends State<MapScreen> {
         OsmApiTraceUploader(authService: OsmAuthService());
     _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybeShowAccessDisclaimer());
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads());
     });
+  }
+
+  Future<void> _maybeShowAccessDisclaimer() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('access_disclaimer_shown') ?? false) return;
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Before you set out'),
+        content: const Text(
+          'MOROW shows public rights of way as recorded in OpenStreetMap. '
+          'A path appearing on the map does not guarantee it is currently '
+          'open or passable — access may be temporarily withdrawn, '
+          'diverted, or disputed. Conditions can change due to weather, '
+          'landowner action, or local authority orders. Always check for '
+          'closure notices before setting out, and obey any signs you '
+          'encounter on the ground.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Understood'),
+          ),
+        ],
+      ),
+    );
+
+    await prefs.setBool('access_disclaimer_shown', true);
   }
 
   @override
@@ -172,7 +204,10 @@ class _MapScreenState extends State<MapScreen> {
           'Know the way. Respect the way.\n\n'
           'An open source app for exploring, logging, and preserving '
           'Public Rights of Way across the UK.\n\n'
-          'codeberg.org/morow/morow',
+          'codeberg.org/morow/morow\n\n'
+          'Reminder: a path shown here is recorded in OpenStreetMap but '
+          'may not currently be open or legally accessible. Always check '
+          'for closure notices and obey signs on the ground.',
         ),
         actions: [
           TextButton(

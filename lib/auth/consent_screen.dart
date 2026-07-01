@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:morow/auth/login_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// URL of the full privacy notice, hosted alongside the source code.
+const _privacyNoticeUrl =
+    'https://codeberg.org/morow/morow/src/branch/main/docs/privacy_notice.md';
 
 /// First-run GDPR consent screen.
 ///
@@ -22,6 +27,11 @@ class ConsentScreen extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _openPrivacyNotice() => launchUrl(
+    Uri.parse(_privacyNoticeUrl),
+    mode: LaunchMode.externalApplication,
+  );
 
   Future<void> _decline(BuildContext context) async {
     await showDialog<void>(
@@ -68,10 +78,19 @@ class ConsentScreen extends StatelessWidget {
               'We do not sell your data, show you adverts, or share your '
               'information with third parties other than OpenStreetMap and '
               'our UK hosting provider (Mythic Beasts).\n\n'
-              'Full privacy notice:\n'
-              'codeberg.org/morow/morow (docs/privacy_notice.md)\n\n'
               'You can withdraw consent and delete your data at any time '
               'by contacting cjhandrew@gmail.com.',
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: () => unawaited(_openPrivacyNotice()),
+              child: Text(
+                'Read the full privacy notice',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
             const SizedBox(height: 32),
             SizedBox(

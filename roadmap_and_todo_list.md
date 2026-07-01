@@ -142,21 +142,20 @@ type post-onboarding.
         (guided, guardrailed — no free-form direct API editing to minimise bad-edit risk).
       - Direct OSM API editing deferred: too high-risk without changeset review guardrails.
 - [ ] **Monetisation / sustainability model** — Ko-fi voluntary donations for hosting costs is the implicit choice (Phase 6 already includes a Ko-fi implementation task and README badge). Formally record this as a settled decision in Part 2 and close this item. If the decision has changed, update Phase 6 accordingly.
-- [ ] **Access disclaimer and temporary closure handling** *(flagged 2026-07-01 as blocking
-      wider Phase 2.5 recruitment — see that section)* — MOROW shows PRoW data from OSM,
-      but a recorded right of way may be temporarily closed, diverted, or disputed. The app
-      must never imply that a listed path is currently safe or legally accessible to walk.
-      This is a safety matter, not just polish — it should land before recruiting outside
-      testers who don't have the same context Chris does as the developer.
-      Requirements:
-      - First-run notice: "MOROW shows public rights of way as recorded in OpenStreetMap.
-        A path appearing on the map does not guarantee it is currently open or passable —
-        access may be temporarily withdrawn, diverted, or disputed. Conditions can change
-        due to weather, landowner action, or local authority orders. Always check for closure
-        notices before setting out, and obey any signs you encounter on the ground."
-      - Persistent note on path detail screens.
-      - Phase 4: mechanism for users to flag a path as temporarily impassable
-        (feeds into condition reporting).
+- [x] **Access disclaimer and temporary closure handling** *(flagged 2026-07-01 as blocking
+      wider Phase 2.5 recruitment — see that section; implemented same day)* — MOROW shows
+      PRoW data from OSM, but a recorded right of way may be temporarily closed, diverted,
+      or disputed. The app must never imply that a listed path is currently safe or legally
+      accessible to walk.
+      - [x] First-run notice — one-time `AlertDialog` shown on first map screen load
+        (`_maybeShowAccessDisclaimer`, gated by `access_disclaimer_shown` SharedPreferences
+        key, same pattern as the existing ODbL upload notice), using the exact wording
+        drafted below.
+      - [x] Persistent reminder — there is no dedicated path detail screen yet (see Phase 4),
+        so a shorter reminder was added to the always-accessible "About MOROW" dialog
+        instead, as the nearest equivalent until one exists.
+      - [ ] Phase 4: mechanism for users to flag a path as temporarily impassable
+        (feeds into condition reporting) — still pending, tracked there.
       *(Wording informed by OS Maps, Komoot, Ramblers, and AllTrails approaches — 2026-05-22)*
 - [x] **Privacy policy / GDPR** — `docs/privacy_notice.md` written 2026-05-22 (✔).
       UK GDPR compliant; lawful basis: consent; covers GPS traces, walk records, OSM upload,
@@ -164,8 +163,16 @@ type post-onboarding.
       **Outstanding before launch:**
       - [x] **DPA — Mythic Beasts** (UK company, subject to UK GDPR directly; standard terms cover data processing — no separate DPA required. Also update `docs/privacy_notice.md` to name Mythic Beasts as data processor instead of Hetzner.) ✔ 2026-06-28
       - [x] Privacy contact email: cjhandrew@gmail.com (✔ 2026-05-22)
-      - [ ] Link notice from first-run consent screen (Phase 1 implementation task)
-      - [ ] Backend endpoints for right of access and right to erasure (Phase 1/2)
+      - [x] Link notice from first-run consent screen — `ConsentScreen` now has a tappable
+        "Read the full privacy notice" link (`url_launcher`) opening
+        `codeberg.org/morow/morow/src/branch/main/docs/privacy_notice.md` (✔ 2026-07-01)
+      - [x] Backend endpoints for right of access and right to erasure — the three
+        previously-stubbed (501) endpoints in `app/routers/users.py` are now implemented:
+        `GET /users/me` (profile + total points), `DELETE /users/me` (Article 17 — deletes
+        walks/walk_ways/points_events, anonymises the user row rather than hard-deleting it
+        so `ways.first_walked_by` stays valid and aggregate stats are preserved),
+        `GET /users/me/export` (Article 15 — full JSON export of profile, walks, walk_ways,
+        points_events). 15 new/updated pytest tests; 58 backend tests passing. (✔ 2026-07-01)
 - [x] Offline capability requirements — **three-layer approach settled** (✔ 2026-05-21)
       - GPS trace recording always works offline; traces queue locally and upload on reconnect.
       - Map tiles cached automatically at walk start (while signal available); no manual download required.
@@ -357,16 +364,12 @@ as subdomains (e.g. `pillarpoint.2e0fru.uk`) — no additional server needed.
 Goal: Measure real-world behaviour with real users before committing to Phase 3 investment.
 Pass/fail criteria must be defined and met before Phase 3 begins.
 
-- [ ] **Before recruiting 10–20 real users, resolve three outstanding items that currently
-      only affect Chris as the sole tester but must be fixed before wider recruitment**
-      *(flagged 2026-07-01 — see Part 2, "Still to be decided in Phase 0")*:
-      - Link the privacy notice from the first-run consent screen
-      - Backend endpoints for right of access and right to erasure (UK GDPR)
-      - Access disclaimer and temporary closure handling (safety — a path shown on the map may
-        not currently be open, diverted, or legally accessible)
-      Recruiting outside testers with real personal data, no working erasure path, and no access
-      disclaimer is a genuine compliance and safety risk, not just paperwork — this should block
-      recruitment, not just sit in a backlog.
+- [x] **Pre-recruitment compliance/safety blockers, all resolved same day**
+      *(flagged 2026-07-01 — see Part 2, "Still to be decided in Phase 0" — resolved 2026-07-01)*:
+      - [x] Link the privacy notice from the first-run consent screen
+      - [x] Backend endpoints for right of access and right to erasure (UK GDPR)
+      - [x] Access disclaimer and temporary closure handling
+      No longer a blocker for recruiting real testers beyond Chris.
 - [ ] Recruit 10–20 real users for observed walks (friends, local walking groups, Ramblers contacts)
 - [ ] Instrument and measure:
       - Walk completion rate (target >90%)
