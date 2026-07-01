@@ -367,6 +367,22 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 - [x] **Phase 3 specification** — documented in `ARCHITECTURE.md` under "Phase 3 — Gamification Specification" (2026-06-30): rarity tier computation and refresh policy; path completion thresholds (60 %/30 m — validation outstanding); anti-cheating rules (speed, teleport, duplicate, bounding box); leaderboard opt-in privacy model; badge table schema and v1 triggers; remoteness multiplier implementation plan.
 - [ ] Bonus points for paths with no recent trace
 - [ ] Bonus points for first-ever MOROW walk of a path
+- [ ] **Route planning — unsurveyed PRoW discovery** *(noted 2026-07-01)* — two related
+      entry points for finding paths that have never been recorded in MOROW (i.e.
+      `walk_count = 0` / Pioneer tier):
+      - **Plan a route**: user sets a maximum distance (free entry or presets — e.g.
+        500 yards, 1 mile, 5 miles) and an activity type (walk / cycle / wheelchair,
+        matching the existing activity profile); app proposes a route built from
+        unsurveyed PRoWs within that distance of the user's location, so every path
+        walked earns the Pioneer bonus.
+      - **Find one nearby**: simpler single-path version — "nearest unsurveyed PRoW to
+        me" for a quick, low-commitment discovery walk rather than a full route.
+      Needs: a routing engine choice (OSRM/GraphHopper self-hosted, or a lightweight
+      custom PRoW-only graph given ways are already in the `ways` table); a query for
+      unsurveyed ways within a radius; distance-constrained route construction (not just
+      shortest-path — needs to *maximise* unsurveyed coverage within the user's limit).
+      Complements the remoteness multiplier below — the two together are the main
+      mechanism for steering users towards neglected rural PRoWs.
 - [ ] **Remoteness multiplier** — paths far from any settlement earn a bonus multiplier,
       encouraging users to seek out neglected rural PRoWs. Remoteness is defined as
       straight-line distance from the OSM way centroid to the nearest `place=*` node
