@@ -434,6 +434,10 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
               const RichAttributionWidget(
+                // Default bottomRight collides with the recentre/record FAB
+                // column added 2026-07-01, hiding it behind them — confirmed
+                // on device.
+                alignment: AttributionAlignment.bottomLeft,
                 attributions: [
                   TextSourceAttribution('© OpenStreetMap contributors'),
                 ],
