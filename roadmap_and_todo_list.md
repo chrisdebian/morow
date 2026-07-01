@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-06-30  
+\*\*Last updated:\*\* 2026-07-01  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -102,15 +102,18 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 ## Part 2 — Current Status
 
-**Current Phase: Phase 1 complete — moving to Phase 2 (Core Walk Logging)**
+**Current Phase: Phase 2 and Phase 2.6 (backend deployment) complete — Phase 2.5 (validation and
+field testing) actively underway**
 
-Phase 1 scaffold is complete as of 2026-05-28. Phase 2 walk logging is underway: GPS trace
-recording with live stats banner, local SQLite storage, GPX export, and OSM trace upload are done.
-The app has: GDPR consent screen, OSM OAuth 2.0 login, first-run activity profile (Walker /
-Cyclist / Horse rider / 4×4), map centred on the user's location, a live PRoW overlay filtered
-by the chosen activity type, a recording FAB with live duration/distance banner, completed walks
-persisted to SQLite, and automatic GPX upload to OSM Traces on walk stop.
-All 94 tests pass; lint and build are clean.
+Phase 1 scaffold is complete (2026-05-28). Phase 2 core walk logging is complete: GPS trace
+recording, local SQLite storage, GPX export, OSM trace upload, upload status tracking, the
+backend (auth, walk submission, way status, stats, walked-ways history), and the path-walked
+overlay are all built. Phase 2.6 backend deployment is complete (2026-06-30) — the backend is
+live at `https://morow.2e0fru.uk`. Phase 2.5 field testing is live: Chris began testing on a
+Pixel 10 on 2026-07-01, surfacing several real fixes and findings (see Phase 2.5 below and the
+Technical Debt section). One open Phase 2 item remains: a Settings screen for changing activity
+type post-onboarding.
+157 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -139,9 +142,12 @@ All 94 tests pass; lint and build are clean.
         (guided, guardrailed — no free-form direct API editing to minimise bad-edit risk).
       - Direct OSM API editing deferred: too high-risk without changeset review guardrails.
 - [ ] **Monetisation / sustainability model** — Ko-fi voluntary donations for hosting costs is the implicit choice (Phase 6 already includes a Ko-fi implementation task and README badge). Formally record this as a settled decision in Part 2 and close this item. If the decision has changed, update Phase 6 accordingly.
-- [ ] **Access disclaimer and temporary closure handling** — MOROW shows PRoW data from OSM,
+- [ ] **Access disclaimer and temporary closure handling** *(flagged 2026-07-01 as blocking
+      wider Phase 2.5 recruitment — see that section)* — MOROW shows PRoW data from OSM,
       but a recorded right of way may be temporarily closed, diverted, or disputed. The app
       must never imply that a listed path is currently safe or legally accessible to walk.
+      This is a safety matter, not just polish — it should land before recruiting outside
+      testers who don't have the same context Chris does as the developer.
       Requirements:
       - First-run notice: "MOROW shows public rights of way as recorded in OpenStreetMap.
         A path appearing on the map does not guarantee it is currently open or passable —
@@ -300,11 +306,67 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 
 ---
 
+### Phase 2.6 — Backend Deployment (prerequisite for Phase 2.5)
+
+*(Reordered 2026-07-01 to appear before Phase 2.5 — it's a stated prerequisite and was
+completed first chronologically; the two sections were previously in the wrong order.)*
+
+Goal: Get the MOROW backend running on a live server so Phase 2.5 testers
+can use walk upload, path overlay, and community stats.
+
+Do these one at a time — each step is independent and takes under 10 minutes.
+
+**Step 1 — Register domain** *(browser — Mythic Beasts)* ✔ 2026-06-28
+- [x] Check availability of `2e0fru.uk` (also try `.co.uk`, `.dev`, `.net`)
+- [x] Register whichever is available (~£10–15/yr) — registered `2e0fru.uk` via Mythic Beasts
+
+**Step 2 — Enable DNS** *(browser — Mythic Beasts DNS panel)* ✔ 2026-06-28
+- [x] Enable Mythic Beasts DNS for `2e0fru.uk` — nameservers already correct (ns1/ns2.mythic-beasts.com)
+- [ ] Optional later: add URL redirect `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU` (needs Mythic Beasts hosting product; non-blocking)
+
+**Step 3 — Order VPS** *(browser — Mythic Beasts control panel)* ✔ 2026-06-30
+- [x] Log in to mythic-beasts.com → Servers → Virtual Machines → order a VM (Debian 12, ~£5/month)
+- [x] VPS provisioned: `morow.vs.mythic-beasts.com` — IPv4 `176.126.245.213`
+
+**Step 4 — Add DNS A record** *(browser — Mythic Beasts DNS panel)* ✔ 2026-06-30
+- [x] Add A record: `morow.2e0fru.uk` → VPS IP (`176.126.245.213`)
+
+**Step 5 — Register OSM OAuth2 app** *(browser — openstreetmap.org)* ✔ 2026-06-30
+- [x] Go to openstreetmap.org → My Account → OAuth 2 Applications → Register
+- [x] Name: `MOROW`; redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`; permissions: read_prefs, write_gpx, openid
+- [x] Credentials saved to `backend/.env` (gitignored)
+
+**Step 6 — Run server setup script** *(terminal — SSH into VPS)* ✔ 2026-06-30
+- [x] `ssh root@176.126.245.213`
+- [x] Run `backend/deploy/server-setup.sh` (installs PostgreSQL, Python, nginx,
+      certbot; creates `morow` user and DB; clones repo; writes `.env`; runs
+      Alembic migrations; starts systemd service; obtains TLS certificate)
+- [x] Verified: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
+
+**Step 7 — Build and release APK** *(local terminal)* ✔ 2026-06-30
+- [x] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`
+- [x] Upload APK to Codeberg as a pre-release; share with Phase 2.5 testers (v0.4.0-beta.1, 50.9 MB, points at live backend)
+
+**Future apps** — the same VPS and domain will host other app backends
+as subdomains (e.g. `pillarpoint.2e0fru.uk`) — no additional server needed.
+
+---
+
 ### Phase 2.5 — Validation and Field Testing
 
 Goal: Measure real-world behaviour with real users before committing to Phase 3 investment.
 Pass/fail criteria must be defined and met before Phase 3 begins.
 
+- [ ] **Before recruiting 10–20 real users, resolve three outstanding items that currently
+      only affect Chris as the sole tester but must be fixed before wider recruitment**
+      *(flagged 2026-07-01 — see Part 2, "Still to be decided in Phase 0")*:
+      - Link the privacy notice from the first-run consent screen
+      - Backend endpoints for right of access and right to erasure (UK GDPR)
+      - Access disclaimer and temporary closure handling (safety — a path shown on the map may
+        not currently be open, diverted, or legally accessible)
+      Recruiting outside testers with real personal data, no working erasure path, and no access
+      disclaimer is a genuine compliance and safety risk, not just paperwork — this should block
+      recruitment, not just sit in a backlog.
 - [ ] Recruit 10–20 real users for observed walks (friends, local walking groups, Ramblers contacts)
 - [ ] Instrument and measure:
       - Walk completion rate (target >90%)
@@ -324,49 +386,6 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   planning / "find nearby unsurveyed PRoW" idea already logged under Phase 3, but this is a
   simpler, more immediate ask: the *existing* map view should visually distinguish unsurveyed
   paths from walked ones at a glance, without needing the full route-planning feature first.
-
----
-
-### Phase 2.6 — Backend Deployment (prerequisite for Phase 2.5)
-
-Goal: Get the MOROW backend running on a live server so Phase 2.5 testers
-can use walk upload, path overlay, and community stats.
-
-Do these one at a time — each step is independent and takes under 10 minutes.
-
-**Step 1 — Register domain** *(browser — Mythic Beasts)* ✔ 2026-06-28
-- [x] Check availability of `2e0fru.uk` (also try `.co.uk`, `.dev`, `.net`)
-- [x] Register whichever is available (~£10–15/yr) — registered `2e0fru.uk` via Mythic Beasts
-
-**Step 2 — Enable DNS** *(browser — Mythic Beasts DNS panel)* ✔ 2026-06-28
-- [x] Enable Mythic Beasts DNS for `2e0fru.uk` — nameservers already correct (ns1/ns2.mythic-beasts.com)
-- [ ] Optional later: add URL redirect `2e0fru.uk` → `https://www.qrz.com/db/2E0FRU` (needs Mythic Beasts hosting product; non-blocking)
-
-**Step 3 — Order VPS** *(browser — Mythic Beasts control panel)* ✔ 2026-06-30
-- [x] Log in to mythic-beasts.com → Servers → Virtual Machines → order a VM (Debian 12, ~£5/month)
-- [x] VPS provisioned: `morow.vs.mythic-beasts.com` — IPv4 `176.126.245.213`
-
-**Step 5 — Add DNS A record** *(browser — Mythic Beasts DNS panel)* ✔ 2026-06-30
-- [x] Add A record: `morow.2e0fru.uk` → VPS IP (`176.126.245.213`)
-
-**Step 6 — Register OSM OAuth2 app** *(browser — openstreetmap.org)* ✔ 2026-06-30
-- [x] Go to openstreetmap.org → My Account → OAuth 2 Applications → Register
-- [x] Name: `MOROW`; redirect URI: `https://morow.2e0fru.uk/api/v1/auth/callback`; permissions: read_prefs, write_gpx, openid
-- [x] Credentials saved to `backend/.env` (gitignored)
-
-**Step 7 — Run server setup script** *(terminal — SSH into VPS)* ✔ 2026-06-30
-- [x] `ssh root@176.126.245.213`
-- [x] Run `backend/deploy/server-setup.sh` (installs PostgreSQL, Python, nginx,
-      certbot; creates `morow` user and DB; clones repo; writes `.env`; runs
-      Alembic migrations; starts systemd service; obtains TLS certificate)
-- [x] Verified: `curl https://morow.2e0fru.uk/health` returns `{"status":"ok"}`
-
-**Step 8 — Build and release APK** *(local terminal)* ✔ 2026-06-30
-- [x] `flutter clean && flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk`
-- [x] Upload APK to Codeberg as a pre-release; share with Phase 2.5 testers (v0.4.0-beta.1, 50.9 MB, points at live backend)
-
-**Future apps** — the same VPS and domain will host other app backends
-as subdomains (e.g. `pillarpoint.2e0fru.uk`) — no additional server needed.
 
 ---
 
