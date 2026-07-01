@@ -77,6 +77,7 @@ class _MapScreenState extends State<MapScreen> {
   ActivityType? _activityType;
   List<ProwWay> _prowWays = [];
   Set<int> _walkedWayIds = {};
+  bool _recentring = false;
 
   @override
   void initState() {
@@ -267,8 +268,25 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _recentreOnLocation() async {
+    if (_recentring) return;
+    setState(() => _recentring = true);
+
     final position = await widget.locationService.getCurrentLocation();
-    if (!mounted || position == null) return;
+
+    if (!mounted) return;
+    setState(() => _recentring = false);
+
+    if (position == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't get your location — check GPS is on and try again, "
+            'ideally outdoors.',
+          ),
+        ),
+      );
+      return;
+    }
     _mapController.move(position, _userZoom);
   }
 
@@ -313,9 +331,17 @@ class _MapScreenState extends State<MapScreen> {
           FloatingActionButton.small(
             key: const Key('recentre_fab'),
             heroTag: 'recentre',
-            onPressed: () => unawaited(_recentreOnLocation()),
+            onPressed: _recentring
+                ? null
+                : () => unawaited(_recentreOnLocation()),
             tooltip: 'Centre on my location',
-            child: const Icon(Icons.my_location),
+            child: _recentring
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
           ),
           const SizedBox(height: 12),
           FloatingActionButton(

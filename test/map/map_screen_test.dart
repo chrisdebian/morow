@@ -123,6 +123,26 @@ void main() {
     verify(() => locationService.getCurrentLocation()).called(2);
   });
 
+  testWidgets('shows a snackbar when the location fix fails', (tester) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => null);
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('recentre_fab')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("Couldn't get your location"), findsOneWidget);
+  });
+
   testWidgets('highlights only unsurveyed paths with the amber halo', (
     tester,
   ) async {

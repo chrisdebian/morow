@@ -401,7 +401,15 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   flagged under Phase 5's contrast audit, though that audit is still outstanding for the rest
   of the designation colours.
 - **No way to recentre the map after panning away** — added a small "Centre on my location"
-  button above the recording FAB (✔ 2026-07-01).
+  button above the recording FAB (✔ 2026-07-01). Testing the button surfaced a second, more
+  serious bug: tapping it while indoors moved the map to Bath instead of Corsham — an ~8 mile
+  error, confirmed by Chris to be a real accuracy problem, not GPS drift. Root cause: indoors,
+  with no GPS satellite visibility, the fused location provider fell back to WiFi-based
+  positioning with no time limit set on the request, so it returned the first (inaccurate) fix
+  rather than waiting for a real one. Fixed by adding a 15-second `timeLimit`, plus a loading
+  spinner and failure SnackBar so the button never again looks like it's doing nothing (✔
+  2026-07-01). WiFi-based positioning accuracy itself is outside the app's control — if this
+  recurs, the practical fix is testing outdoors with clear sky view, not further code changes.
 
 ---
 

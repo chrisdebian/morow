@@ -68,6 +68,11 @@ class GeolocatorLocationService implements LocationService {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
+          // Indoors, GPS may have no satellite visibility at all, so the
+          // fused provider can otherwise return a fast but inaccurate
+          // WiFi/cell fix immediately. Giving it time to try for a real fix
+          // first produces a noticeably better result in practice.
+          timeLimit: Duration(seconds: 15),
         ),
       );
       return LatLng(position.latitude, position.longitude);
