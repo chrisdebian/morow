@@ -345,14 +345,21 @@ class _MapScreenState extends State<MapScreen> {
                 userAgentPackageName: 'org.morow.morow',
               ),
               PolylineLayer(
+                // Unsurveyed paths (never walked in MOROW) get a bold amber
+                // halo so they visually stand out as "needs a visit" — the
+                // opposite of the old design, which quietly highlighted
+                // already-walked paths and left unsurveyed ones looking
+                // identical to everything else.
                 polylines: <Polyline<Object>>[
-                  for (final w in _prowWays)
-                    if (_walkedWayIds.contains(w.osmId))
-                      Polyline(
-                        points: w.points,
-                        color: const Color(0x992E7D32),
-                        strokeWidth: 6,
-                      ),
+                  if (_activityType != null)
+                    for (final w in _prowWays)
+                      if (w.designation.isAllowedFor(_activityType!) &&
+                          !_walkedWayIds.contains(w.osmId))
+                        Polyline(
+                          points: w.points,
+                          color: const Color(0xCCFF6F00),
+                          strokeWidth: 8,
+                        ),
                 ],
               ),
               PolylineLayer(

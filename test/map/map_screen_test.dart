@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_screen.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/prow/prow_designation.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
@@ -119,6 +121,49 @@ void main() {
 
     // getCurrentLocation is called once on init and once on tap.
     verify(() => locationService.getCurrentLocation()).called(2);
+  });
+
+  testWidgets('highlights only unsurveyed paths with the amber halo', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
+    const surveyed = ProwWay(
+      osmId: 1,
+      designation: ProwDesignation.publicFootpath,
+      points: [LatLng(53, -2), LatLng(53.01, -2)],
+    );
+    const unsurveyed = ProwWay(
+      osmId: 2,
+      designation: ProwDesignation.publicFootpath,
+      points: [LatLng(53, -2.01), LatLng(53.01, -2.01)],
+    );
+    when(
+      () => prowRepository.fetchNearby(any()),
+    ).thenAnswer((_) async => [surveyed, unsurveyed]);
+    when(
+      () => walkedWaysRepository.fetchWalkedWayIds(),
+    ).thenAnswer((_) async => {1});
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    final haloLayer = tester
+        .widgetList<PolylineLayer<Object>>(
+          find.byType(PolylineLayer<Object>),
+        )
+        .first;
+    expect(haloLayer.polylines, hasLength(1));
+    expect(haloLayer.polylines.single.points, unsurveyed.points);
+    expect(haloLayer.polylines.single.color, const Color(0xCCFF6F00));
   });
 
   testWidgets('shows permission banner when permission denied forever', (

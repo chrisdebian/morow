@@ -392,9 +392,14 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   result — so the eligible-paths overlay never populated either, regardless of activity type
   or location. Root-caused via logcat (`ParallelWaitError`) and fixed 2026-07-01; the existing
   unit test had mocked the same wrong response shape, so it never caught this — test fixed to
-  match the real backend contract. Now that paths actually render, the original ask (visually
-  distinguishing unsurveyed from walked paths) is still worth a follow-up look once Chris
-  confirms paths display correctly — see the route planning idea under Phase 3.
+  match the real backend contract. Once paths actually rendered, Chris confirmed the original
+  visual-priority problem was still there even knowing what to look for: the old design gave
+  walked paths a green halo and left unsurveyed ones looking like any other line — backwards,
+  since the ones needing a visit should catch the eye, not the ones already done. Fixed
+  2026-07-01 by moving the halo to unsurveyed paths (bold amber, `0xCCFF6F00`) and removing it
+  from walked ones. Also happens to sidestep the green/red colour-blindness concern already
+  flagged under Phase 5's contrast audit, though that audit is still outstanding for the rest
+  of the designation colours.
 - **No way to recentre the map after panning away** — added a small "Centre on my location"
   button above the recording FAB (✔ 2026-07-01).
 
