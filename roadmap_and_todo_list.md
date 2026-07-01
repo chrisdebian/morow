@@ -400,6 +400,36 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   from walked ones. Also happens to sidestep the green/red colour-blindness concern already
   flagged under Phase 5's contrast audit, though that audit is still outstanding for the rest
   of the designation colours.
+  **Third layer, deeper than either of the above — confirmed 2026-07-01 with a real footpath
+  ~100m from Chris in Corsham:** the Overpass query only matches ways with an explicit
+  `designation=*` tag (`public_footpath`, `public_bridleway`, etc.). Many genuine UK footpaths
+  in OSM are only tagged `highway=footpath`, without that extra PRoW-legal-status tag — it's
+  optional metadata most mappers don't add. Confirmed with a temporary diagnostic (removed
+  after use): `prowWays=0` fetched near Chris's real location, even though a real, walkable
+  footpath was visibly on screen (rendered by the base map's own `highway=footpath` styling,
+  not our overlay). This isn't a MOROW bug so much as a known UK OSM data-quality gap — see
+  [osm.mathmos.net/prow/](https://osm.mathmos.net/prow/), already referenced under "Useful
+  External Resources" in Part 1, which tracks designation-tag quality (though it audits tags
+  that already exist — it doesn't offer a way to identify PRoW status when the tag is simply
+  absent).
+  **Not fixed yet — needs a decision, not just a code change:** broadening the query to also
+  match plain `highway=footpath` would surface far more paths, but `highway=footpath` alone
+  doesn't distinguish a genuine public right of way from a private or permissive path — showing
+  those as if they were confirmed PRoW would directly contradict the access disclaimer added
+  earlier today (2026-07-01) and could mislead someone into thinking a path is legally public
+  when it isn't. Options to weigh:
+  1. Broaden the query but visually mark undesignated ways as "unconfirmed" rather than
+     equating them with confirmed PRoW (different colour/style, not the amber "needs survey"
+     treatment which implies confirmed-but-unwalked).
+  2. Treat "flag/add a missing designation tag" as a first-class in-app contribution action —
+     already the direction of Phase 4's "Flag OSM tagging issues (missing prow_ref, wrong
+     designation)" item; this field finding makes that item considerably higher-value than
+     when it was originally scoped, since the gap turned out to affect the *majority* of what a
+     new user sees on first launch, not an edge case.
+  3. Leave as-is and rely on organic OSM tagging improvement over time (slowest, but avoids any
+     risk of misrepresenting path status).
+  Recommend discussing with Chris before implementing any of these — this is a scope/product
+  decision (what MOROW is willing to assert about a path's legal status), not a pure bug fix.
 - **No way to recentre the map after panning away** — added a small "Centre on my location"
   button above the recording FAB (✔ 2026-07-01). Testing the button surfaced a second, more
   serious bug: tapping it while indoors moved the map to Bath instead of Corsham — an ~8 mile
