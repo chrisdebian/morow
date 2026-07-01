@@ -113,7 +113,7 @@ live at `https://morow.2e0fru.uk`. Phase 2.5 field testing is live: Chris began 
 Pixel 10 on 2026-07-01, surfacing several real fixes and findings (see Phase 2.5 below and the
 Technical Debt section). One open Phase 2 item remains: a Settings screen for changing activity
 type post-onboarding.
-157 tests pass; lint and build are clean.
+171 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -298,8 +298,11 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       passing (✔ 2026-06-12). Bbox spatial filtering deferred until way geometry is stored.
 - [x] Path "walked" overlay on map — Flutter layer: call `GET /ways/history` on map load,
       cross-reference with Overpass-fetched way IDs in viewport, draw colour-coded polylines
-      (green halo beneath designation-colour line; `MorowApiService` handles JWT exchange +
-      caching; graceful empty-set fallback when not logged in or backend unreachable) (✔ 2026-06-14)
+      (`MorowApiService` handles JWT exchange + caching; graceful empty-set fallback when not
+      logged in or backend unreachable) (✔ 2026-06-14). **Visual treatment superseded twice
+      since** — see Phase 2.5 findings below: amber halo moved to unsurveyed paths instead of
+      walked ones (✔ 2026-07-01), then confirmed/unconfirmed PRoW candidates split out with
+      muted grey for undesignated ways (✔ 2026-07-01).
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [x] In-app community stats screen — monthly totals: traces uploaded, km walked,
       new paths walked for the first time, active users; breakdown by activity type (✔ 2026-06-14)
@@ -412,24 +415,18 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   External Resources" in Part 1, which tracks designation-tag quality (though it audits tags
   that already exist — it doesn't offer a way to identify PRoW status when the tag is simply
   absent).
-  **Not fixed yet — needs a decision, not just a code change:** broadening the query to also
-  match plain `highway=footpath` would surface far more paths, but `highway=footpath` alone
-  doesn't distinguish a genuine public right of way from a private or permissive path — showing
-  those as if they were confirmed PRoW would directly contradict the access disclaimer added
-  earlier today (2026-07-01) and could mislead someone into thinking a path is legally public
-  when it isn't. Options to weigh:
-  1. Broaden the query but visually mark undesignated ways as "unconfirmed" rather than
-     equating them with confirmed PRoW (different colour/style, not the amber "needs survey"
-     treatment which implies confirmed-but-unwalked).
-  2. Treat "flag/add a missing designation tag" as a first-class in-app contribution action —
-     already the direction of Phase 4's "Flag OSM tagging issues (missing prow_ref, wrong
-     designation)" item; this field finding makes that item considerably higher-value than
-     when it was originally scoped, since the gap turned out to affect the *majority* of what a
-     new user sees on first launch, not an edge case.
-  3. Leave as-is and rely on organic OSM tagging improvement over time (slowest, but avoids any
-     risk of misrepresenting path status).
-  Recommend discussing with Chris before implementing any of these — this is a scope/product
-  decision (what MOROW is willing to assert about a path's legal status), not a pure bug fix.
+  **Resolved 2026-07-01, options 1+2 both chosen** (of the three weighed at the time — broaden
+  with a distinct "unconfirmed" treatment, elevate the tagging-contribution feature, or leave
+  organic — Chris chose the first two together, ruling out leaving it organic). Implemented:
+  `ProwWay.confirmed` distinguishes ways with a `designation` tag or a `prow_ref` (Definitive
+  Map cross-reference — a solid legal signal even without `designation`) from bare
+  `highway=footpath`/`bridleway`/`cycleway` ways with neither. Confirmed ways behave exactly as
+  before (including the amber "needs survey" halo); unconfirmed ways render in muted grey and
+  never get that halo, since MOROW has no evidence they're an actual right of way. The fuller
+  candidate-detection design (proxy signals beyond a bare tag check, Definitive Map conflation,
+  tap-to-inspect legend, iD-editor deep link) is scoped separately under Phase 4 — see
+  "Candidate PRoW detection (unconfirmed designation tags)" — since it needs its own product
+  decision on which signals to prioritise first.
 - **No way to recentre the map after panning away** — added a small "Centre on my location"
   button above the recording FAB (✔ 2026-07-01). Testing the button surfaced a second, more
   serious bug: tapping it while indoors moved the map to Bath instead of Corsham — an ~8 mile
@@ -577,7 +574,7 @@ This phase is explicitly committed to; these users are equal citizens in MOROW's
 - [ ] Bonus points for wheelchair users on accessible paths (encourages accessibility data)
 - [ ] Accessibility reporting (surface condition, gate/stile types, gradient)
 - [ ] Bridleway and byway support
-- [ ] **Colour contrast audit on path overlay** — the current overlay uses a green halo beneath designation-colour lines (yellow, blue, red, purple). Run a deuteranopia simulation on all colour combinations; green/red distinction is unreliable for approximately 8% of male users. Address before the overlay design is established. Directly relevant to the accessibility commitments in this phase.
+- [ ] **Colour contrast audit on path overlay** — the overlay now uses an amber halo on confirmed-but-unsurveyed paths (over designation-colour lines: yellow, blue, red, purple) and muted grey for unconfirmed candidates (✔ 2026-07-01, superseding the original green-halo-on-walked design this item was written against). Run a deuteranopia simulation on all colour combinations, including the current amber/grey scheme; green/red distinction is unreliable for approximately 8% of male users, and amber/grey both interact differently with the designation colours than green did. Address before the overlay design is finalised. Directly relevant to the accessibility commitments in this phase.
 
 ---
 
@@ -669,7 +666,11 @@ These are worth keeping but not yet prioritised:
   as a badge automatically. Would sit in the README alongside the Ko-fi badge.
 - **Data quality layer** — the rarity tier system counts walks, but walk count alone is a weak quality signal. Future data model additions to consider: a confidence score per path (derived from number of independent walkers, GPS accuracy consistency, and trace spread); a "last verified" date; independent walker count distinct from total trace count. This would make MOROW data genuinely useful for formal Ramblers path applications, where evidence quality matters.
 - **Path adoption** — users or local groups "adopt" a specific PRoW, committing to walk it regularly and report conditions. Creates a cooperative layer beyond the competitive leaderboard; directly serves the path-preservation mission; provides a social engagement mechanism that does not penalise users with limited access to rare rural paths (the known tension already noted in the gamification section). Aligns with the Ramblers partnership.
-- **Circular route planner** — User taps a starting point on the map (or uses their
+- **Circular route planner** *(related to Phase 3's "Route planning — unsurveyed PRoW discovery"
+  above — that item is distance-and-unsurveyed-coverage-first with no return-to-start
+  requirement; this one is a loop-back-to-start planner that isn't necessarily unsurveyed-only.
+  Worth designing together rather than as two separate routing engines when either is phased.)*
+  User taps a starting point on the map (or uses their
   current location), specifies how long they want to travel for (e.g. 1 hour) or how
   far (e.g. 3 miles / 5 km), and MOROW generates a circular route on recognised ways
   that returns to the start. Useful for pre-journey planning — browse the map, find a
