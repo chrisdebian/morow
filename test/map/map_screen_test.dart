@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,6 +98,44 @@ void main() {
       find.text('Location permission denied.', findRichText: true),
       findsNothing,
     );
+  });
+
+  testWidgets('shows a current-position marker once location is known', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('current_position_marker')), findsOneWidget);
+  });
+
+  testWidgets('shows no marker before a location is available', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(() => locationService.getCurrentLocation()).thenAnswer(
+      (_) => Completer<LatLng?>().future,
+    );
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pump();
+
+    expect(find.byKey(const Key('current_position_marker')), findsNothing);
   });
 
   testWidgets('recentre button moves the map to the current location', (

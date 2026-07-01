@@ -114,7 +114,7 @@ testing is underway with Chris only (Pixel 10, since 2026-07-01), surfacing seve
 and findings (see Phase 2.5 below and the Technical Debt section). **Wider tester recruitment
 deliberately on hold** (decided 2026-07-01) until the candidate PRoW detection gap has more than
 today's minimal fix — no point recruiting testers whose first impression is "no paths near me."
-179 tests pass; lint and build are clean.
+181 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -259,6 +259,13 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] OSM GPS trace upload — `OsmApiTraceUploader` posts multipart form to
       `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token from `OsmAuthService`;
       visibility `trackable`; 10 unit tests; fire-and-forget on walk stop (✔ 2026-05-29)
+      **First real-world confirmation, 2026-07-01**: Chris's Corsham field-testing walk uploaded
+      successfully and OSM confirmed import via email — 92/92 points imported, tagged
+      `morow, walker`, visible at
+      [openstreetmap.org/user/chris_debian/traces/12415090](https://www.openstreetmap.org/user/chris_debian/traces/12415090).
+      First end-to-end proof the entire chain works in production: GPS recording → GPX export →
+      OSM Traces API upload → OSM import. Directly validates the project's core "give back to
+      OSM" mission (Part 1 Philosophy), not just the code path in isolation.
 - [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
 - [x] **Upload queue and status indicator** — all 5 steps complete; history shows cloud icons per walk (✔ 2026-06-01)
       state (Queued / Uploading / Complete / Failed); retry automatically on reconnect;
@@ -506,6 +513,16 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
       setting off. Exact treatment TBD in the Phase 3 design pass.
 - [ ] User profile / points total with per-activity breakdown
 - [ ] Walk history with points earned
+- [ ] **View a walk's GPX trace on the map** *(requested 2026-07-01, field testing)* — tap a walk
+      in `WalkHistoryScreen` to open a map view showing that walk's recorded trace overlaid on the
+      PRoW/OSM layer, rather than only ever seeing the route live while actively recording it.
+      Chris's use case: sharing a walked route with a council planning department as supporting
+      evidence (e.g. proving a path was actually walked, or showing where an obstruction was
+      encountered) — the trace needs to be clearly presentable, not just technically viewable.
+      Data already exists locally (`walk_points` table via `SqliteWalkRepository`); this is a new
+      screen/route, not a new data source. Consider whether a static "share as image" or PDF
+      export matters more than in-app viewing alone for the council use case — worth clarifying
+      with Chris before scoping the UI.
 - [ ] (TBD) Leaderboard — to be decided; privacy implications to consider
 - [ ] (TBD) Badges / achievements
 - [ ] Public contribution stats API endpoint (`/api/v1/stats?period=monthly`) —
@@ -532,6 +549,17 @@ Goal: Users can flag map quality issues discovered during walks.
         identify the local highway authority from GPS coordinates, then open the
         council's PRoW reporting page in the browser (maintained lookup table of
         council slugs → reporting URLs). The council has a legal duty to keep PRoW open.
+        **Enhancement idea (2026-07-01, field testing)**: Chris hit a real impassable path
+        (LAC014, Wiltshire) while testing and wants to report it — worth extending the lookup
+        table with a named **Rights of Way Officer contact** per authority (name/role/email)
+        where publicly listed, rather than just a generic reporting form URL. A direct named
+        contact is more likely to get a genuine response than a web form. Some authorities
+        publish this (Wiltshire's own [Rights of Way Explorer](https://experience.arcgis.com/experience/cae051befa5649fbb318c836afe901c1/page/Page)
+        is the reference example that prompted this), others don't — treat as best-effort
+        enrichment of the existing lookup table, not a blocker for the base feature. Maintenance
+        burden note: contact details go stale faster than reporting-form URLs, so this needs a
+        realistic upkeep plan (community-sourced? periodic re-verification?) before committing to
+        it at scale.
       Re-walkable confirmation by the same user triggers the **Pathfinder** badge.
 - [ ] Flag OSM tagging issues (missing `prow_ref`, wrong `designation`)
 - [ ] **PRoW reference overlay** — show `prow_ref` reference numbers on path lines in the map

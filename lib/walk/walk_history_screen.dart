@@ -101,6 +101,11 @@ class _WalkTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (uploadIcon, uploadColor) = _uploadIcon(walk.uploadStatus, scheme);
     return ListTile(
+      // Default minVerticalPadding (4) leaves the three-item trailing column
+      // (icon + two text lines) 1px taller than the tile's computed height —
+      // confirmed on-device via the debug-mode "BOTTOM OVERFLOWED BY 1.00
+      // PIXELS" banner. Invisible in release builds, but a real layout bug.
+      minVerticalPadding: 2,
       leading: Icon(walk.activityType.icon, color: scheme.primary),
       title: Text(formatWalkDate(walk.startedAt)),
       subtitle: Text('${walk.activityType.displayName}  •  ${walk.score} pts'),

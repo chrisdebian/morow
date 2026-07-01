@@ -79,6 +79,7 @@ class _MapScreenState extends State<MapScreen> {
   List<ProwWay> _prowWays = [];
   Set<int> _walkedWayIds = {};
   bool _recentring = false;
+  LatLng? _currentPosition;
 
   @override
   void initState() {
@@ -162,6 +163,7 @@ class _MapScreenState extends State<MapScreen> {
       _activityType = activityType;
       _prowWays = results.$1;
       _walkedWayIds = results.$2;
+      _currentPosition = position;
     });
   }
 
@@ -190,6 +192,7 @@ class _MapScreenState extends State<MapScreen> {
         pos,
       ) {
         _walkRecorder.addPoint(pos);
+        _currentPosition = pos;
         if (mounted) setState(() {});
       });
       _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -297,6 +300,7 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
     _mapController.move(position, _userZoom);
+    setState(() => _currentPosition = position);
   }
 
   bool get _canRecord =>
@@ -431,6 +435,34 @@ class _MapScreenState extends State<MapScreen> {
                               : const Color(0xFF9E9E9E),
                           strokeWidth: 3,
                         ),
+                ],
+              ),
+              MarkerLayer(
+                // Without this, the map only ever centres on the user once
+                // (or on recentre-tap) with nothing marking where "here"
+                // actually is on the map itself — reported 2026-07-01 as
+                // costing real time scrolling/zooming to relocate yourself.
+                markers: [
+                  if (_currentPosition != null)
+                    Marker(
+                      point: _currentPosition!,
+                      width: 20,
+                      height: 20,
+                      child: Container(
+                        key: const Key('current_position_marker'),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF1A73E8),
+                          border: Border.all(color: Colors.white, width: 2),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x40000000),
+                              blurRadius: 3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
               const RichAttributionWidget(
