@@ -20,6 +20,21 @@ enum ProwDesignation {
     };
   }
 
+  /// Best-guess designation from the base `highway=*` tag, used when a way
+  /// has no `designation` tag of its own — e.g. a way confirmed as PRoW via
+  /// its `prow_ref` alone, or an unconfirmed way we still want to classify
+  /// for activity-type filtering and colour. Less precise than
+  /// [fromOsmValue]: `highway=track` and `highway=path` are ambiguous about
+  /// legal access, so they are not guessed here and return null.
+  static ProwDesignation? fromHighwayValue(String? value) {
+    return switch (value) {
+      'footpath' => publicFootpath,
+      'bridleway' => publicBridleway,
+      'cycleway' => publicCycleway,
+      _ => null,
+    };
+  }
+
   bool isAllowedFor(ActivityType type) {
     return switch (this) {
       publicFootpath => type == ActivityType.walker,

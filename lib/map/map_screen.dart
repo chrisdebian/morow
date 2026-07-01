@@ -371,15 +371,20 @@ class _MapScreenState extends State<MapScreen> {
                 userAgentPackageName: 'org.morow.morow',
               ),
               PolylineLayer(
-                // Unsurveyed paths (never walked in MOROW) get a bold amber
-                // halo so they visually stand out as "needs a visit" — the
-                // opposite of the old design, which quietly highlighted
-                // already-walked paths and left unsurveyed ones looking
-                // identical to everything else.
+                // Confirmed-but-unsurveyed paths (never walked in MOROW) get
+                // a bold amber halo so they visually stand out as "needs a
+                // visit" — the opposite of the old design, which quietly
+                // highlighted already-walked paths and left unsurveyed ones
+                // looking identical to everything else. Unconfirmed ways
+                // (no designation or prow_ref — see ProwWay.confirmed) never
+                // get this treatment: MOROW has no evidence they're actually
+                // a right of way, so it shouldn't imply a "confirmed but
+                // unwalked" status they haven't earned.
                 polylines: <Polyline<Object>>[
                   if (_activityType != null)
                     for (final w in _prowWays)
-                      if (w.designation.isAllowedFor(_activityType!) &&
+                      if (w.confirmed &&
+                          w.designation.isAllowedFor(_activityType!) &&
                           !_walkedWayIds.contains(w.osmId))
                         Polyline(
                           points: w.points,
@@ -389,13 +394,19 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
               PolylineLayer(
+                // Unconfirmed ways render muted grey rather than their
+                // designation colour, so they're visible (and still
+                // encourage a survey/tagging contribution) without being
+                // mistaken for a confirmed public right of way.
                 polylines: <Polyline<Object>>[
                   if (_activityType != null)
                     for (final w in _prowWays)
                       if (w.designation.isAllowedFor(_activityType!))
                         Polyline(
                           points: w.points,
-                          color: w.designation.colour,
+                          color: w.confirmed
+                              ? w.designation.colour
+                              : const Color(0xFF9E9E9E),
                           strokeWidth: 3,
                         ),
                 ],

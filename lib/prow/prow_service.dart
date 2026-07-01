@@ -12,6 +12,7 @@ class ProwService implements ProwRepository {
 
   static const _overpassUrl = 'https://overpass-api.de/api/interpreter';
   static const _radiusDegrees = 0.018; // ≈ 2 km
+  static const _highwayTypes = r'^(footpath|bridleway|cycleway)$';
 
   @override
   Future<List<ProwWay>> fetchNearby(LatLng centre) async {
@@ -29,6 +30,14 @@ class ProwService implements ProwRepository {
         '  way["designation"="byway_open_to_all_traffic"]($bbox);\n'
         '  way["designation"="restricted_byway"]($bbox);\n'
         '  way["designation"="public_cycleway"]($bbox);\n'
+        // Many genuine UK PRoW in OSM only carry a `prow_ref` (Definitive
+        // Map cross-reference) with no `designation` tag at all — catch
+        // those too. Also include bare highway=footpath/bridleway/cycleway
+        // with neither signal, classified as unconfirmed below, so users can
+        // still see (and help tag) paths that may be PRoW but aren't yet
+        // confirmed.
+        '  way["highway"~"$_highwayTypes"]["prow_ref"]($bbox);\n'
+        '  way["highway"~"$_highwayTypes"]($bbox);\n'
         ');\n'
         'out geom;\n';
 
@@ -53,10 +62,17 @@ class ProwService implements ProwRepository {
       if (e['type'] != 'way') continue;
       final osmId = e['id'] as int;
       final tags = e['tags'] as Map<String, dynamic>?;
-      final designation = ProwDesignation.fromOsmValue(
+
+      final taggedDesignation = ProwDesignation.fromOsmValue(
         tags?['designation'] as String?,
       );
+      final hasProwRef = tags?['prow_ref'] != null;
+      final confirmed = taggedDesignation != null || hasProwRef;
+      final designation =
+          taggedDesignation ??
+          ProwDesignation.fromHighwayValue(tags?['highway'] as String?);
       if (designation == null) continue;
+
       final geometry = e['geometry'] as List<dynamic>?;
       if (geometry == null) continue;
       final points = geometry
@@ -64,7 +80,14 @@ class ProwService implements ProwRepository {
           .map((n) => LatLng(n['lat'] as double, n['lon'] as double))
           .toList();
       if (points.length < 2) continue;
-      ways.add(ProwWay(osmId: osmId, designation: designation, points: points));
+      ways.add(
+        ProwWay(
+          osmId: osmId,
+          designation: designation,
+          points: points,
+          confirmed: confirmed,
+        ),
+      );
     }
 
     return ways;

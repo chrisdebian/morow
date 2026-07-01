@@ -186,6 +186,47 @@ void main() {
     expect(haloLayer.polylines.single.color, const Color(0xCCFF6F00));
   });
 
+  testWidgets(
+    'unconfirmed ways never get the amber halo and render grey',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
+      const unconfirmed = ProwWay(
+        osmId: 3,
+        designation: ProwDesignation.publicFootpath,
+        points: [LatLng(53, -2), LatLng(53.01, -2)],
+        confirmed: false,
+      );
+      when(
+        () => prowRepository.fetchNearby(any()),
+      ).thenAnswer((_) async => [unconfirmed]);
+      when(
+        () => walkedWaysRepository.fetchWalkedWayIds(),
+      ).thenAnswer((_) async => {});
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      final layers = tester.widgetList<PolylineLayer<Object>>(
+        find.byType(PolylineLayer<Object>),
+      );
+      final haloLayer = layers.first;
+      final plainLayer = layers.last;
+
+      expect(haloLayer.polylines, isEmpty);
+      expect(plainLayer.polylines, hasLength(1));
+      expect(plainLayer.polylines.single.color, const Color(0xFF9E9E9E));
+    },
+  );
+
   testWidgets('shows permission banner when permission denied forever', (
     tester,
   ) async {

@@ -36,6 +36,29 @@ void main() {
     });
   });
 
+  group('ProwDesignation.fromHighwayValue', () {
+    test('maps footpath, bridleway, and cycleway', () {
+      expect(
+        ProwDesignation.fromHighwayValue('footpath'),
+        ProwDesignation.publicFootpath,
+      );
+      expect(
+        ProwDesignation.fromHighwayValue('bridleway'),
+        ProwDesignation.publicBridleway,
+      );
+      expect(
+        ProwDesignation.fromHighwayValue('cycleway'),
+        ProwDesignation.publicCycleway,
+      );
+    });
+
+    test('returns null for ambiguous or unknown values', () {
+      expect(ProwDesignation.fromHighwayValue('track'), isNull);
+      expect(ProwDesignation.fromHighwayValue('path'), isNull);
+      expect(ProwDesignation.fromHighwayValue(null), isNull);
+    });
+  });
+
   group('ProwDesignation.isAllowedFor — walker', () {
     test('can use footpath', () {
       expect(

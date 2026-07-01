@@ -528,7 +528,40 @@ Goal: Users can flag map quality issues discovered during walks.
   Definitive Map records (where OGL-licensed) but have no matching OSM way; shown as a distinct
   highlight layer to prompt walkers and mappers to verify on the ground (noted 2026-06-13)
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
-- [ ] Integration with osm.mathmos.net data (if API available)
+- [ ] **Candidate PRoW detection (unconfirmed designation tags)** *(scoped 2026-07-01, following the
+  field finding above that `prowWays=0` near Chris's real location despite a genuine, visibly-walkable
+  footpath on screen)* — today's fix (confirmed/unconfirmed split, grey rendering for undesignated
+  ways) is a first step; this item is the fuller design for surfacing candidates with actual
+  confidence, not just "any bare highway=footpath". **Needs a product decision on which proxy
+  signals to prioritise first — not to be implemented without that discussion.**
+  1. **Two-tier Overpass query.** Tier 1 (existing): `highway=footpath/bridleway/track/path/byway`
+     AND `designation=*` → confirmed PRoW, current styling. Tier 2 (new): same highway values but
+     no designation tag, filtered by proxy signals rather than surfaced indiscriminately:
+     `fixme`/`note` text mentioning PRoW/FP/BW; nearby `information=guidepost` or waymarker disc
+     nodes; sharing an endpoint with a confirmed-PRoW way and continuing the same alignment;
+     `access=private` or no access tag at all (a private-access tag is itself informative — it
+     argues against candidacy rather than for it).
+  2. **Optional: conflate against a licensed Definitive Map layer** where the local authority's
+     data licence permits (OGL only — see Part 1's OGL/GPL distinction), using the same
+     proximity-matching approach as the UKBOTA cKDTree work: buffer the definitive-map linework,
+     flag OSM ways inside it lacking designation. Detection only, never auto-import; no restricted
+     sources (e.g. OS mapping) used for tracing.
+  3. **Rendering: Tier 2 must stay visually and legally distinct from Tier 1** — dashed/amber,
+     explicitly labelled "unconfirmed" in the UI, never merged into confirmed-PRoW styling. A
+     Definitive Map entry gives legal rights regardless of ground condition, and the inverse holds
+     too: looking like a path isn't the same as being a confirmed right of way. This is a legal
+     distinction, not a cosmetic one — see the access disclaimer added 2026-07-01.
+  4. **Future loop-closing** *(Phase 3+ territory, not urgent)* — when a walker passes a Tier 2
+     candidate, prompt for a signage/waymarker photo, then generate a suggested OSM edit for
+     community review rather than auto-editing. Consistent with the project's document-first,
+     community-before-code approach; no bulk edits.
+  Note: [osm.mathmos.net/prow](https://osm.mathmos.net/prow) (Rob's OSM Stuff, already credited in
+  the README) does something similar at a desktop/community level, but blocks scraping/bot access
+  — replicate the conflation logic via our own Overpass + Definitive Map pipeline rather than
+  depending on fetching Rob's pages directly. MOROW's differentiator is ground-truthing in the
+  field at the moment a walker is standing on the path, which a desktop tool can't do; worth
+  reaching out to Rob directly at some point about whether council open data could feed this, or
+  whether he'd welcome MOROW driving ground-truthing back into OSM.
 - [ ] StreetComplete-style task prompts (optional stretch goal)
 - [ ] **Community governance model** — before condition reporting ships, define who reviews contested path reports, what happens when a condition flag is disputed, and how moderation decisions are made. Even a lightweight model ("maintainer reviews flagged reports; community forum for disputes") needs to be written down. Relevant to the Ramblers partnership, where evidence quality matters.
 

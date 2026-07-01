@@ -22,6 +22,17 @@ Map<String, dynamic> _element({
   'geometry': geometry,
 };
 
+Map<String, dynamic> _elementWithTags({
+  required Map<String, String> tags,
+  required List<Map<String, double>> geometry,
+  int id = 1,
+}) => {
+  'type': 'way',
+  'id': id,
+  'tags': tags,
+  'geometry': geometry,
+};
+
 Map<String, double> _node(double lat, double lon) => {'lat': lat, 'lon': lon};
 
 String _overpassBody(List<Map<String, dynamic>> elements) =>
@@ -116,6 +127,81 @@ void main() {
     final ways = await service.fetchNearby(_centre);
     expect(ways, isEmpty);
   });
+
+  test('a way with a designation tag is confirmed', () async {
+    final body = _overpassBody([
+      _element(
+        designation: 'public_footpath',
+        geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+      ),
+    ]);
+    when(
+      () => mockClient.post(any(), body: any(named: 'body')),
+    ).thenAnswer((_) async => http.Response(body, 200));
+
+    final ways = await service.fetchNearby(_centre);
+    expect(ways.single.confirmed, isTrue);
+  });
+
+  test(
+    'a way with prow_ref but no designation is confirmed, designation '
+    'inferred from highway tag',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {'highway': 'footpath', 'prow_ref': 'CORM117'},
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways, hasLength(1));
+      expect(ways.single.confirmed, isTrue);
+      expect(ways.single.designation, ProwDesignation.publicFootpath);
+    },
+  );
+
+  test(
+    'a bare highway=footpath way with neither designation nor prow_ref '
+    'is unconfirmed but still surfaced',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {'highway': 'footpath'},
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways, hasLength(1));
+      expect(ways.single.confirmed, isFalse);
+      expect(ways.single.designation, ProwDesignation.publicFootpath);
+    },
+  );
+
+  test(
+    'a bare highway=track way (ambiguous, no fallback mapping) is skipped',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {'highway': 'track'},
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways, isEmpty);
+    },
+  );
 
   test('skips ways with fewer than two points', () async {
     final body = _overpassBody([
