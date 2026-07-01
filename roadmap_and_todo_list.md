@@ -102,18 +102,17 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 ## Part 2 — Current Status
 
-**Current Phase: Phase 2 and Phase 2.6 (backend deployment) complete — Phase 2.5 (validation and
-field testing) actively underway**
+**Current Phase: Phase 1 and Phase 2 (including Phase 2.6 backend deployment) complete — Phase
+2.5 (validation and field testing) actively underway**
 
 Phase 1 scaffold is complete (2026-05-28). Phase 2 core walk logging is complete: GPS trace
 recording, local SQLite storage, GPX export, OSM trace upload, upload status tracking, the
-backend (auth, walk submission, way status, stats, walked-ways history), and the path-walked
-overlay are all built. Phase 2.6 backend deployment is complete (2026-06-30) — the backend is
-live at `https://morow.2e0fru.uk`. Phase 2.5 field testing is live: Chris began testing on a
-Pixel 10 on 2026-07-01, surfacing several real fixes and findings (see Phase 2.5 below and the
-Technical Debt section). One open Phase 2 item remains: a Settings screen for changing activity
-type post-onboarding.
-171 tests pass; lint and build are clean.
+backend (auth, walk submission, way status, stats, walked-ways history), the path-walked
+overlay, and the Settings screen (✔ 2026-07-01) are all built. Phase 2.6 backend deployment is
+complete (2026-06-30) — the backend is live at `https://morow.2e0fru.uk`. Phase 2.5 field
+testing is live: Chris began testing on a Pixel 10 on 2026-07-01, surfacing several real fixes
+and findings (see Phase 2.5 below and the Technical Debt section).
+179 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -306,13 +305,22 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [x] In-app community stats screen — monthly totals: traces uploaded, km walked,
       new paths walked for the first time, active users; breakdown by activity type (✔ 2026-06-14)
-- [ ] **Settings screen — change activity type** *(noted 2026-07-01, Pixel 10 field testing)* —
-      there is currently no Settings screen anywhere in the app, so a user who chose (e.g.)
-      Walker at onboarding has no way to switch to Cyclist/Horse rider/4×4 later. Chris expects
-      this to be a common need in practice. Minimal scope: a Settings screen reachable from the
-      map's app bar, reusing the onboarding activity-type picker UI, writing back to the same
-      `activity_type` SharedPreferences key `ActivityProfileScreen` uses. Natural home for the
-      already-deferred units preference and accessibility preference toggles too.
+- [x] **Settings screen — change activity type** *(noted 2026-07-01, Pixel 10 field testing;
+      implemented same day)* — there was no Settings screen anywhere in the app, so a user who
+      chose (e.g.) Walker at onboarding had no way to switch to Cyclist/Horse rider/4×4 later,
+      despite the onboarding screen's own footer text already (aspirationally) claiming "You can
+      change this at any time in Settings." New `SettingsScreen` (`lib/settings/`), reachable via
+      a settings icon in the map's app bar; activity-type picker UI extracted from
+      `ActivityProfileScreen` into a shared `ActivityTypePicker` widget so onboarding and Settings
+      render identically without duplicated code; selecting an option saves immediately to the
+      same `activity_type` SharedPreferences key and shows a confirmation SnackBar (no separate
+      Save button — standard settings-screen UX, distinct from onboarding's Continue-button flow).
+      `MapScreen` reloads `_activityType` when returning from Settings, so eligible-path
+      filtering and the record button's verb update without needing to relaunch the app. 8 new
+      tests (6 `SettingsScreen`, 2 `MapScreen` navigation/reload); 179 tests passing; verified via
+      `flutter build apk --debug`. Units preference and accessibility toggles remain deferred
+      (not designed yet) — this Settings screen is their natural future home, per the original
+      note, but out of scope for this minimal pass.
 
 ---
 

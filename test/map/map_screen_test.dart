@@ -587,4 +587,71 @@ void main() {
     verify(() => traceUploader.uploadTrace(failedWalk)).called(1);
     verifyNever(() => traceUploader.uploadTrace(uploadedWalk));
   });
+
+  testWidgets('settings button navigates to the Settings screen', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'access_disclaimer_shown': true,
+      'activity_type': 'walker',
+    });
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('settings_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets(
+    'changing activity type in Settings and returning updates the map',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'access_disclaimer_shown': true,
+        'activity_type': 'walker',
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      var fab = tester.widget<FloatingActionButton>(
+        find.byKey(const Key('record_fab')),
+      );
+      expect(fab.tooltip, 'Start walk');
+
+      await tester.tap(find.byKey(const Key('settings_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cyclist'));
+      await tester.pumpAndSettle();
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      fab = tester.widget<FloatingActionButton>(
+        find.byKey(const Key('record_fab')),
+      );
+      expect(fab.tooltip, 'Start cycle');
+    },
+  );
 }

@@ -9,6 +9,7 @@ import 'package:morow/location/location_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
+import 'package:morow/settings/settings_screen.dart';
 import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
@@ -161,6 +162,14 @@ class _MapScreenState extends State<MapScreen> {
       _activityType = activityType;
       _prowWays = results.$1;
       _walkedWayIds = results.$2;
+    });
+  }
+
+  Future<void> _reloadActivityType() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _activityType = ActivityType.fromPrefs(prefs.getString(kActivityTypeKey));
     });
   }
 
@@ -322,6 +331,19 @@ class _MapScreenState extends State<MapScreen> {
                 builder: (_) => WalkHistoryScreen(walkRepository: _walkRepo),
               ),
             ),
+          ),
+          IconButton(
+            key: const Key('settings_button'),
+            icon: const Icon(Icons.settings),
+            tooltip: 'Settings',
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SettingsScreen(),
+                ),
+              );
+              await _reloadActivityType();
+            },
           ),
         ],
       ),

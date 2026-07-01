@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Settings screen** — reachable via a new settings icon in the map's app bar; lets you change activity type (Walker/Cyclist/Horse rider/4×4) after onboarding, which previously had no way to be changed at all despite the onboarding screen's own footer text claiming otherwise. Selecting a new type saves immediately with a confirmation SnackBar; the map reloads eligible-path filtering and the record button's verb without needing to relaunch the app. The activity-type picker UI is now shared between onboarding and Settings via a new `ActivityTypePicker` widget rather than duplicated.
 - **Access disclaimer** — one-time notice shown on first map load, warning that a path shown on the map may not currently be open, legal, or passable; shorter persistent reminder added to the "About MOROW" dialog too.
 - **Privacy notice link** — the first-run consent screen now has a tappable link to the full privacy notice, instead of showing its URL as unclickable text.
 - **GDPR right of access and right to erasure endpoints implemented** — `GET /api/v1/users/me` (profile + total points), `DELETE /api/v1/users/me` (deletes personal walk records, anonymises the user row), `GET /api/v1/users/me/export` (full JSON data export). Previously stubbed returning 501; 15 new/updated backend tests.
