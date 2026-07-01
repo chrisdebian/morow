@@ -101,25 +101,34 @@ class _WalkTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (uploadIcon, uploadColor) = _uploadIcon(walk.uploadStatus, scheme);
     return ListTile(
-      // Default minVerticalPadding (4) leaves the three-item trailing column
-      // (icon + two text lines) 1px taller than the tile's computed height —
-      // confirmed on-device via the debug-mode "BOTTOM OVERFLOWED BY 1.00
-      // PIXELS" banner. Invisible in release builds, but a real layout bug.
-      minVerticalPadding: 2,
       leading: Icon(walk.activityType.icon, color: scheme.primary),
       title: Text(formatWalkDate(walk.startedAt)),
       subtitle: Text('${walk.activityType.displayName}  •  ${walk.score} pts'),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Icon(uploadIcon, size: 16, color: uploadColor),
-          Text(formatWalkDuration(walk.duration), style: textTheme.bodyMedium),
-          Text(
-            formatWalkDistance(walk.distanceMetres),
-            style: textTheme.bodySmall?.copyWith(color: scheme.outline),
-          ),
-        ],
+      trailing: FittedBox(
+        // The three-item trailing column (icon + two text lines) is 1px
+        // taller than the tile's computed height allows — confirmed
+        // on-device via the debug-mode "BOTTOM OVERFLOWED BY 1.00 PIXELS"
+        // banner (invisible in release builds, but a real layout bug).
+        // Padding tweaks (minVerticalPadding) had no effect — this is font
+        // leading, not layout padding — so scale down slightly instead of
+        // fighting for exact pixel parity, which also protects against
+        // overflow at larger accessibility text-scale settings.
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Icon(uploadIcon, size: 16, color: uploadColor),
+            Text(
+              formatWalkDuration(walk.duration),
+              style: textTheme.bodyMedium,
+            ),
+            Text(
+              formatWalkDistance(walk.distanceMetres),
+              style: textTheme.bodySmall?.copyWith(color: scheme.outline),
+            ),
+          ],
+        ),
       ),
     );
   }
