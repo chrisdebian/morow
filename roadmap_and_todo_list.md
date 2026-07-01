@@ -211,8 +211,12 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
 - [x] Integrate OSM tile rendering (`flutter_map` + open source tile provider) (✔ 2026-05-22)
 - [x] Implement OSM OAuth 2.0 login flow with GDPR consent screen (✔ 2026-05-27)
 - [x] Activity profile on first run — Walker · Cyclist · Horse rider · 4×4/byway; persisted to
-      SharedPreferences; changeable in Settings; "Accessibility preferences — coming soon" stub
-      shown to signal commitment. (✔ 2026-05-28)
+      SharedPreferences; "Accessibility preferences — coming soon" stub shown to signal
+      commitment. (✔ 2026-05-28)
+      - **Correction (2026-07-01):** this item's original note claimed the activity type was
+        "changeable in Settings" — that was aspirational, not actual; no Settings screen exists
+        anywhere in the app. Confirmed during Pixel 10 field testing: there is currently no way
+        to change activity type once chosen at onboarding. See the new Settings screen item below.
       - **Deferred:** units preference (metric/imperial) UI — design settled; implementation
         deferred to Phase 2 settings screen.
       - **Deferred:** accessibility preferences toggle — deferred to Phase 5.
@@ -286,6 +290,13 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] Basic points system — `Scoring.basePoints()` (1 pt/100m); `Walk.score` stored in SQLite and shown in history (✔ 2026-05-29); rarity multiplier deferred to backend
 - [x] In-app community stats screen — monthly totals: traces uploaded, km walked,
       new paths walked for the first time, active users; breakdown by activity type (✔ 2026-06-14)
+- [ ] **Settings screen — change activity type** *(noted 2026-07-01, Pixel 10 field testing)* —
+      there is currently no Settings screen anywhere in the app, so a user who chose (e.g.)
+      Walker at onboarding has no way to switch to Cyclist/Horse rider/4×4 later. Chris expects
+      this to be a common need in practice. Minimal scope: a Settings screen reachable from the
+      map's app bar, reusing the onboarding activity-type picker UI, writing back to the same
+      `activity_type` SharedPreferences key `ActivityProfileScreen` uses. Natural home for the
+      already-deferred units preference and accessibility preference toggles too.
 
 ---
 
@@ -304,6 +315,15 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - Path discovery behaviour (do users find nearby PRoW without prompting?)
       - Early retention (do users return for a second walk within 7 days?)
 - [ ] Record findings; write a brief validation report; decide whether to proceed to Phase 3 or iterate first
+
+**Findings so far (Chris, Pixel 10, 2026-07-01):**
+- No Settings screen exists to change activity type after onboarding — see new item above.
+- **Path discovery is not obvious** — on the map screen, it isn't clear to the user which nearby
+  PRoW still need surveying (i.e. which are Pioneer/unwalked) versus already-recorded paths.
+  Directly relevant to the "Path discovery behaviour" measure above. Related to the route
+  planning / "find nearby unsurveyed PRoW" idea already logged under Phase 3, but this is a
+  simpler, more immediate ask: the *existing* map view should visually distinguish unsurveyed
+  paths from walked ones at a glance, without needing the full route-planning feature first.
 
 ---
 
