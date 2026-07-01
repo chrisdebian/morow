@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **OSM sign-in failing with "unknown client"** — `OsmAuthService.clientId` was still the unreplaced placeholder from scaffolding, so OSM's OAuth2 server rejected every login attempt. Wired in the real Client ID from the registered "MOROW" OSM OAuth2 application.
+- **App display name showing lowercase "morow"** on the Android launcher (`android:label`) and iOS (`CFBundleDisplayName`, `CFBundleName`) — corrected to "MOROW" per branding (all-capitals, exception: URL path components only).
+
 ### Added
 
 - **Phase 3 gamification specification** in `ARCHITECTURE.md` — rarity tier rules, path completion thresholds, anti-cheating checks, leaderboard opt-in privacy model, badge schema and v1 triggers, remoteness multiplier implementation plan.

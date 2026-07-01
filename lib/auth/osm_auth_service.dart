@@ -8,15 +8,15 @@ import 'package:http/http.dart' as http;
 
 /// Handles OSM OAuth 2.0 PKCE authentication and secure token storage.
 ///
-/// Register your application at https://www.openstreetmap.org/oauth2/applications
-/// with redirect URI `org.morow.morow://oauth-callback`, then replace
-/// [clientId] before release.
+/// Registered at https://www.openstreetmap.org/oauth2/applications as "MOROW",
+/// with redirect URI `org.morow.morow://oauth-callback`.
 class OsmAuthService {
   OsmAuthService({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
 
-  /// OSM OAuth 2.0 client ID — replace with the value from your registered app.
-  static const clientId = 'REPLACE_WITH_YOUR_OSM_CLIENT_ID';
+  /// OSM OAuth 2.0 client ID for the registered "MOROW" application.
+  /// This is a public PKCE client identifier, not a secret — safe to commit.
+  static const clientId = 'O4-5BM2C7wwT4Q4MaQHEEeiLidElICSF12b1Pis7qZo';
 
   static const _redirectUri = 'org.morow.morow://oauth-callback';
   static const _authorizationEndpoint =
