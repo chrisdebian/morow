@@ -85,10 +85,11 @@ class MorowApiService implements WalkedWaysRepository {
       }
       if (response.statusCode != 200) return {};
 
-      final data = jsonDecode(response.body) as List<dynamic>;
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final data = body['ways'] as List<dynamic>;
       return data
           .cast<Map<String, dynamic>>()
-          .map((e) => e['way_id'] as int)
+          .map((e) => e['osm_way_id'] as int)
           .toSet();
     } on Exception {
       return {};

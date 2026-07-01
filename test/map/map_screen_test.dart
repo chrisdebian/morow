@@ -96,6 +96,31 @@ void main() {
     );
   });
 
+  testWidgets('recentre button moves the map to the current location', (
+    tester,
+  ) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('recentre_fab')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('recentre_fab')));
+    await tester.pumpAndSettle();
+
+    // getCurrentLocation is called once on init and once on tap.
+    verify(() => locationService.getCurrentLocation()).called(2);
+  });
+
   testWidgets('shows permission banner when permission denied forever', (
     tester,
   ) async {
@@ -172,24 +197,24 @@ void main() {
     expect(find.text('Recording'), findsNothing);
     expect(
       tester
-          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .widget<FloatingActionButton>(find.byKey(const Key('record_fab')))
           .tooltip,
       'Start walk',
     );
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
 
     expect(find.byIcon(Icons.stop), findsOneWidget);
     expect(find.text('Recording'), findsOneWidget);
     expect(
       tester
-          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .widget<FloatingActionButton>(find.byKey(const Key('record_fab')))
           .tooltip,
       'Stop walk',
     );
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
 
     expect(find.byIcon(Icons.directions_walk), findsOneWidget);
@@ -219,17 +244,17 @@ void main() {
 
     expect(
       tester
-          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .widget<FloatingActionButton>(find.byKey(const Key('record_fab')))
           .tooltip,
       'Start ride',
     );
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
 
     expect(
       tester
-          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .widget<FloatingActionButton>(find.byKey(const Key('record_fab')))
           .tooltip,
       'Stop ride',
     );
@@ -253,9 +278,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pumpAndSettle();
 
     expect(find.text('Your walk contributes to OpenStreetMap'), findsOneWidget);
@@ -284,9 +309,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pumpAndSettle();
 
     expect(find.text('Your walk contributes to OpenStreetMap'), findsNothing);
@@ -313,9 +338,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pumpAndSettle();
 
     final captured = verify(
@@ -351,9 +376,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pumpAndSettle();
 
     final captured = verify(

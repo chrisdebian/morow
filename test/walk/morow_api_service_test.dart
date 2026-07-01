@@ -79,10 +79,12 @@ void main() {
         ),
       ).thenAnswer(
         (_) async => http.Response(
-          jsonEncode([
-            {'way_id': 111, 'walk_count': 1, 'tier': 1},
-            {'way_id': 222, 'walk_count': 3, 'tier': 2},
-          ]),
+          jsonEncode({
+            'ways': [
+              {'osm_way_id': 111, 'walk_count': 1, 'tier': 'pioneer'},
+              {'osm_way_id': 222, 'walk_count': 3, 'tier': 'rare'},
+            ],
+          }),
           200,
         ),
       );
@@ -156,9 +158,11 @@ void main() {
         ),
       ).thenAnswer(
         (_) async => http.Response(
-          jsonEncode([
-            {'way_id': 42, 'walk_count': 1, 'tier': 1},
-          ]),
+          jsonEncode({
+            'ways': [
+              {'osm_way_id': 42, 'walk_count': 1, 'tier': 'pioneer'},
+            ],
+          }),
           200,
         ),
       );

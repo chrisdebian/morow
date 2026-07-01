@@ -266,6 +266,12 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  Future<void> _recentreOnLocation() async {
+    final position = await widget.locationService.getCurrentLocation();
+    if (!mounted || position == null) return;
+    _mapController.move(position, _userZoom);
+  }
+
   bool get _canRecord =>
       _permissionStatus == LocationPermissionStatus.granted &&
       _activityType != null;
@@ -301,14 +307,29 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _canRecord ? _toggleRecording : null,
-        tooltip:
-            '${_walkRecorder.isRecording ? 'Stop' : 'Start'} '
-            '${_activityType?.recordingVerb ?? 'recording'}',
-        child: Icon(
-          _walkRecorder.isRecording ? Icons.stop : Icons.directions_walk,
-        ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton.small(
+            key: const Key('recentre_fab'),
+            heroTag: 'recentre',
+            onPressed: () => unawaited(_recentreOnLocation()),
+            tooltip: 'Centre on my location',
+            child: const Icon(Icons.my_location),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            key: const Key('record_fab'),
+            heroTag: 'record',
+            onPressed: _canRecord ? _toggleRecording : null,
+            tooltip:
+                '${_walkRecorder.isRecording ? 'Stop' : 'Start'} '
+                '${_activityType?.recordingVerb ?? 'recording'}',
+            child: Icon(
+              _walkRecorder.isRecording ? Icons.stop : Icons.directions_walk,
+            ),
+          ),
+        ],
       ),
       body: Stack(
         children: [

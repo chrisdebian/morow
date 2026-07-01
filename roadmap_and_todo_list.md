@@ -383,12 +383,20 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
 
 **Findings so far (Chris, Pixel 10, 2026-07-01):**
 - No Settings screen exists to change activity type after onboarding — see new item above.
-- **Path discovery is not obvious** — on the map screen, it isn't clear to the user which nearby
-  PRoW still need surveying (i.e. which are Pioneer/unwalked) versus already-recorded paths.
-  Directly relevant to the "Path discovery behaviour" measure above. Related to the route
-  planning / "find nearby unsurveyed PRoW" idea already logged under Phase 3, but this is a
-  simpler, more immediate ask: the *existing* map view should visually distinguish unsurveyed
-  paths from walked ones at a glance, without needing the full route-planning feature first.
+- **Path discovery is not obvious** — turned out to be much more serious than a visual-design
+  gap: **no PRoW paths rendered on the map at all, for anyone, ever.**
+  `MorowApiService.fetchWalkedWayIds()` expected `GET /api/v1/ways/history` to return a bare
+  JSON array; it actually returns `{"ways": [...]}` (and reads a `way_id` field that doesn't
+  exist — real field is `osm_way_id`). This threw uncaught inside the `Future.wait` pair
+  alongside the Overpass fetch in `map_screen.dart`, silently killing the whole combined
+  result — so the eligible-paths overlay never populated either, regardless of activity type
+  or location. Root-caused via logcat (`ParallelWaitError`) and fixed 2026-07-01; the existing
+  unit test had mocked the same wrong response shape, so it never caught this — test fixed to
+  match the real backend contract. Now that paths actually render, the original ask (visually
+  distinguishing unsurveyed from walked paths) is still worth a follow-up look once Chris
+  confirms paths display correctly — see the route planning idea under Phase 3.
+- **No way to recentre the map after panning away** — added a small "Centre on my location"
+  button above the recording FAB (✔ 2026-07-01).
 
 ---
 
