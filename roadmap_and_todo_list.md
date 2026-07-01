@@ -110,8 +110,10 @@ recording, local SQLite storage, GPX export, OSM trace upload, upload status tra
 backend (auth, walk submission, way status, stats, walked-ways history), the path-walked
 overlay, and the Settings screen (✔ 2026-07-01) are all built. Phase 2.6 backend deployment is
 complete (2026-06-30) — the backend is live at `https://morow.2e0fru.uk`. Phase 2.5 field
-testing is live: Chris began testing on a Pixel 10 on 2026-07-01, surfacing several real fixes
-and findings (see Phase 2.5 below and the Technical Debt section).
+testing is underway with Chris only (Pixel 10, since 2026-07-01), surfacing several real fixes
+and findings (see Phase 2.5 below and the Technical Debt section). **Wider tester recruitment
+deliberately on hold** (decided 2026-07-01) until the candidate PRoW detection gap has more than
+today's minimal fix — no point recruiting testers whose first impression is "no paths near me."
 179 tests pass; lint and build are clean.
 
 ### Still to be decided in Phase 0
@@ -382,6 +384,12 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - [x] Access disclaimer and temporary closure handling
       No longer a blocker for recruiting real testers beyond Chris.
 - [ ] Recruit 10–20 real users for observed walks (friends, local walking groups, Ramblers contacts)
+      **Deliberately held back, decided 2026-07-01**: no point recruiting until the candidate PRoW
+      detection gap (see above — most paths near a new user don't have a `designation` tag, so
+      "no paths shown" would be most testers' first impression) has a proper resolution beyond
+      today's minimal confirmed/unconfirmed fix. Revisit once the fuller Phase 4 candidate
+      detection design has landed, or once field evidence suggests the current fix is good enough
+      on its own.
 - [ ] Instrument and measure:
       - Walk completion rate (target >90%)
       - GPX upload success rate (target >95%)
@@ -602,6 +610,13 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] SECURITY.md
 - [ ] Set up Ko-fi account for voluntary donations (hosting costs); add badge to
       README and "Support MOROW" button to in-app About screen
+      **Recommendation (2026-07-01):** use one shared personal Ko-fi account across TrailDigi,
+      MOROW, and PillarPoint rather than a separate account per project — Ko-fi's free tier is
+      one page per account, and since it's Chris supporting his own projects either way, one
+      login/payout setup beats three fragmented small-donation pools. PillarPoint already has a
+      button live pointing at `ko-fi.com/pillarpoint` (confirmed real 2026-07-01); simplest path
+      is reusing that same account/page here too, rather than registering `ko-fi.com/morow`
+      separately. See TrailDigi's roadmap for the identical recommendation and full reasoning.
 - [ ] **OSM diary entry** — announce MOROW on osm.org diary; describe the PRoW mission,
       OSM contribution mechanic, and link to Codeberg repo. *(When MVP is working and
       there is a sideload APK to share.)*
