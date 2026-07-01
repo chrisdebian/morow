@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **OSM sign-in failing with "unknown client"** — `OsmAuthService.clientId` was still the unreplaced placeholder from scaffolding, so OSM's OAuth2 server rejected every login attempt. Wired in the real Client ID from the registered "MOROW" OSM OAuth2 application.
+- **OSM sign-in then failing token exchange with HTTP 401** — the registered "MOROW" OSM OAuth2 application was set to "Confidential", which requires a client secret; MOROW's PKCE flow deliberately sends no secret (public/native client). Fixed by unticking "Confidential Application" on the OSM application settings — no code change needed.
 - **App display name showing lowercase "morow"** on the Android launcher (`android:label`) and iOS (`CFBundleDisplayName`, `CFBundleName`) — corrected to "MOROW" per branding (all-capitals, exception: URL path components only).
+- Added diagnostic logging (`debugPrint`) to the OSM sign-in failure path, and on-screen guidance explaining that the OpenStreetMap browser page may not close automatically (a known upstream `flutter_web_auth_2` issue on Android) and that tapping Back once is expected, not a sign of failure.
 
 ### Added
 

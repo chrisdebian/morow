@@ -33,7 +33,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       );
-    } on Exception {
+    } on Exception catch (e, st) {
+      debugPrint('OSM sign-in failed: $e\n$st');
       if (!mounted) return;
       setState(() {
         _error = 'Sign in failed or was cancelled. Please try again.';
@@ -62,6 +63,18 @@ class _LoginScreenState extends State<LoginScreen> {
               'and track your walks. You will be taken to the OpenStreetMap '
               'website to sign in — no new account is needed if you already '
               'have one.',
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Once you have signed in and authorised MOROW, you should '
+              'return to this screen automatically. If the OpenStreetMap '
+              "page stays open instead, just tap your device's Back "
+              'button once to come back to MOROW — this is a known '
+              'browser quirk, not a sign that something has gone wrong.',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
             ),
             const SizedBox(height: 32),
             if (_error != null) ...[

@@ -614,6 +614,10 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 - **`ci.yml` and `backend.yml` use third-party `subosito/flutter-action@v2`** — PillarPoint and TrailDigi clone Flutter directly from git, which is more portable on Codeberg's Forgejo runners. If `subosito/flutter-action` becomes unavailable or API-incompatible, CI breaks silently. Consider switching to a direct clone as in PillarPoint.
 - **No Trivy scan for Flutter dependencies** — `dart pub audit` is present but there is no filesystem-level vulnerability scan. PillarPoint has both. Consider adding a Trivy step to the security workflow.
 
+### External library limitations
+
+- **`flutter_web_auth_2` doesn't reliably close the Android browser tab after a successful OAuth callback** *(noted 2026-07-01, tested on Pixel 10 with Firefox)* — the OSM sign-in itself completes correctly (confirmed via logcat: MainActivity resumes and the login proceeds), but Firefox's Custom Tab window sometimes remains on top afterwards, requiring one Back press to reveal the app underneath. This is a known, still-open upstream issue ([ThexXTURBOXx/flutter_web_auth_2#158](https://github.com/ThexXTURBOXx/flutter_web_auth_2/issues/158), also #83 specifically re: Firefox), not a MOROW bug. Some report `5.0.0-alpha.3` fixes it (switches Android from "Custom Tabs" to "Auth Tabs"), but that requires Android App Links domain verification and multiple users report it still doesn't fully resolve. Decided not to chase the alpha package for now — added on-screen guidance instead (`login_screen.dart`) so users aren't left guessing. Revisit once the package has a stable release addressing this.
+
 ---
 
 ### Phase 1 — Completed Items
