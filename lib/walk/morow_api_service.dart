@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
+
+const _requestTimeout = Duration(seconds: 10);
 
 class MorowApiService implements WalkedWaysRepository {
   MorowApiService({
@@ -38,15 +41,17 @@ class MorowApiService implements WalkedWaysRepository {
 
     final http.Response response;
     try {
-      response = await _client.post(
-        Uri.parse('$_baseUrl/api/v1/auth/exchange'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'osm_access_token': osmToken,
-          'consent_accepted': true,
-          'privacy_notice_version': _privacyNoticeVersion,
-        }),
-      );
+      response = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/v1/auth/exchange'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'osm_access_token': osmToken,
+              'consent_accepted': true,
+              'privacy_notice_version': _privacyNoticeVersion,
+            }),
+          )
+          .timeout(_requestTimeout);
     } on Exception {
       return null;
     }
@@ -67,10 +72,12 @@ class MorowApiService implements WalkedWaysRepository {
       final jwt = await _getJwt();
       if (jwt == null) return {};
 
-      final response = await _client.get(
-        Uri.parse('$_baseUrl/api/v1/ways/history'),
-        headers: {'Authorization': 'Bearer $jwt'},
-      );
+      final response = await _client
+          .get(
+            Uri.parse('$_baseUrl/api/v1/ways/history'),
+            headers: {'Authorization': 'Bearer $jwt'},
+          )
+          .timeout(_requestTimeout);
 
       if (response.statusCode == 401) {
         await _clearJwt();

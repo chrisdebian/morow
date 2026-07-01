@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+
+const _requestTimeout = Duration(seconds: 10);
 
 class ActivityStats {
   const ActivityStats({required this.km, required this.users});
@@ -67,7 +70,7 @@ class CommunityStatsService {
       final uri = Uri.parse('$_baseUrl/api/v1/stats').replace(
         queryParameters: {'period': period},
       );
-      final response = await _client.get(uri);
+      final response = await _client.get(uri).timeout(_requestTimeout);
       if (response.statusCode != 200) return null;
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       return CommunityStats.fromJson(body);

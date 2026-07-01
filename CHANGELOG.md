@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **OSM sign-in then failing token exchange with HTTP 401** — the registered "MOROW" OSM OAuth2 application was set to "Confidential", which requires a client secret; MOROW's PKCE flow deliberately sends no secret (public/native client). Fixed by unticking "Confidential Application" on the OSM application settings — no code change needed.
 - **App display name showing lowercase "morow"** on the Android launcher (`android:label`) and iOS (`CFBundleDisplayName`, `CFBundleName`) — corrected to "MOROW" per branding (all-capitals, exception: URL path components only).
 - Added diagnostic logging (`debugPrint`) to the OSM sign-in failure path, and on-screen guidance explaining that the OpenStreetMap browser page may not close automatically (a known upstream `flutter_web_auth_2` issue on Android) and that tapping Back once is expected, not a sign of failure.
+- **Community stats screen spinning forever instead of showing an error** — `CommunityStatsService.fetchStats` (and `MorowApiService`'s auth-exchange and walk-history calls) had no request timeout, so a slow or unreachable backend left the loading spinner running indefinitely rather than reaching the existing error state. Added a 10-second timeout to all three calls.
+- **Walk-recording button had no label and used "walk" wording regardless of activity** — the map screen's floating action button had no tooltip at all, and its icon-only design meant a first-time user could tap it by accident with no explanation. Added a tooltip that reads "Start"/"Stop" plus a verb matching the user's chosen activity (walk/cycle/ride/drive), via a new `ActivityType.recordingVerb` getter.
 
 ### Added
 

@@ -34,6 +34,14 @@ enum ActivityType {
     ActivityType.horseRider => Icons.emoji_nature,
     ActivityType.fourByFour => Icons.directions_car,
   };
+
+  /// Verb used in recording controls, e.g. "Start ride" for a cyclist.
+  String get recordingVerb => switch (this) {
+    ActivityType.walker => 'walk',
+    ActivityType.cyclist => 'cycle',
+    ActivityType.horseRider => 'ride',
+    ActivityType.fourByFour => 'drive',
+  };
 }
 
 /// First-run screen asking the user to select their primary activity type.

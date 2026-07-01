@@ -268,6 +268,9 @@ class _MapScreenState extends State<MapScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _canRecord ? _toggleRecording : null,
+        tooltip:
+            '${_walkRecorder.isRecording ? 'Stop' : 'Start'} '
+            '${_activityType?.recordingVerb ?? 'recording'}',
         child: Icon(
           _walkRecorder.isRecording ? Icons.stop : Icons.directions_walk,
         ),

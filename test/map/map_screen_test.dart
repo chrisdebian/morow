@@ -169,18 +169,68 @@ void main() {
     expect(find.byIcon(Icons.directions_walk), findsOneWidget);
     expect(find.byIcon(Icons.stop), findsNothing);
     expect(find.text('Recording'), findsNothing);
+    expect(
+      tester
+          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .tooltip,
+      'Start walk',
+    );
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pump();
 
     expect(find.byIcon(Icons.stop), findsOneWidget);
     expect(find.text('Recording'), findsOneWidget);
+    expect(
+      tester
+          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .tooltip,
+      'Stop walk',
+    );
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pump();
 
     expect(find.byIcon(Icons.directions_walk), findsOneWidget);
     expect(find.text('Recording'), findsNothing);
+  });
+
+  testWidgets('FAB tooltip matches the selected activity type', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'horseRider',
+      'osm_data_licence_shown': true,
+    });
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .tooltip,
+      'Start ride',
+    );
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .tooltip,
+      'Stop ride',
+    );
   });
 
   testWidgets('shows ODbL notice on first walk stop', (tester) async {
