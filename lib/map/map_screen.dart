@@ -423,7 +423,12 @@ class _MapScreenState extends State<MapScreen> {
                 // Unconfirmed ways render muted grey rather than their
                 // designation colour, so they're visible (and still
                 // encourage a survey/tagging contribution) without being
-                // mistaken for a confirmed public right of way.
+                // mistaken for a confirmed public right of way. Tier 2
+                // candidates (see roadmap "Candidate PRoW detection") get a
+                // dashed amber treatment — deliberately distinct from both
+                // the plain grey (no signal at all) and the solid amber halo
+                // used for confirmed-but-unwalked ways above, since a
+                // detected candidate is still legally unconfirmed.
                 polylines: <Polyline<Object>>[
                   if (_activityType != null)
                     for (final w in _prowWays)
@@ -432,8 +437,13 @@ class _MapScreenState extends State<MapScreen> {
                           points: w.points,
                           color: w.confirmed
                               ? w.designation.colour
-                              : const Color(0xFF9E9E9E),
+                              : (w.isCandidate
+                                    ? const Color(0xFFFFA000)
+                                    : const Color(0xFF9E9E9E)),
                           strokeWidth: 3,
+                          pattern: w.confirmed || !w.isCandidate
+                              ? const StrokePattern.solid()
+                              : StrokePattern.dashed(segments: const [8, 4]),
                         ),
                 ],
               ),

@@ -14,6 +14,15 @@ class ProwService implements ProwRepository {
   static const _radiusDegrees = 0.018; // ≈ 2 km
   static const _highwayTypes = r'^(footpath|bridleway|cycleway)$';
 
+  // Tier 2 candidate detection (see roadmap "Candidate PRoW detection").
+  // Positive signal: fixme/note text mentioning a right of way. Deliberately
+  // conservative — bare abbreviations like "FP"/"BW" are too ambiguous to
+  // match on their own and are excluded to avoid false positives.
+  static final RegExp _prowKeywordRegex = RegExp(
+    r'\b(prow|public right of way|public footpath|public bridleway|right of way)\b',
+    caseSensitive: false,
+  );
+
   @override
   Future<List<ProwWay>> fetchNearby(LatLng centre) async {
     final south = centre.latitude - _radiusDegrees;
@@ -73,6 +82,15 @@ class ProwService implements ProwRepository {
           ProwDesignation.fromHighwayValue(tags?['highway'] as String?);
       if (designation == null) continue;
 
+      final fixme = tags?['fixme'] as String?;
+      final note = tags?['note'] as String?;
+      final access = tags?['access'] as String?;
+      final hasPositiveSignal =
+          _prowKeywordRegex.hasMatch(fixme ?? '') ||
+          _prowKeywordRegex.hasMatch(note ?? '');
+      final hasNegativeSignal = access == 'private' || access == 'no';
+      final isCandidate = !confirmed && hasPositiveSignal && !hasNegativeSignal;
+
       final geometry = e['geometry'] as List<dynamic>?;
       if (geometry == null) continue;
       final points = geometry
@@ -86,6 +104,7 @@ class ProwService implements ProwRepository {
           designation: designation,
           points: points,
           confirmed: confirmed,
+          isCandidate: isCandidate,
         ),
       );
     }

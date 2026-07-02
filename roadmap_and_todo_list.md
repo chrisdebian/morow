@@ -340,6 +340,13 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       `flutter build apk --debug`. Units preference and accessibility toggles remain deferred
       (not designed yet) — this Settings screen is their natural future home, per the original
       note, but out of scope for this minimal pass.
+- [ ] **Account switching — log out of OSM** *(noted 2026-07-01)* — no way to log out of the
+      OSM OAuth session currently exists. Motivating case: one device shared between different
+      family members, each with their own OSM account — needs a clean log-out (clearing the
+      stored OAuth token) so a different person can log back in with their own credentials.
+      Natural home is the Settings screen alongside the activity-type picker. Needs a decision
+      on what happens to locally-cached walk data belonging to the previous account when
+      switching (keep, or scope to account?).
 
 ---
 
@@ -579,12 +586,12 @@ Goal: Users can flag map quality issues discovered during walks.
   Definitive Map records (where OGL-licensed) but have no matching OSM way; shown as a distinct
   highlight layer to prompt walkers and mappers to verify on the ground (noted 2026-06-13)
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
-- [ ] **Candidate PRoW detection (unconfirmed designation tags)** *(scoped 2026-07-01, following the
-  field finding above that `prowWays=0` near Chris's real location despite a genuine, visibly-walkable
-  footpath on screen)* — today's fix (confirmed/unconfirmed split, grey rendering for undesignated
-  ways) is a first step; this item is the fuller design for surfacing candidates with actual
-  confidence, not just "any bare highway=footpath". **Needs a product decision on which proxy
-  signals to prioritise first — not to be implemented without that discussion.**
+- [x] **Candidate PRoW detection (unconfirmed designation tags) — first pass** *(scoped 2026-07-01,
+  following the field finding above that `prowWays=0` near Chris's real location despite a
+  genuine, visibly-walkable footpath on screen; product decision made and implemented 2026-07-02)*
+  — today's fix (confirmed/unconfirmed split, grey rendering for undesignated ways) was a first
+  step; this is the fuller design for surfacing candidates with actual confidence, not just "any
+  bare highway=footpath".
   1. **Two-tier Overpass query.** Tier 1 (existing): `highway=footpath/bridleway/track/path/byway`
      AND `designation=*` → confirmed PRoW, current styling. Tier 2 (new): same highway values but
      no designation tag, filtered by proxy signals rather than surfaced indiscriminately:
@@ -613,6 +620,41 @@ Goal: Users can flag map quality issues discovered during walks.
   field at the moment a walker is standing on the path, which a desktop tool can't do; worth
   reaching out to Rob directly at some point about whether council open data could feed this, or
   whether he'd welcome MOROW driving ground-truthing back into OSM.
+
+  **2026-07-02 product decision and implementation (first pass — scope 1 above only):**
+  - **Signals implemented this pass:** `fixme`/`note` text match (positive) and
+    `access=private`/`access=no` (negative, overrides any positive match). Chosen because both
+    are zero-extra-network-cost — the tags are already present on ways fetched by the existing
+    query — unlike the waymarker-proximity signal (needs a second Overpass query per candidate)
+    or the endpoint-alignment signal (needs geometry/bearing logic). Those two are deferred to a
+    follow-up pass, not abandoned.
+  - **Keyword match is deliberately conservative:** `prow`, `public right of way`,
+    `public footpath`, `public bridleway`, `right of way` (case-insensitive, word-boundary). Bare
+    abbreviations like "FP"/"BW" were excluded — too likely to false-positive on unrelated tag
+    text.
+  - **Combination logic:** any one positive signal qualifies a way as a Tier 2 candidate; any
+    negative signal excludes it outright, regardless of positive signals present. No numeric
+    confidence score — keeps the model explainable and consistent with the existing simple
+    confirmed/unconfirmed split, rather than introducing a third "maybe" UI concept.
+  - **Non-candidate bare ways are NOT hidden** — considered and rejected. The roadmap's original
+    wording ("filtered by proxy signals rather than surfaced indiscriminately") could be read as
+    "stop showing bare ways with no signal at all", but that would regress the stated goal of
+    keeping them visible to "encourage a survey/tagging contribution" (see the muted-grey comment
+    in `map_screen.dart`). Instead, Tier 2 candidates are an *upgrade* from grey to a distinct
+    dashed-amber style; everything else keeps today's behaviour unchanged. Revisit if candidate
+    density turns out too low to matter in practice.
+  - **Implementation:** `ProwWay.isCandidate` (new field, `lib/prow/prow_repository.dart`);
+    detection logic in `ProwService.fetchNearby` (`lib/prow/prow_service.dart`) — no Overpass
+    query changes needed, since `out geom` already returns full tags. Rendering in
+    `map_screen.dart`: candidates get colour `0xFFFFA000` (distinct from both the plain grey
+    `0xFF9E9E9E` and the Tier-1-unwalked halo's `0xCCFF6F00`) with a dashed `StrokePattern`
+    (`flutter_map` 8.3.0 supports this natively, no new dependency). 7 new unit tests in
+    `prow_service_test.dart`; 187 tests passing; verified via `flutter analyze`, `dart format`,
+    and `flutter build apk --debug`.
+  - **Not done this pass, still open:** endpoint-alignment signal, waymarker-proximity signal,
+    Definitive Map conflation (item 2), future loop-closing (item 4), and the tap-to-inspect
+    legend UI so users can see *why* a way is flagged as a candidate (mentioned in the earlier
+    "first step" note but not yet built for either tier).
 - [ ] StreetComplete-style task prompts (optional stretch goal)
 - [ ] **Community governance model** — before condition reporting ships, define who reviews contested path reports, what happens when a condition flag is disputed, and how moderation decisions are made. Even a lightweight model ("maintainer reviews flagged reports; community forum for disputes") needs to be written down. Relevant to the Ramblers partnership, where evidence quality matters.
 
@@ -675,6 +717,33 @@ Goal: App available to a wider audience; community contribution enabled.
       5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
       **Status:** Email sent to dlyw@ramblers.org.uk 2026-06-07 — awaiting reply.
       Follow-up draft saved in Gmail. Send if no reply by **2026-06-21**.
+- [ ] **Green Lane Association — publicity contact** *(noted 2026-07-01)* — GLASS
+      (https://www.glass-uk.org/about/who-we-are) represents vehicle/byway users (BOATs,
+      restricted byways); a natural publicity channel for MOROW's 4×4/byway activity profile,
+      complementing the walker-focused Ramblers contact above. No outreach made yet.
+- [ ] **Pathways Partnership Carmarthenshire — pilot contact (Peter Clark)** *(noted 2026-07-01,
+      via Ramblers newsletter story "Peter's story: Improving paths for my community")* — Peter
+      Clark is a volunteer land surveyor with Pathways Partnership Carmarthenshire (Ramblers
+      Cymru + Carmarthenshire County Council), surveying PRoW: logging gates, stiles,
+      footbridges, signage and obstructions with photos, uploading to the council's Countryside
+      Access Management System (CAMS). Field-validates MOROW's core use case exactly (walk PRoW,
+      log issues/features, photograph, report to council system).
+      - His survey schema (issue type, feature type, photo, location) is worth comparing against
+        what CAMS actually captures — matching council PRoW categories would make MOROW exports
+        genuinely useful to a PRoW team, not just OSM.
+      - As a working surveyor, he could give credible feedback on positional accuracy
+        expectations before wider testers rely on the app.
+      - Worth checking whether Carmarthenshire's CAMS has any open data or API to target for
+        interoperability.
+      - Cross-reference [[PillarPoint]]: surveyors often encounter trig points/benchmarks
+        incidentally in fieldwork — Peter could be a lead source, possibly structured data, for
+        Carmarthenshire trig points too.
+      - **Possible route in:** Ramblers Cymru / Pathways Partnership project officer Amy Goodwin
+        could be a route to pilot MOROW with a live, structured volunteer programme — consistent
+        with the community-before-code approach used on other projects. Consider drafting an
+        introductory email to Amy Goodwin, or a short project note on aligning MOROW's data
+        model with the CAMS-style schema described in Peter's story.
+      No outreach made yet.
 
 ---
 

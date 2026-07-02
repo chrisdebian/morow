@@ -218,6 +218,137 @@ void main() {
     expect(ways, isEmpty);
   });
 
+  test(
+    'a bare footpath with a fixme mentioning PRoW is an unconfirmed '
+    'candidate',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {
+            'highway': 'footpath',
+            'fixme': 'possible PRoW, needs surveying',
+          },
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways.single.confirmed, isFalse);
+      expect(ways.single.isCandidate, isTrue);
+    },
+  );
+
+  test(
+    'a bare footpath with a note mentioning "public right of way" is a '
+    'candidate',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {
+            'highway': 'footpath',
+            'note': 'Locals say this is a public right of way',
+          },
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways.single.isCandidate, isTrue);
+    },
+  );
+
+  test(
+    'a bare footpath with an unrelated fixme is not a candidate',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {'highway': 'footpath', 'fixme': 'surface needs resurvey'},
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways.single.isCandidate, isFalse);
+    },
+  );
+
+  test(
+    'access=private overrides a positive fixme signal — not a candidate',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {
+            'highway': 'footpath',
+            'fixme': 'possible PRoW',
+            'access': 'private',
+          },
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways.single.isCandidate, isFalse);
+    },
+  );
+
+  test(
+    'access=no overrides a positive note signal — not a candidate',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {
+            'highway': 'footpath',
+            'note': 'PRoW per local knowledge',
+            'access': 'no',
+          },
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways.single.isCandidate, isFalse);
+    },
+  );
+
+  test(
+    'a confirmed way is never marked as a Tier 2 candidate, even with a '
+    'matching fixme',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {
+            'designation': 'public_footpath',
+            'highway': 'footpath',
+            'fixme': 'PRoW ref needs checking',
+          },
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways.single.confirmed, isTrue);
+      expect(ways.single.isCandidate, isFalse);
+    },
+  );
+
   test('skips non-way elements', () async {
     final body = jsonEncode({
       'elements': [

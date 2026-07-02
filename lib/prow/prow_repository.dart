@@ -7,6 +7,7 @@ class ProwWay {
     required this.designation,
     required this.points,
     this.confirmed = true,
+    this.isCandidate = false,
   });
 
   final int osmId;
@@ -20,6 +21,15 @@ class ProwWay {
   /// signal present — it looks like a path, but MOROW has no evidence it is
   /// actually a public right of way.
   final bool confirmed;
+
+  /// Tier 2 candidate detection (see roadmap "Candidate PRoW detection"):
+  /// only meaningful when [confirmed] is `false`. `true` means at least one
+  /// proxy signal supports this being an unconfirmed PRoW candidate — a
+  /// `fixme`/`note` tag mentioning PRoW/right of way, with no `access=private`
+  /// or `access=no` tag ruling it out. Never implies legal confirmation; it
+  /// is a detection hint only, always rendered distinctly from confirmed
+  /// ways.
+  final bool isCandidate;
 }
 
 // Kept as an abstract interface for test injection via mocktail; a
