@@ -603,6 +603,13 @@ now, not the OSM-contribution features further down.*
 - [ ] **Report an impassable path** — user taps a path and selects a reason:
       overgrown / physically blocked / gate or stile issue / signage missing / other.
       Optional note and photo. Report saved locally and synced to MOROW backend.
+      **Reason-list refinement (2026-07-03, from Wiltshire Council's "Footpath toolkit" PDF)** —
+      the toolkit's own volunteer/council task taxonomy tracks **kissing gates** and **foot
+      bridges** as distinct categories, not folded into a general "gate or stile issue" — worth
+      splitting them out to match how councils (and volunteer path groups) actually categorise
+      issues, next time this list is revisited. The toolkit also confirms "take plenty of photos"
+      as standard practice for reporting/maintenance work, validating the optional-photo design
+      here.
       After saving, the app offers two follow-on actions:
       - **Post OSM Note** — pre-filled note at the user's GPS position (no auth needed;
         `POST /api/0.6/notes`): *"PRoW [prow_ref] reported impassable — reason: [x]
@@ -611,6 +618,12 @@ now, not the OSM-contribution features further down.*
         identify the local highway authority from GPS coordinates, then open the
         council's PRoW reporting page in the browser (maintained lookup table of
         council slugs → reporting URLs). The council has a legal duty to keep PRoW open.
+        **Scope language (2026-07-03, from the Footpath toolkit)** — Wiltshire's Rights of Way
+        team's actual job is: keeping paths free of obstruction, clearing vegetation growing
+        *from the path surface* specifically, signposting where a path leaves a road, waymarking,
+        and maintaining bridges over watercourses. Useful, legally-precise wording for the
+        report-to-council copy/category descriptions, so a user's report maps cleanly onto what
+        the council team actually handles versus a landowner-only matter.
         **Enhancement idea (2026-07-01, field testing)**: Chris hit a real impassable path
         (LAC014, Wiltshire) while testing and wants to report it — worth extending the lookup
         table with a named **Rights of Way Officer contact** per authority (name/role/email)
@@ -622,6 +635,14 @@ now, not the OSM-contribution features further down.*
         burden note: contact details go stale faster than reporting-form URLs, so this needs a
         realistic upkeep plan (community-sourced? periodic re-verification?) before committing to
         it at scale.
+        **Real-world confirmation (2026-07-03)**: Chris actually reported LAC014 via Wiltshire's
+        **MyWilts** online portal (`my.wiltshire.gov.uk`) — case **00618935**, submitted
+        2026-07-03. First genuine end-to-end proof of the council-reporting half of this feature's
+        premise: a walker finds an impassable path and can get it in front of the right authority
+        the same day. Also discovered an **existing** open MyWilts case (00581971, also PRoW)
+        nearby/related, now followed for updates — useful confirmation that MyWilts is an active,
+        genuinely-used channel, not a dead-end form. Wiltshire's authority-slug entry in the future
+        lookup table should point at MyWilts specifically, not a generic contact form.
       Re-walkable confirmation by the same user triggers the **Pathfinder** badge.
 - [ ] **End-of-walk checklist/review** *(noted 2026-07-03, Lacock field walk)* — a companion
       screen to "Report an impassable path" above, but distinct in shape: rather than reporting
@@ -823,6 +844,16 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Parish volunteer path group support** *(noted 2026-07-03, from Wiltshire Council's "Footpath
+  toolkit" PDF)* — a genuinely different persona from MOROW's current individual-walker focus.
+  The toolkit describes an existing, organised community structure: parish-level volunteer
+  footpath groups that audit their local paths, agree a task list, set a work programme, and apply
+  to the council's Area Board for funding/tools to do clearance, waymarking, gate/bridge repairs,
+  etc. — largely independent of any app today. Rather than trying to replace this process, MOROW
+  could *feed* it: e.g. an export of a parish's walks/condition-reports over a period, useful as
+  evidence for a group's own audit or funding application. Would need outreach to understand
+  whether existing groups (Wiltshire's rights-of-way team can point to active ones) see any value
+  in this before committing design time — a "nice idea" until validated with an actual group.
 - **Ramblers "Don't Lose Your Way" deep integration** — Beyond the initial contact (Phase 6),
   potential deeper features once a relationship is established:
   - **DLYW path layer**: Overlay DLYW research/claimed paths on the MOROW map so users can
