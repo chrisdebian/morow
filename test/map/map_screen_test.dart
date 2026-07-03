@@ -536,6 +536,21 @@ void main() {
     );
   });
 
+  testWidgets('legend button opens the map legend sheet', (tester) async {
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('map_legend_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Map legend'), findsOneWidget);
+    expect(find.text('Public footpath'), findsOneWidget);
+  });
+
   testWidgets('about dialog shows MOROW full name and repo URL', (
     tester,
   ) async {

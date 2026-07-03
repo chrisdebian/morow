@@ -418,8 +418,8 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       contacts) — **deliberately held back**, reordered 2026-07-03 to depend on the three items
       immediately below, not on Tier 2 candidate-detection quality (that concern is now
       considered resolved enough — see Part 2). Revisit once all three are done.
-      1. **Map colour legend/key** — see Phase 4 (moved up there 2026-07-03; blocking because a
-         first-time tester has no way to interpret the map at all right now).
+      1. **Map colour legend/key** *(✔ 2026-07-03 — see Phase 4)* — was blocking because a
+         first-time tester had no way to interpret the map at all; now built.
       2. **Re-fetch PRoW data on map movement, not just app launch** *(found 2026-07-03 — see
          Technical Debt)* — `fetchNearby` currently only runs once at startup, centred on the GPS
          fix at that moment. Needs a re-fetch triggered by either significant map pan/zoom (for
@@ -590,16 +590,22 @@ Goal: Users can flag map quality issues discovered during walks.
 Phase 2.5 map-fundamentals fixes, is what's actually blocking wider tester recruitment right
 now, not the OSM-contribution features further down.*
 
-- [ ] **Map colour legend/key** *(noted 2026-07-03, prompted by seeing real rendered data for the
-      first time; moved to top of Phase 4 the same day — see Part 2 and Phase 2.5)* — the map now
-      renders a genuinely large number of distinct visual states with no on-screen explanation
-      anywhere: 5 designation colours (footpath gold, bridleway blue, byway red, restricted byway
-      purple, cycleway green), the confirmed-but-unwalked amber halo, muted grey for unconfirmed
-      ways, and dashed amber for Tier 2 candidates. A new user has no way to know what any of it
-      means. Broader than the existing "tap-to-inspect legend" item below (which only explains
-      *why* a specific way is a Tier 2 candidate) — this is a general always-available key, likely
-      a small expandable panel or bottom-sheet, listing every colour/style combination in use.
-      Blocks wider tester recruitment (see Phase 2.5).
+- [x] **Map colour legend/key** *(noted 2026-07-03, prompted by seeing real rendered data for the
+      first time; moved to top of Phase 4 the same day — see Part 2 and Phase 2.5; built and
+      shipped 2026-07-03)* — the map now renders a genuinely large number of distinct visual
+      states with no on-screen explanation anywhere: 5 designation colours (footpath gold,
+      bridleway blue, byway red, restricted byway purple, cycleway green), the
+      confirmed-but-unwalked amber halo, muted grey for unconfirmed ways, and dashed amber for
+      Tier 2 candidates. A new user had no way to know what any of it meant. Broader than the
+      existing "tap-to-inspect legend" item below (which only explains *why* a specific way is a
+      Tier 2 candidate) — this is a general always-available key. Implemented as a bottom sheet
+      (`lib/map/map_legend.dart`, `MapLegendSheet`) opened via a new legend icon
+      (`Icons.legend_toggle`) in the map's app bar, listing every designation colour plus the
+      three path-status treatments. 4 new tests (2 in `map_legend_test.dart`, 1 button-wiring
+      test in `map_screen_test.dart`); 191 tests passing; verified via `flutter analyze` and
+      `flutter build apk --debug`. **Not yet visually confirmed on-device** — phone was
+      disconnected at the time; automated tests and build both pass. Unblocks one of the three
+      recruitment-gating items (see Phase 2.5) — two remain (re-fetch on movement, zoom/centring).
 - [ ] **Report an impassable path** — user taps a path and selects a reason:
       overgrown / physically blocked / gate or stile issue / signage missing / other.
       Optional note and photo. Report saved locally and synced to MOROW backend.

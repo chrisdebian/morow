@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/community/community_stats_screen.dart';
 import 'package:morow/location/location_service.dart';
+import 'package:morow/map/map_legend.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
@@ -313,6 +314,12 @@ class _MapScreenState extends State<MapScreen> {
       appBar: AppBar(
         title: const Text('MOROW'),
         actions: [
+          IconButton(
+            key: const Key('map_legend_button'),
+            icon: const Icon(Icons.legend_toggle),
+            tooltip: 'Map legend',
+            onPressed: () => unawaited(showMapLegend(context)),
+          ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'About MOROW',
