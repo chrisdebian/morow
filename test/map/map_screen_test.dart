@@ -656,6 +656,75 @@ void main() {
     });
   });
 
+  group('re-fetches PRoW data on significant map movement', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'osm_data_licence_shown': true,
+        'access_disclaimer_shown': true,
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => const Stream.empty());
+    });
+
+    MapController controllerOf(WidgetTester tester) =>
+        tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+
+    testWidgets('re-fetches after moving more than 1km from the last fetch', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      // ~2.5km from the initial (53, -2) fetch point.
+      controllerOf(tester).move(const LatLng(53.02, -1.97), 16);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      final captured = verify(
+        () => prowRepository.fetchNearby(captureAny()),
+      ).captured;
+      expect(captured, hasLength(2));
+      expect(captured[1], const LatLng(53.02, -1.97));
+    });
+
+    testWidgets('does not re-fetch for movement under the threshold', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      // ~130m from the initial fetch point — well under the 1km threshold.
+      controllerOf(tester).move(const LatLng(53.001, -2.001), 16);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      verify(() => prowRepository.fetchNearby(any())).called(1);
+    });
+
+    testWidgets('debounces rapid successive movements into one re-fetch', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      controllerOf(tester).move(const LatLng(53.02, -1.97), 16);
+      await tester.pump(const Duration(milliseconds: 200));
+      controllerOf(tester).move(const LatLng(53.03, -1.96), 16);
+      await tester.pump(const Duration(milliseconds: 200));
+      controllerOf(tester).move(const LatLng(53.04, -1.95), 16);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      // One initial fetch + one debounced re-fetch, not one per movement.
+      verify(() => prowRepository.fetchNearby(any())).called(2);
+    });
+  });
+
   testWidgets('about dialog shows MOROW full name and repo URL', (
     tester,
   ) async {

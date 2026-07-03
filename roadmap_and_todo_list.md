@@ -114,12 +114,12 @@ testing is underway with Chris only (Pixel 10, since 2026-07-01), surfacing seve
 and findings (see Phase 2.5 below and the Technical Debt section). **Wider tester recruitment
 deliberately on hold** (decided 2026-07-01, reaffirmed 2026-07-03) — no point recruiting testers
 whose first impression is "no paths near me" or "I don't understand what I'm looking at." The
-gate is now a cluster of four map-fundamentals items, not just candidate detection, ranked by
-priority in Phase 2.5/4 below: (1) the `footway`/User-Agent Overpass bugs — **fixed and confirmed
-2026-07-03**; (2) map colour legend — **✔ built 2026-07-03**; (3) re-fetch PRoW data on movement —
-**not yet built, the one remaining item**; (4) default zoom/centring, all activity types — **✔
-built 2026-07-03**. Legend and zoom/centring are not yet visually confirmed on-device (phone
-disconnected at build time), though automated tests and build both pass. Candidate (Tier 2)
+gate was a cluster of four map-fundamentals items, not just candidate detection — **all four now
+done, all in a single session on 2026-07-03**: (1) the `footway`/User-Agent Overpass bugs; (2) map
+colour legend; (3) re-fetch PRoW data on movement; (4) default zoom/centring, all activity types.
+Items 2–4 are not yet visually confirmed on-device (phone disconnected at build time), though
+automated tests and build both pass for all three. What's left before recruitment itself is pure
+outreach (see the parish volunteer group notes in the Parking Lot), not more code. Candidate (Tier 2)
 detection quality itself is no longer the binding constraint — real field data 2026-07-03 (21
 confirmed paths, 0 Tier 2 candidates in a 2km radius) suggests the confirmed/unconfirmed split
 alone may already be "good enough," pending the three remaining fixes above. 188 tests pass;
@@ -417,19 +417,22 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - [x] Access disclaimer and temporary closure handling
       No longer a blocker for recruiting real testers beyond Chris.
 - [ ] **Recruit 10–20 real users for observed walks** (friends, local walking groups, Ramblers
-      contacts) — **deliberately held back**, reordered 2026-07-03 to depend on the three items
-      immediately below, not on Tier 2 candidate-detection quality (that concern is now
-      considered resolved enough — see Part 2). Revisit once all three are done.
+      contacts, and the parish volunteer groups identified below) — **deliberately held back**,
+      reordered 2026-07-03 to depend on the three items immediately below, not on Tier 2
+      candidate-detection quality (that concern is now considered resolved enough — see Part 2).
+      **All three now done (2026-07-03)** — the map-fundamentals gate is clear; the actual outreach
+      itself (contacting people, not more code) is what's left before this can be ticked off.
       1. **Map colour legend/key** *(✔ 2026-07-03 — see Phase 4)* — was blocking because a
          first-time tester had no way to interpret the map at all; now built.
-      2. **Re-fetch PRoW data on map movement, not just app launch** *(found 2026-07-03 — see
-         Technical Debt)* — `fetchNearby` currently only runs once at startup, centred on the GPS
-         fix at that moment. Needs a re-fetch triggered by either significant map pan/zoom (for
-         browsing away from your current location) or by distance walked since the last fetch
-         (for genuinely moving beyond the original ~2km radius during a long walk). Likely needs
-         a debounce so panning doesn't fire a new Overpass query on every frame. Blocking because
-         a tester who walks further than ~1km from their start point will silently stop seeing
-         new paths, with no indication why.
+      2. **Re-fetch PRoW data on map movement, not just app launch** *(✔ 2026-07-03 — see
+         Technical Debt)* — `fetchNearby` previously only ran once at startup, centred on the GPS
+         fix at that moment, so a tester who walked or panned away from the original ~2km radius
+         silently stopped seeing new paths. Now re-fetches whenever the map moves >1km from the
+         last fetch point, debounced to 800ms of settled movement (covers both a manual pan and
+         the new auto-follow-while-recording behaviour with one mechanism, since both move the
+         same map centre). 3 new tests; 198 tests passing; verified via `flutter analyze` and
+         `flutter build apk --debug`. **Not yet visually confirmed on-device** — phone was
+         disconnected at the time.
       3. **Default zoom/centring, wrong for all activity types** *(found 2026-07-03, Chris's
          Lacock walk; ✔ 2026-07-03 — not walking-specific, applies equally to cyclist/horse
          rider/4×4)* — default zoom raised from 13.0 to 16.0 for path-level detail; the map now
@@ -509,7 +512,7 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   moment. There is no re-fetch on map pan, nor on significant movement while walking. A genuine
   relaunch *does* refetch (centred on wherever you are at that moment), so this only bites when
   browsing the map away from your current position, or after walking far enough that the original
-  radius no longer covers you. **Not yet fixed** — see the recruitment-blocking item above.
+  radius no longer covers you. **Fixed 2026-07-03** — see the recruitment-blocking item above.
 
 ---
 

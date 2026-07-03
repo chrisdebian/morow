@@ -68,6 +68,14 @@ class _MapScreenState extends State<MapScreen> {
   // individual paths and gates. Not activity-specific: all recording modes
   // need to be able to read the map at a glance, not just walkers.
   static const _userZoom = 16.0;
+  // Re-fetch PRoW data once the map centre has moved this far from where it
+  // was last fetched — leaves a buffer inside ProwService's ~2km fetch
+  // radius so data arrives before you actually leave the fetched area.
+  // Covers both triggers from the roadmap with one mechanism: panning to
+  // browse elsewhere, and walking/cycling/riding far enough that the
+  // auto-followed map centre itself has moved this far.
+  static const _refetchThresholdMetres = 1000.0;
+  static const _refetchDebounceDuration = Duration(milliseconds: 800);
 
   final _mapController = MapController();
   final _walkRecorder = WalkRecorder();
@@ -79,6 +87,7 @@ class _MapScreenState extends State<MapScreen> {
   StreamSubscription<LatLng>? _gpsSubscription;
   StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
+  Timer? _refetchDebounce;
 
   LocationPermissionStatus? _permissionStatus;
   ActivityType? _activityType;
@@ -86,6 +95,9 @@ class _MapScreenState extends State<MapScreen> {
   Set<int> _walkedWayIds = {};
   bool _recentring = false;
   LatLng? _currentPosition;
+  // Where ProwWays were last fetched from — null until the first fetch
+  // completes, so _maybeRefetchProwData has nothing to compare against yet.
+  LatLng? _lastFetchCenter;
   // Whether the map should keep re-centring on the live position while a
   // walk/ride/cycle/drive is being recorded. Any manual pan/zoom the user
   // makes turns this off (they're deliberately looking around), and it's
@@ -105,11 +117,39 @@ class _MapScreenState extends State<MapScreen> {
       if (event.source != MapEventSource.mapController) {
         _followingPosition = false;
       }
+      _maybeRefetchProwData();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowAccessDisclaimer());
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads());
+    });
+  }
+
+  // Debounced so continuous panning/movement fires one Overpass query after
+  // things settle, not one per frame.
+  void _maybeRefetchProwData() {
+    final lastCenter = _lastFetchCenter;
+    if (lastCenter == null) return;
+
+    final movedMetres = const Distance().distance(
+      lastCenter,
+      _mapController.camera.center,
+    );
+    if (movedMetres < _refetchThresholdMetres) return;
+
+    _refetchDebounce?.cancel();
+    _refetchDebounce = Timer(_refetchDebounceDuration, () {
+      unawaited(_refetchProwData(_mapController.camera.center));
+    });
+  }
+
+  Future<void> _refetchProwData(LatLng center) async {
+    final ways = await _prowRepo.fetchNearby(center);
+    if (!mounted) return;
+    setState(() {
+      _prowWays = ways;
+      _lastFetchCenter = center;
     });
   }
 
@@ -149,6 +189,7 @@ class _MapScreenState extends State<MapScreen> {
     _gpsSubscription?.cancel().ignore();
     _mapEventSubscription?.cancel().ignore();
     _recordingTimer?.cancel();
+    _refetchDebounce?.cancel();
     super.dispose();
   }
 
@@ -181,6 +222,7 @@ class _MapScreenState extends State<MapScreen> {
       _prowWays = results.$1;
       _walkedWayIds = results.$2;
       _currentPosition = position;
+      _lastFetchCenter = position;
     });
   }
 
