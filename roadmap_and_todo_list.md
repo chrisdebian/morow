@@ -112,9 +112,16 @@ overlay, and the Settings screen (✔ 2026-07-01) are all built. Phase 2.6 backe
 complete (2026-06-30) — the backend is live at `https://morow.2e0fru.uk`. Phase 2.5 field
 testing is underway with Chris only (Pixel 10, since 2026-07-01), surfacing several real fixes
 and findings (see Phase 2.5 below and the Technical Debt section). **Wider tester recruitment
-deliberately on hold** (decided 2026-07-01) until the candidate PRoW detection gap has more than
-today's minimal fix — no point recruiting testers whose first impression is "no paths near me."
-181 tests pass; lint and build are clean.
+deliberately on hold** (decided 2026-07-01, reaffirmed 2026-07-03) — no point recruiting testers
+whose first impression is "no paths near me" or "I don't understand what I'm looking at." The
+gate is now a cluster of four map-fundamentals items, not just candidate detection, ranked by
+priority in Phase 2.5/4 below: (1) the `footway`/User-Agent Overpass bugs — **fixed and confirmed
+2026-07-03**; (2) map colour legend — **not yet built**; (3) re-fetch PRoW data on movement —
+**not yet built**; (4) default zoom/centring for walking — **not yet built**. Candidate (Tier 2)
+detection quality itself is no longer the binding constraint — real field data 2026-07-03 (21
+confirmed paths, 0 Tier 2 candidates in a 2km radius) suggests the confirmed/unconfirmed split
+alone may already be "good enough," pending the three remaining fixes above. 188 tests pass;
+lint and build are clean.
 
 ### Still to be decided in Phase 0
 
@@ -407,13 +414,29 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - [x] Backend endpoints for right of access and right to erasure (UK GDPR)
       - [x] Access disclaimer and temporary closure handling
       No longer a blocker for recruiting real testers beyond Chris.
-- [ ] Recruit 10–20 real users for observed walks (friends, local walking groups, Ramblers contacts)
-      **Deliberately held back, decided 2026-07-01**: no point recruiting until the candidate PRoW
-      detection gap (see above — most paths near a new user don't have a `designation` tag, so
-      "no paths shown" would be most testers' first impression) has a proper resolution beyond
-      today's minimal confirmed/unconfirmed fix. Revisit once the fuller Phase 4 candidate
-      detection design has landed, or once field evidence suggests the current fix is good enough
-      on its own.
+- [ ] **Recruit 10–20 real users for observed walks** (friends, local walking groups, Ramblers
+      contacts) — **deliberately held back**, reordered 2026-07-03 to depend on the three items
+      immediately below, not on Tier 2 candidate-detection quality (that concern is now
+      considered resolved enough — see Part 2). Revisit once all three are done.
+      1. **Map colour legend/key** — see Phase 4 (moved up there 2026-07-03; blocking because a
+         first-time tester has no way to interpret the map at all right now).
+      2. **Re-fetch PRoW data on map movement, not just app launch** *(found 2026-07-03 — see
+         Technical Debt)* — `fetchNearby` currently only runs once at startup, centred on the GPS
+         fix at that moment. Needs a re-fetch triggered by either significant map pan/zoom (for
+         browsing away from your current location) or by distance walked since the last fetch
+         (for genuinely moving beyond the original ~2km radius during a long walk). Likely needs
+         a debounce so panning doesn't fire a new Overpass query on every frame. Blocking because
+         a tester who walks further than ~1km from their start point will silently stop seeing
+         new paths, with no indication why.
+      3. **Default zoom/centring wrong for walking** *(found 2026-07-03, Chris's Lacock walk)* —
+         the map's default zoom level is too far out for walking (and likely other slow-travel
+         modes); it needs a closer default that shows path-level detail. The map should also stay
+         centred on the user's live position by default while a walk is in progress, only
+         breaking from that when the user deliberately pans to look around — currently it doesn't
+         re-centre automatically as you move, which combined with the too-distant default zoom
+         makes it easy to lose track of where you are relative to nearby paths. Blocking because
+         this is a first-impression usability problem, not a data problem — no amount of correct
+         PRoW data fixes a map a tester can't read at a glance.
 - [ ] Instrument and measure:
       - Walk completion rate (target >90%)
       - GPX upload success rate (target >95%)
@@ -423,12 +446,6 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - Path discovery behaviour (do users find nearby PRoW without prompting?)
       - Early retention (do users return for a second walk within 7 days?)
 - [ ] Record findings; write a brief validation report; decide whether to proceed to Phase 3 or iterate first
-- [ ] **Re-fetch PRoW data on map movement, not just app launch** *(found 2026-07-03 — see
-      Technical Debt)* — `fetchNearby` currently only runs once at startup, centred on the GPS
-      fix at that moment. Needs a re-fetch triggered by either significant map pan/zoom (for
-      browsing away from your current location) or by distance walked since the last fetch (for
-      genuinely moving beyond the original ~2km radius during a long walk). Likely needs a
-      debounce so panning doesn't fire a new Overpass query on every frame.
 
 **Findings so far (Chris, Pixel 10, 2026-07-01):**
 - No Settings screen exists to change activity type after onboarding — see new item above.
@@ -490,7 +507,7 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   moment. There is no re-fetch on map pan, nor on significant movement while walking. A genuine
   relaunch *does* refetch (centred on wherever you are at that moment), so this only bites when
   browsing the map away from your current position, or after walking far enough that the original
-  radius no longer covers you. **Not yet fixed** — see new item below.
+  radius no longer covers you. **Not yet fixed** — see the recruitment-blocking item above.
 
 ---
 
@@ -569,6 +586,20 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
 Goal: Users can flag map quality issues discovered during walks.
 
+*Reordered 2026-07-03: the map colour legend now leads this phase — it, alongside the two
+Phase 2.5 map-fundamentals fixes, is what's actually blocking wider tester recruitment right
+now, not the OSM-contribution features further down.*
+
+- [ ] **Map colour legend/key** *(noted 2026-07-03, prompted by seeing real rendered data for the
+      first time; moved to top of Phase 4 the same day — see Part 2 and Phase 2.5)* — the map now
+      renders a genuinely large number of distinct visual states with no on-screen explanation
+      anywhere: 5 designation colours (footpath gold, bridleway blue, byway red, restricted byway
+      purple, cycleway green), the confirmed-but-unwalked amber halo, muted grey for unconfirmed
+      ways, and dashed amber for Tier 2 candidates. A new user has no way to know what any of it
+      means. Broader than the existing "tap-to-inspect legend" item below (which only explains
+      *why* a specific way is a Tier 2 candidate) — this is a general always-available key, likely
+      a small expandable panel or bottom-sheet, listing every colour/style combination in use.
+      Blocks wider tester recruitment (see Phase 2.5).
 - [ ] **Report an impassable path** — user taps a path and selects a reason:
       overgrown / physically blocked / gate or stile issue / signage missing / other.
       Optional note and photo. Report saved locally and synced to MOROW backend.
@@ -592,6 +623,21 @@ Goal: Users can flag map quality issues discovered during walks.
         realistic upkeep plan (community-sourced? periodic re-verification?) before committing to
         it at scale.
       Re-walkable confirmation by the same user triggers the **Pathfinder** badge.
+- [ ] **End-of-walk checklist/review** *(noted 2026-07-03, Lacock field walk)* — a companion
+      screen to "Report an impassable path" above, but distinct in shape: rather than reporting
+      each issue in the moment it's found, show a checklist at the end of a walk summarising every
+      note/report made during it, so the user can review before acting. From that review, prompt
+      the relevant follow-on action per item — post an OSM Note, report to the council (as above),
+      or (once the Ramblers partnership is live — see Phase 6) flag it as a lead for Ramblers DLYW.
+      Needs product thought on exactly what belongs on the checklist beyond condition reports —
+      e.g. paths walked for the first time, any Pioneer/badge triggers — since "review what
+      happened on this walk" is a natural moment to surface those too, not just problems found.
+- [ ] **Share current location** *(noted 2026-07-03, Lacock field walk)* — a simple, general
+      utility distinct from condition reporting: let the user share their current GPS position
+      (e.g. via the native Android share sheet, as a maps link or plain coordinates) at any point
+      during a walk. Useful both as a safety feature (letting someone know where you are on a
+      remote path) and as a lightweight way to point someone else at a specific spot on a route
+      without needing the full condition-report flow.
 - [ ] Flag OSM tagging issues (missing `prow_ref`, wrong `designation`)
 - [ ] **PRoW reference overlay** — show `prow_ref` reference numbers on path lines in the map
   view so users can cross-reference with signage on the ground; aids correct path identification
@@ -793,6 +839,12 @@ These are worth keeping but not yet prioritised:
   - **"Missing path" flag**: Extend Phase 4 condition reporting with a "path on ground but not in
     OSM or Definitive Map" flag type. Reports could feed back to DLYW researchers as crowdsourced
     leads — exactly the kind of local intelligence that's hard to gather at scale.
+  - **General condition/access reports as DLYW leads** *(noted 2026-07-03)* — broader than just
+    "missing path": any impassable-path or access-problem report logged via Phase 4's condition
+    reporting is itself a lead worth surfacing to Ramblers, not just missing-path flags
+    specifically. The Phase 4 "end-of-walk checklist" item is the natural place to surface this —
+    once the DLYW partnership exists, a reviewed report could offer "notify Ramblers DLYW" as a
+    follow-on action alongside "post OSM Note" and "report to council."
   - **Pioneer bonus for DLYW paths**: Extra points multiplier for walking a DLYW research path
     (separate from the standard rarity tier system). Incentivises users to seek out contested routes
     and generate evidence — aligns perfectly with the core gamification principle.
