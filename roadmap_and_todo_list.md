@@ -116,8 +116,10 @@ deliberately on hold** (decided 2026-07-01, reaffirmed 2026-07-03) — no point 
 whose first impression is "no paths near me" or "I don't understand what I'm looking at." The
 gate is now a cluster of four map-fundamentals items, not just candidate detection, ranked by
 priority in Phase 2.5/4 below: (1) the `footway`/User-Agent Overpass bugs — **fixed and confirmed
-2026-07-03**; (2) map colour legend — **not yet built**; (3) re-fetch PRoW data on movement —
-**not yet built**; (4) default zoom/centring for walking — **not yet built**. Candidate (Tier 2)
+2026-07-03**; (2) map colour legend — **✔ built 2026-07-03**; (3) re-fetch PRoW data on movement —
+**not yet built, the one remaining item**; (4) default zoom/centring, all activity types — **✔
+built 2026-07-03**. Legend and zoom/centring are not yet visually confirmed on-device (phone
+disconnected at build time), though automated tests and build both pass. Candidate (Tier 2)
 detection quality itself is no longer the binding constraint — real field data 2026-07-03 (21
 confirmed paths, 0 Tier 2 candidates in a 2km radius) suggests the confirmed/unconfirmed split
 alone may already be "good enough," pending the three remaining fixes above. 188 tests pass;
@@ -428,15 +430,15 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
          a debounce so panning doesn't fire a new Overpass query on every frame. Blocking because
          a tester who walks further than ~1km from their start point will silently stop seeing
          new paths, with no indication why.
-      3. **Default zoom/centring wrong for walking** *(found 2026-07-03, Chris's Lacock walk)* —
-         the map's default zoom level is too far out for walking (and likely other slow-travel
-         modes); it needs a closer default that shows path-level detail. The map should also stay
-         centred on the user's live position by default while a walk is in progress, only
-         breaking from that when the user deliberately pans to look around — currently it doesn't
-         re-centre automatically as you move, which combined with the too-distant default zoom
-         makes it easy to lose track of where you are relative to nearby paths. Blocking because
-         this is a first-impression usability problem, not a data problem — no amount of correct
-         PRoW data fixes a map a tester can't read at a glance.
+      3. **Default zoom/centring, wrong for all activity types** *(found 2026-07-03, Chris's
+         Lacock walk; ✔ 2026-07-03 — not walking-specific, applies equally to cyclist/horse
+         rider/4×4)* — default zoom raised from 13.0 to 16.0 for path-level detail; the map now
+         auto-follows the live position while any activity type is being recorded, breaking off
+         only on a manual pan/zoom, and resuming on recentre-tap or starting a new recording.
+         Implemented via `MapController.mapEventStream`, checking `MapEventSource` to distinguish
+         user-driven pans from MOROW's own programmatic moves. 4 new tests; 195 tests passing;
+         verified via `flutter analyze` and `flutter build apk --debug`. **Not yet visually
+         confirmed on-device** — phone was disconnected at the time.
 - [ ] Instrument and measure:
       - Walk completion rate (target >90%)
       - GPX upload success rate (target >95%)
@@ -893,6 +895,22 @@ These are worth keeping but not yet prioritised:
     any aggregate PRoW condition/backlog stats (some councils do, as genuine public documents)
     rather than scraping their live case tracker — consistent with the project's existing
     document-first, community-before-code approach (see the Candidate PRoW detection section).
+  - **Finding real groups to approach (researched 2026-07-03)** — several Wiltshire parish
+    footpath groups are already active and identifiable via web search: the **Brinkworth
+    Footpath Group** (works with landowners on clearance/improvement), the **Downton Society**
+    (the parish council has delegated general PRoW maintenance to this volunteer-run group), and
+    **Wiltshire Ramblers' Path Clearance Team** (monthly organised clearance). Rather than
+    cold-approaching these individually, the better route in is asking Wiltshire's **Rights of
+    Way team** (`rightsofway@wiltshire.gov.uk`) directly — the Footpath toolkit says they already
+    offer "support, inspiration and advice" to these groups, so they can point at whichever are
+    active specifically near Corsham/Lacock, a single warm introduction rather than several cold
+    ones. Each Area Board's **Local Highways and Footway Improvement Group** is a second possible
+    route in via funding-application records. Sources: [Brinkworth Parish
+    Council](https://brinkworthparishcouncil.gov.uk/footpath-group/), [Downton Parish
+    Council](https://downtonparishcouncil.gov.uk/your-community/footpaths), [Wiltshire
+    Ramblers](https://www.wiltsswindonramblers.org.uk/index.php/south-wiltshire-ramblers/footpath-work),
+    [Wiltshire Council Area Board
+    Grants](https://www.wiltshire.gov.uk/article/6145/Area-Board-Grants).
 - **Ramblers "Don't Lose Your Way" deep integration** — Beyond the initial contact (Phase 6),
   potential deeper features once a relationship is established:
   - **DLYW path layer**: Overlay DLYW research/claimed paths on the MOROW map so users can

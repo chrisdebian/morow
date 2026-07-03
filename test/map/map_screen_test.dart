@@ -551,6 +551,111 @@ void main() {
     expect(find.text('Public footpath'), findsOneWidget);
   });
 
+  group('follows the live position while recording', () {
+    late StreamController<LatLng> positionController;
+
+    setUp(() {
+      positionController = StreamController<LatLng>.broadcast();
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'osm_data_licence_shown': true,
+        'access_disclaimer_shown': true,
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => positionController.stream);
+    });
+
+    tearDown(() => positionController.close());
+
+    LatLng centerOf(WidgetTester tester) => tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera
+        .center;
+
+    testWidgets('recentres the map on each new GPS fix', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      positionController.add(const LatLng(53.5, -2.5));
+      await tester.pump();
+
+      expect(centerOf(tester), const LatLng(53.5, -2.5));
+    });
+
+    testWidgets('a manual pan stops the map from following', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      await tester.drag(find.byType(FlutterMap), const Offset(-80, -80));
+      await tester.pump();
+      final afterPan = centerOf(tester);
+
+      positionController.add(const LatLng(60, -10));
+      await tester.pump();
+
+      expect(centerOf(tester), afterPan);
+      expect(centerOf(tester), isNot(const LatLng(60, -10)));
+    });
+
+    testWidgets('tapping recentre resumes following after a manual pan', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      await tester.drag(find.byType(FlutterMap), const Offset(-80, -80));
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('recentre_fab')));
+      await tester.pumpAndSettle();
+
+      positionController.add(const LatLng(53.7, -2.7));
+      await tester.pump();
+
+      expect(centerOf(tester), const LatLng(53.7, -2.7));
+    });
+
+    testWidgets('starting a new recording resumes following', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+      await tester.drag(find.byType(FlutterMap), const Offset(-80, -80));
+      await tester.pump();
+
+      // Stop, then start a new recording.
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      positionController.add(const LatLng(53.9, -2.9));
+      await tester.pump();
+
+      expect(centerOf(tester), const LatLng(53.9, -2.9));
+    });
+  });
+
   testWidgets('about dialog shows MOROW full name and repo URL', (
     tester,
   ) async {

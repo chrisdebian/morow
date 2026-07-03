@@ -63,7 +63,11 @@ class _DefaultLocationService implements LocationService {
 class _MapScreenState extends State<MapScreen> {
   static const _ukCenter = LatLng(52.5, -1.5);
   static const _initialZoom = 6.0;
-  static const _userZoom = 13.0;
+  // Path-level detail — the previous 13.0 was city-scale, not useful for
+  // any activity type (walker/cyclist/horse rider/4×4) trying to see
+  // individual paths and gates. Not activity-specific: all recording modes
+  // need to be able to read the map at a glance, not just walkers.
+  static const _userZoom = 16.0;
 
   final _mapController = MapController();
   final _walkRecorder = WalkRecorder();
@@ -73,6 +77,7 @@ class _MapScreenState extends State<MapScreen> {
   late final OsmTraceUploader _traceUploader;
   late final WalkedWaysRepository _walkedWaysRepo;
   StreamSubscription<LatLng>? _gpsSubscription;
+  StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
 
   LocationPermissionStatus? _permissionStatus;
@@ -81,6 +86,11 @@ class _MapScreenState extends State<MapScreen> {
   Set<int> _walkedWayIds = {};
   bool _recentring = false;
   LatLng? _currentPosition;
+  // Whether the map should keep re-centring on the live position while a
+  // walk/ride/cycle/drive is being recorded. Any manual pan/zoom the user
+  // makes turns this off (they're deliberately looking around), and it's
+  // re-enabled by starting a new recording or tapping recentre.
+  bool _followingPosition = true;
 
   @override
   void initState() {
@@ -91,6 +101,11 @@ class _MapScreenState extends State<MapScreen> {
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
     _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
+    _mapEventSubscription = _mapController.mapEventStream.listen((event) {
+      if (event.source != MapEventSource.mapController) {
+        _followingPosition = false;
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowAccessDisclaimer());
       unawaited(_initialiseLocation());
@@ -132,6 +147,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _gpsSubscription?.cancel().ignore();
+    _mapEventSubscription?.cancel().ignore();
     _recordingTimer?.cancel();
     super.dispose();
   }
@@ -189,11 +205,15 @@ class _MapScreenState extends State<MapScreen> {
       final actType = _activityType;
       if (actType == null) return;
       _walkRecorder.startWalk(actType);
+      _followingPosition = true;
       _gpsSubscription = widget.locationService.getPositionStream().listen((
         pos,
       ) {
         _walkRecorder.addPoint(pos);
         _currentPosition = pos;
+        if (_followingPosition) {
+          _mapController.move(pos, _mapController.camera.zoom);
+        }
         if (mounted) setState(() {});
       });
       _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -301,6 +321,7 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
     _mapController.move(position, _userZoom);
+    _followingPosition = true;
     setState(() => _currentPosition = position);
   }
 
