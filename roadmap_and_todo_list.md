@@ -854,6 +854,39 @@ These are worth keeping but not yet prioritised:
   evidence for a group's own audit or funding application. Would need outreach to understand
   whether existing groups (Wiltshire's rights-of-way team can point to active ones) see any value
   in this before committing design time — a "nice idea" until validated with an actual group.
+  - **Hotspot/cluster detection from MOROW's own report data** *(noted 2026-07-03)* — once
+    condition reports accumulate, periodically look for (a) repeat reports on the same path
+    (probably means it wasn't fixed, or is a chronic problem worth escalating), and (b)
+    geographic clusters of several *different* reported problems in one area (signals a
+    parish/area needing general volunteer attention, not just an isolated fix). Effectively a
+    crowd-sourced, continuous version of the manual "audit your paths" step the toolkit
+    describes parish groups doing once at the start. Output would be a "here's what's
+    outstanding in your area" summary aimed at the relevant parish group (or the council's
+    Rights of Way wardens, who already have parish-level contacts per the toolkit). **Cold-start
+    dependency**: needs a real critical mass of reports to produce meaningful clusters — not
+    buildable while there's essentially one user (Chris); a dependency to track, not a blocker
+    to note down.
+  - **Parish groups as MOROW's tester population** *(noted 2026-07-03)* — a better answer to
+    Phase 2.5's "who do we recruit" question than cold-recruiting random walkers/friends: parish
+    volunteer groups already care about exactly this data, are locally organised, and would give
+    feedback grounded in real stewardship needs rather than casual use. Natural pairing with the
+    hotspot idea above — a group shown "here's what MOROW found in your parish" has an
+    immediate, concrete reason to engage and test.
+  - **Do not scrape council case-tracking systems (2026-07-03 decision)** — considered and
+    rejected scraping tools like Wiltshire's MyWilts to source "what's already been reported"
+    data. Two problems: (1) **licensing** — these are internal case-management systems, not
+    published open data, with no stated reuse licence and likely terms of use prohibiting bulk
+    extraction; multiplied across ~150 highway authorities probably running ~10+ different
+    vendor systems, scraping would be both legally murky and a huge ongoing maintenance burden.
+    (2) It isn't actually duplicating MOROW's own data even if licensing were resolved — a
+    council's case tracker records *workflow/resolution status*, not the precise GPS-tagged,
+    photo-backed, walker-context reports MOROW generates; the two datasets are complementary,
+    not overlapping. **Decision**: build hotspot/cluster detection entirely on MOROW's own
+    first-party report data (which we fully own, no licensing question). If council-side context
+    for a specific area is wanted, **ask** the Rights of Way team directly whether they publish
+    any aggregate PRoW condition/backlog stats (some councils do, as genuine public documents)
+    rather than scraping their live case tracker — consistent with the project's existing
+    document-first, community-before-code approach (see the Candidate PRoW detection section).
 - **Ramblers "Don't Lose Your Way" deep integration** — Beyond the initial contact (Phase 6),
   potential deeper features once a relationship is established:
   - **DLYW path layer**: Overlay DLYW research/claimed paths on the MOROW map so users can
