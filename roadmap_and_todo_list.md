@@ -423,6 +423,12 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - Path discovery behaviour (do users find nearby PRoW without prompting?)
       - Early retention (do users return for a second walk within 7 days?)
 - [ ] Record findings; write a brief validation report; decide whether to proceed to Phase 3 or iterate first
+- [ ] **Re-fetch PRoW data on map movement, not just app launch** *(found 2026-07-03 — see
+      Technical Debt)* — `fetchNearby` currently only runs once at startup, centred on the GPS
+      fix at that moment. Needs a re-fetch triggered by either significant map pan/zoom (for
+      browsing away from your current location) or by distance walked since the last fetch (for
+      genuinely moving beyond the original ~2km radius during a long walk). Likely needs a
+      debounce so panning doesn't fire a new Overpass query on every frame.
 
 **Findings so far (Chris, Pixel 10, 2026-07-01):**
 - No Settings screen exists to change activity type after onboarding — see new item above.
@@ -477,6 +483,14 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
   spinner and failure SnackBar so the button never again looks like it's doing nothing (✔
   2026-07-01). WiFi-based positioning accuracy itself is outside the app's control — if this
   recurs, the practical fix is testing outdoors with clear sky view, not further code changes.
+- **PRoW data only ever fetched once, at app launch — confirmed 2026-07-03**: panning the map to
+  a different town (Lacock, well outside the ~2km fetch radius drawn around Corsham) showed no
+  paths at all, not even a "loading" state — because `_initialiseLocation()` in `map_screen.dart`
+  only calls `ProwService.fetchNearby` once, at startup, centred on the GPS position at that
+  moment. There is no re-fetch on map pan, nor on significant movement while walking. A genuine
+  relaunch *does* refetch (centred on wherever you are at that moment), so this only bites when
+  browsing the map away from your current position, or after walking far enough that the original
+  radius no longer covers you. **Not yet fixed** — see new item below.
 
 ---
 
