@@ -45,61 +45,70 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sign in')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Sign in with OpenStreetMap',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'MOROW uses your OpenStreetMap account to upload GPS traces '
-              'and track your walks. You will be taken to the OpenStreetMap '
-              'website to sign in — no new account is needed if you already '
-              'have one.',
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Once you have signed in and authorised MOROW, you should '
-              'return to this screen automatically. If the OpenStreetMap '
-              "page stays open instead, just tap your device's Back "
-              'button once to come back to MOROW — this is a known '
-              'browser quirk, not a sign that something has gone wrong.',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            const SizedBox(height: 32),
-            if (_error != null) ...[
-              Text(
-                _error!,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+    return PopScope(
+      canPop: !_loading,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !_loading) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Signing in, please wait…')),
+        );
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Sign in')),
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'Sign in with OpenStreetMap',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _loading ? null : () => unawaited(_login()),
-                child: _loading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Sign in with OpenStreetMap'),
+              const Text(
+                'MOROW uses your OpenStreetMap account to upload GPS traces '
+                'and track your walks. You will be taken to the OpenStreetMap '
+                'website to sign in — no new account is needed if you already '
+                'have one.',
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'Once you have signed in and authorised MOROW, you should '
+                'return to this screen automatically. If the OpenStreetMap '
+                "page stays open instead, just tap your device's Back "
+                'button once to come back to MOROW — this is a known '
+                'browser quirk, not a sign that something has gone wrong.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+              const SizedBox(height: 32),
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _loading ? null : () => unawaited(_login()),
+                  child: _loading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Sign in with OpenStreetMap'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-01  
+\*\*Last updated:\*\* 2026-07-03  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -874,7 +874,11 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### External library limitations
 
-- **`flutter_web_auth_2` doesn't reliably close the Android browser tab after a successful OAuth callback** *(noted 2026-07-01, tested on Pixel 10 with Firefox)* — the OSM sign-in itself completes correctly (confirmed via logcat: MainActivity resumes and the login proceeds), but Firefox's Custom Tab window sometimes remains on top afterwards, requiring one Back press to reveal the app underneath. This is a known, still-open upstream issue ([ThexXTURBOXx/flutter_web_auth_2#158](https://github.com/ThexXTURBOXx/flutter_web_auth_2/issues/158), also #83 specifically re: Firefox), not a MOROW bug. Some report `5.0.0-alpha.3` fixes it (switches Android from "Custom Tabs" to "Auth Tabs"), but that requires Android App Links domain verification and multiple users report it still doesn't fully resolve. Decided not to chase the alpha package for now — added on-screen guidance instead (`login_screen.dart`) so users aren't left guessing. Revisit once the package has a stable release addressing this.
+- **`flutter_web_auth_2` doesn't reliably close the Android browser tab after a successful OAuth callback** *(noted 2026-07-01, tested on Pixel 10 with Firefox; two further variants confirmed via logcat 2026-07-03)* — the OSM sign-in itself completes correctly server-side every time (token exchange succeeds), but the visible handoff back to MOROW is flaky in at least two distinct ways:
+  1. **Same-task, tab-lingers variant** (2026-07-01) — Firefox's Custom Tab window remains on top afterwards, requiring one Back press to reveal the app underneath.
+  2. **App backgrounded, no route to pop** (2026-07-03) — the Custom Tab closes and `MainActivity` resumes correctly, but a Back press landing in that instant finds no in-app route to pop, so Android sends the whole app to the home screen instead; the token had already been saved by then, so re-opening the app shows the user as signed in with no explanation of what happened. Mitigated with a `PopScope` guard on `LoginScreen` (see CHANGELOG) that intercepts Back while sign-in is in progress.
+  3. **Separate-task variant** (2026-07-03) — confirmed via logcat that the OAuth callback activity can launch in a brand new Android task instead of the task Firefox's Custom Tab is running in; the new task closes itself correctly (redirect caught, token exchange proceeds), but nothing tells the orphaned Custom Tab in the original task to close. The user is left looking at Firefox, and pressing Back navigates **within the browser's own page history** back to the OSM authorise page, never reaching MOROW's code at all — the `PopScope` fix from variant 2 cannot help here, since Flutter never sees the back-press.
+  All three are the same underlying upstream issue ([ThexXTURBOXx/flutter_web_auth_2#158](https://github.com/ThexXTURBOXx/flutter_web_auth_2/issues/158), also #83 specifically re: Firefox), not a MOROW bug — non-deterministic, and which variant you hit seems to depend on Android's task-affinity handling at the moment the redirect fires. Some report `5.0.0-alpha.3` fixes it (switches Android from "Custom Tabs" to "Auth Tabs"), but that requires Android App Links domain verification and multiple users report it still doesn't fully resolve; **decided again 2026-07-03 not to chase the alpha package** — Chris's call, prioritising a mainstream/stable dependency for a user-facing auth flow over an unreliable alpha fix. Revisit only once the package has a stable release addressing this.
 
 ---
 
