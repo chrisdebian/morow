@@ -37,7 +37,11 @@ void main() {
   });
 
   group('ProwDesignation.fromHighwayValue', () {
-    test('maps footpath, bridleway, and cycleway', () {
+    test('maps footway, footpath, bridleway, and cycleway', () {
+      expect(
+        ProwDesignation.fromHighwayValue('footway'),
+        ProwDesignation.publicFootpath,
+      );
       expect(
         ProwDesignation.fromHighwayValue('footpath'),
         ProwDesignation.publicFootpath,

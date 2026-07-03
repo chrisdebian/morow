@@ -655,6 +655,18 @@ Goal: Users can flag map quality issues discovered during walks.
     Definitive Map conflation (item 2), future loop-closing (item 4), and the tap-to-inspect
     legend UI so users can see *why* a way is flagged as a candidate (mentioned in the earlier
     "first step" note but not yet built for either tier).
+  - **Field test 2026-07-03 (Corsham, real device):** two independent bugs discovered while
+    testing this pass, both fixed and confirmed on-device — see CHANGELOG. (1) The Overpass
+    highway-type filter only recognised `footpath`, not the OSM-standard `footway`, making most
+    real confirmed PRoW paths (10/10 sampled `prow_ref`-tagged ways nearby were `footway`)
+    invisible regardless of position. (2) Overpass silently returned HTTP 406 for every request
+    from the app (curl to the same endpoint succeeded), traced to a missing `User-Agent` header;
+    `fetchNearby` had no error logging at all, so this looked identical to "no paths nearby."
+    With both fixed: 307 Overpass elements → 305 ways classified, **21 confirmed, 0 Tier 2
+    candidates** in a real ~2km radius around Corsham. The 0 candidates result is a genuine data
+    point, not a bug — confirms the `fixme`/`note`-text signal alone is too narrow to catch much
+    in practice, as suspected when it was scoped. Confirmed PRoW paths (including the specific
+    CORM117 way used as the test case) now render correctly on-device.
 - [ ] StreetComplete-style task prompts (optional stretch goal)
 - [ ] **Community governance model** — before condition reporting ships, define who reviews contested path reports, what happens when a condition flag is disputed, and how moderation decisions are made. Even a lightweight model ("maintainer reviews flagged reports; community forum for disputes") needs to be written down. Relevant to the Ramblers partnership, where evidence quality matters.
 

@@ -53,7 +53,11 @@ void main() {
 
   test('returns empty list on network exception', () async {
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenThrow(Exception('no network'));
 
     final ways = await service.fetchNearby(_centre);
@@ -62,7 +66,11 @@ void main() {
 
   test('returns empty list on non-200 status', () async {
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response('error', 503));
 
     final ways = await service.fetchNearby(_centre);
@@ -77,7 +85,11 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -104,7 +116,11 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -121,7 +137,11 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -136,7 +156,11 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -154,7 +178,37 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final ways = await service.fetchNearby(_centre);
+      expect(ways, hasLength(1));
+      expect(ways.single.confirmed, isTrue);
+      expect(ways.single.designation, ProwDesignation.publicFootpath);
+    },
+  );
+
+  test(
+    'a way with highway=footway and prow_ref is confirmed (real-world '
+    'CORM117 case, confirmed via Overpass 2026-07-03 — footway is the '
+    'OSM-standard tag, footpath is a rare synonym)',
+    () async {
+      final body = _overpassBody([
+        _elementWithTags(
+          tags: {'highway': 'footway', 'prow_ref': 'CORM117'},
+          geometry: [_node(51.5, -0.1), _node(51.51, -0.11)],
+        ),
+      ]);
+      when(
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -175,7 +229,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -195,7 +253,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -211,7 +273,11 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -232,7 +298,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -255,7 +325,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -273,7 +347,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -295,7 +373,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -317,7 +399,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -340,7 +426,11 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(any(), body: any(named: 'body')),
+        () => mockClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -360,7 +450,11 @@ void main() {
       ],
     });
     when(
-      () => mockClient.post(any(), body: any(named: 'body')),
+      () => mockClient.post(
+        any(),
+        headers: any(named: 'headers'),
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);

@@ -28,7 +28,7 @@ enum ProwDesignation {
   /// legal access, so they are not guessed here and return null.
   static ProwDesignation? fromHighwayValue(String? value) {
     return switch (value) {
-      'footpath' => publicFootpath,
+      'footway' || 'footpath' => publicFootpath,
       'bridleway' => publicBridleway,
       'cycleway' => publicCycleway,
       _ => null,
