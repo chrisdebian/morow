@@ -587,6 +587,32 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
 
 Goal: Users can flag map quality issues discovered during walks.
 
+- [ ] **Purpose-explaining onboarding screen** *(noted 2026-07-04, Chris testing on Pixel 10:
+      "The purpose of MOROW isn't obvious to future users, it just looks like a map")* — the only
+      first-run screen today is `ActivityProfileScreen` (pick Walker/Cyclist/Horse rider/4×4), which
+      never explains what MOROW is for; a new user drops straight into a bare-looking OSM map. Add
+      a single welcome screen before the activity picker covering:
+      1. **What MOROW is for** — one or two sentences on exploring/logging/preserving/promoting
+         PRoW, not a generic mapping/navigation app.
+      2. **Why submitting GPX traces to OSM matters** — the app's walk-logging isn't just a
+         personal record; ground-truthed GPX traces are a genuine, concrete contribution back to
+         OSM (see Phase 4's existing GPX auto-upload baseline and the Settled Decisions in Part 1).
+         Needs to land as a clear, motivating "your walk helps everyone" message, not a buried
+         technical detail.
+      3. **Which ways need surveying, and why** — tie in to the map colour legend (shipped
+         2026-07-03) and the Tier 2 candidate-PRoW rendering (dashed amber, "unconfirmed") above:
+         the onboarding message should set up *why* some paths look different on the map, so the
+         legend isn't the first time a user encounters that distinction.
+      Keep to one screen, not a multi-page tour, until real user feedback says otherwise.
+      **Open question flagged alongside this (2026-07-04):** given point 3 above puts more UI
+      weight on "which ways need surveying", this may also need revisiting whether Tier 2 PRoW
+      candidate detection is good enough yet to lean on — see the 2026-07-03 field test result
+      (0 Tier 2 candidates found in a real ~2km radius around Corsham, `fixme`/`note`-text signal
+      alone confirmed too narrow) and the still-deferred endpoint-alignment/waymarker-proximity/
+      Definitive Map conflation signals further down this phase. Worth an explicit decision on
+      whether to invest in those before or alongside this onboarding work, rather than shipping
+      onboarding copy that oversells detection quality the app doesn't yet have.
+
 *Reordered 2026-07-03: the map colour legend now leads this phase — it, alongside the two
 Phase 2.5 map-fundamentals fixes, is what's actually blocking wider tester recruitment right
 now, not the OSM-contribution features further down.*
