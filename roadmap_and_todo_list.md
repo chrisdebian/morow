@@ -127,16 +127,12 @@ lint and build are clean.
 
 ### Still to be decided in Phase 0
 
-- [ ] **Release cadence** *(noted 2026-07-01)* — MOROW has shipped exactly one tagged release
-      (`v0.4.0-beta.1`, 2026-06-30). Today's field-testing session alone produced a substantial
-      list of real fixes (PRoW candidate detection, Settings screen, current-position marker,
-      walk history overflow, OSM attribution) that are all sitting unreleased on `main` — the same
-      "lots of fixes, nothing shipped" situation that caused real frustration on TrailDigi earlier
-      today before v0.4.3 was cut. Need an actual policy: how often to tag (weekly? after N
-      fixes? after each field-testing session?), and whether release.yml needs the same
-      self-hosted-runner treatment TrailDigi's did before it's trustworthy for MOROW too. Chris
-      to decide the cadence; not blocking today's work, but should be settled before Phase 2.5
-      recruitment resumes so testers aren't stuck on a stale build.
+- [x] **Release cadence — decided 2026-07-04**: event-driven, not calendar-driven. Tag a release
+      whenever a field-testing session (or any work) produces real user-facing fixes — not a fixed
+      weekly schedule, not a batch threshold. Directly targets the actual failure mode (fixes
+      sitting unreleased on `main` for days while testers are stuck on a stale build), which had
+      already recurred twice (TrailDigi before v0.4.3, MOROW before v0.4.0). v0.4.0 (2026-07-04)
+      was the first release cut under this policy.
 - [x] Gamification mechanics — **settled** (✔ 2026-05-21)
       - **Base points:** 1 point per 100m walked on an eligible path.
       - **Rarity multiplier (3 tiers):**

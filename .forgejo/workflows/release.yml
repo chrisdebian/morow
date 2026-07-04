@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v0.4.0) — required for manual dispatch since github.ref_name would otherwise be the branch name'
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-apk:
+    name: Build APK and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .flutter-version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      # No release keystore exists yet — this builds debug-signed, same as
+      # every MOROW release so far. Revisit once the app moves beyond
+      # sideload distribution.
+      - name: Build release APK
+        run: flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk
+
+      - name: Enable releases on repo and create release
+        id: create_release
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          curl -sf -X PATCH \
+            "https://codeberg.org/api/v1/repos/morow/morow" \
+            -H "Authorization: token ${{ secrets.CODEBERG_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d '{"has_releases":true}' > /dev/null
+          RESPONSE=$(python3 -c "
+          import urllib.request, json
+          body = {
+            'tag_name': '$TAG',
+            'name': 'MOROW $TAG',
+            'body': (
+              'See [CHANGELOG.md](https://codeberg.org/morow/morow/src/branch/main/CHANGELOG.md) '
+              'for what is new and '
+              '[roadmap\\_and\\_todo\\_list.md](https://codeberg.org/morow/morow/src/branch/main/roadmap_and_todo_list.md) '
+              'for what is planned.'
+            ),
+            'draft': False,
+            'prerelease': True,
+          }
+          req = urllib.request.Request(
+            'https://codeberg.org/api/v1/repos/morow/morow/releases',
+            data=json.dumps(body).encode(),
+            headers={
+              'Authorization': 'token ${{ secrets.CODEBERG_TOKEN }}',
+              'Content-Type': 'application/json',
+            },
+            method='POST',
+          )
+          with urllib.request.urlopen(req) as r:
+            print(json.load(r)['id'])
+          ")
+          echo "release_id=${RESPONSE}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK asset
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_ID: ${{ steps.create_release.outputs.release_id }}
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          curl -sf -X POST \
+            "https://codeberg.org/api/v1/repos/morow/morow/releases/${RELEASE_ID}/assets?name=morow-${TAG#v}.apk" \
+            -H "Authorization: token ${{ secrets.CODEBERG_TOKEN }}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary "@${APK}"
