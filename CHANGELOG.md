@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-07-04
+
 ### Fixed
 
 - **Overpass silently rejected every request from the app with HTTP 406, while curl/browser requests to the identical endpoint succeeded** — the Dart `http` package sends no `User-Agent` by default, unlike curl; Overpass (like the wider OSM ecosystem) expects API clients to self-identify. `ProwService.fetchNearby` failed silently on every call as a result (see the "silent failure" fix above), masking the `footway` bug below behind what looked like a data problem. Added a descriptive `User-Agent` and explicit `Content-Type: application/x-www-form-urlencoded` header to the Overpass POST request. Confirmed fixed on-device 2026-07-03: the known CORM117 path (and 20 other confirmed PRoW ways) now render correctly.
