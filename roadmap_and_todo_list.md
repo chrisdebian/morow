@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-04  
+\*\*Last updated:\*\* 2026-07-05  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -200,6 +200,15 @@ lint and build are clean.
 ---
 
 ## Part 3 — Open Work
+
+### Critical — Known Bugs
+
+- [ ] **HIGH PRIORITY — walk history data loss**: three walks that were previously visible in
+      walk history disappeared (reported by Chris, 2026-07-04, during field testing on Pixel
+      10). No repro steps captured yet — needs investigation into local SQLite storage,
+      sync/backend interaction, and whether this correlates with any recent app update or
+      device event. Data loss bugs are release-blocking; treat ahead of other Phase 2.5 items
+      until root cause is found.
 
 ### Phase 0 — Remaining Tasks
 
