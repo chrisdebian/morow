@@ -914,6 +914,14 @@ These are worth keeping but not yet prioritised:
     feedback grounded in real stewardship needs rather than casual use. Natural pairing with the
     hotspot idea above — a group shown "here's what MOROW found in your parish" has an
     immediate, concrete reason to engage and test.
+  - **Area-level path condition statistic** *(noted 2026-07-05)* — a summary stat per area (e.g.
+    parish or council ward) showing what percentage of ways are in good health across
+    signage/access/surface condition, derived from MOROW's own condition reports. Directly
+    complements the hotspot/cluster idea above (same underlying data, aggregated differently) and
+    gives parish volunteer groups an at-a-glance prioritisation tool — "your area is at 62% good
+    condition, worst gaps are X and Y" — rather than a list of individual reports they have to
+    triage themselves. Same cold-start dependency as the hotspot idea: needs enough condition
+    reports accumulated per area to be meaningful, not buildable solo.
   - **Do not scrape council case-tracking systems (2026-07-03 decision)** — considered and
     rejected scraping tools like Wiltshire's MyWilts to source "what's already been reported"
     data. Two problems: (1) **licensing** — these are internal case-management systems, not
