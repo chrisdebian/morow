@@ -1011,7 +1011,7 @@ These are worth keeping but not yet prioritised:
   Visually engaging; worth prototyping in Phase 3.
 - **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
   Dependent on licensing being resolved.
-- **Offline map support (county packs)** — Full pre-downloaded county/region tile and path packs; deferred. Core offline (GPS + walk-start cache) is handled in Phase 1/2.
+- **Offline map support (county packs)** — Full pre-downloaded county/region tile and path packs; deferred. Core offline (GPS + walk-start cache) is handled in Phase 1/2. **Note (2026-07-05):** once the silent-Overpass-failure fix (Critical — Known Bugs) makes load failures visible to users, expect this to surface as a direct user request — "let me download the area before I leave home" is the natural next ask once people can see the data didn't load, especially for rural PRoW walks in areas with poor signal. Worth revisiting sooner than "deferred" once that error state ships.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
