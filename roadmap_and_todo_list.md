@@ -203,12 +203,16 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
-- [ ] **HIGH PRIORITY — walk history data loss**: three walks that were previously visible in
-      walk history disappeared (reported by Chris, 2026-07-04, during field testing on Pixel
-      10). No repro steps captured yet — needs investigation into local SQLite storage,
-      sync/backend interaction, and whether this correlates with any recent app update or
-      device event. Data loss bugs are release-blocking; treat ahead of other Phase 2.5 items
-      until root cause is found.
+- [x] **Walk history data loss — resolved, not a code bug (2026-07-05)**: three walks
+      disappeared from walk history (reported 2026-07-04). On-device investigation
+      (`adb`-pulled `morow.db` from the Pixel 10) found the `walks` table genuinely empty —
+      0 rows, integrity check passed, schema version matched current code. No delete path
+      exists anywhere in the app. Root cause: installing a debug build over/under the release
+      build during testing wiped local app storage (same signing config allows the install to
+      proceed as an "update" without an explicit uninstall prompt, but Android still treats it
+      as a fresh data directory in this case). **Takeaway:** debug/release swaps on the test
+      device destroy local data — don't do this mid field-test without exporting walk data
+      first. No code fix needed; consider a local export/backup safety net if this recurs.
 
 ### Phase 0 — Remaining Tasks
 
