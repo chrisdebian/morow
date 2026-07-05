@@ -890,6 +890,7 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
 - **Parish volunteer path group support** *(noted 2026-07-03, from Wiltshire Council's "Footpath
   toolkit" PDF)* — a genuinely different persona from MOROW's current individual-walker focus.
   The toolkit describes an existing, organised community structure: parish-level volunteer
