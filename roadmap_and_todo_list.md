@@ -214,6 +214,17 @@ lint and build are clean.
       device destroy local data — don't do this mid field-test without exporting walk data
       first. No code fix needed; consider a local export/backup safety net if this recurs.
 
+- [ ] **Silent Overpass failure — no user-facing error state** *(High — found 2026-07-05,
+      Chris noticed path data sometimes missing from the map with no explanation)*.
+      `ProwService.fetchNearby()` (`lib/prow/prow_service.dart`) catches any request
+      exception and any non-200 HTTP response, logs to `debugPrint` only, and returns an
+      empty list `[]` either way. `MapScreen` has no way to distinguish "genuinely no paths
+      here" from "the Overpass call failed" — the user just sees an empty map/no legends,
+      with nothing to explain why. Needs: propagate a failure/error state out of
+      `fetchNearby()` (e.g. a sealed result type or nullable-vs-empty-list distinction)
+      and surface it in `MapScreen` as a visible banner/snackbar (e.g. "Couldn't load path
+      data — check your connection and try again"), rather than failing silently.
+
 ### Phase 0 — Remaining Tasks
 
 - [ ] Approach OSMF and OSMUK — sub-tasks:
