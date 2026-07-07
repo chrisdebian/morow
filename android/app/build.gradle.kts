@@ -25,11 +25,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("MOROW_KEYSTORE_PATH")
+            storeFile = if (keystorePath != null) file(keystorePath) else null
+            storePassword = System.getenv("MOROW_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("MOROW_KEY_ALIAS")
+            keyPassword = System.getenv("MOROW_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Only sign with the release keystore if credentials are available;
+            // otherwise fall back to debug signing so `flutter run --release`
+            // still works for local iteration without the keystore present.
+            if (System.getenv("MOROW_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }

@@ -205,16 +205,49 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
-- [x] **Walk history data loss — resolved, not a code bug (2026-07-05)**: three walks
+- [x] **Walk history data loss — root cause actually fixed (2026-07-07), initial 2026-07-05 diagnosis was incomplete**: three walks
       disappeared from walk history (reported 2026-07-04). On-device investigation
       (`adb`-pulled `morow.db` from the Pixel 10) found the `walks` table genuinely empty —
       0 rows, integrity check passed, schema version matched current code. No delete path
-      exists anywhere in the app. Root cause: installing a debug build over/under the release
-      build during testing wiped local app storage (same signing config allows the install to
-      proceed as an "update" without an explicit uninstall prompt, but Android still treats it
-      as a fresh data directory in this case). **Takeaway:** debug/release swaps on the test
-      device destroy local data — don't do this mid field-test without exporting walk data
-      first. No code fix needed; consider a local export/backup safety net if this recurs.
+      exists anywhere in the app. Original diagnosis (2026-07-05) blamed debug/release swaps
+      in general and stopped at "don't do this mid field-test" as the takeaway, with no code
+      fix. **Chris reported the wipe recurring (2026-07-07)**, prompting a proper root-cause
+      dig rather than re-applying the same "just be careful" advice. Actual cause: MOROW had
+      no dedicated release keystore — `release` build type signed with whatever `debug`
+      keystore was present on the machine doing the build (`android/app/build.gradle.kts`,
+      previously `signingConfig = signingConfigs.getByName("debug")` with a `TODO: Add your
+      own signing config`). Android's debug keystore is auto-generated **per machine** and
+      was never shared/committed — so a build compiled on Chris's laptop and a build compiled
+      via Codeberg CI (or any prior manual build-and-upload) carry genuinely different signing
+      certificates. Installing a build with a different certificate than what's already on the
+      device can't be treated as a normal update; the effective uninstall-then-reinstall wipes
+      local data. This isn't a one-off — it recurs any time a build from a different source
+      lands on the same device, which explains the repeat report.
+      **Fixed 2026-07-07**: generated a dedicated MOROW release keystore (`morow-release.jks`,
+      alias `morow`, 2048-bit RSA, valid 10,000 days), stored outside any repo at
+      `~/dev/morow-keystore/` (gitignored patterns already covered `*.keystore` but not this
+      exact path/name — kept well clear regardless). `build.gradle.kts` now reads
+      `MOROW_KEYSTORE_PATH`/`MOROW_KEYSTORE_PASSWORD`/`MOROW_KEY_ALIAS`/`MOROW_KEY_PASSWORD`
+      env vars for the release signing config (falls back to debug signing if unset, so local
+      `flutter run --release` still works without the keystore present) — same pattern
+      TrailDigi already uses successfully. `release.yml` decodes a `KEYSTORE_BASE64` CI secret
+      to a temp file, builds with the env vars set, then deletes the temp file. Four CI secrets
+      (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) set via the Codeberg
+      API directly (`PUT /repos/{owner}/{repo}/actions/secrets/{name}` — no browser step
+      needed, confirmed working). Verified locally both ways: fallback path still produces a
+      working debug-signed APK (51.4 MB); real signing path produces an APK whose actual
+      certificate (`apksigner verify --print-certs`, not `keytool -jarfile` which doesn't
+      understand APK Signature Scheme v2+) matches the keystore's fingerprint exactly
+      (`7B:0F:08:7F:...`). **One-time transition cost, flagged to Chris in advance**: the next
+      release build will carry a different certificate than whatever's currently on the Pixel
+      10 (still debug-signed from before this fix), so installing it will wipe data *once* —
+      after that, every future build (laptop or CI) shares the same certificate and updates
+      preserve data normally. Export anything worth keeping from the phone before that first
+      new-keystore install. **`docs/keystore_backup.md` or equivalent still needed** — the
+      keystore file and its passwords currently exist only in `~/dev/morow-keystore/` on this
+      machine; losing it would mean losing the ability to publish updates to the same signing
+      identity ever again (same class of risk TrailDigi already flagged and mitigated via a
+      LastPass backup — MOROW's keystore needs the same treatment, not yet done).
 
 - [ ] **Silent Overpass failure — no user-facing error state** *(High — found 2026-07-05,
       Chris noticed path data sometimes missing from the map with no explanation)*.

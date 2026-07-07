@@ -35,11 +35,21 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      # No release keystore exists yet — this builds debug-signed, same as
-      # every MOROW release so far. Revisit once the app moves beyond
-      # sideload distribution.
+      - name: Decode keystore
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release.jks
+
       - name: Build release APK
+        env:
+          MOROW_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.jks
+          MOROW_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          MOROW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          MOROW_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk
+
+      - name: Remove keystore from disk
+        if: always()
+        run: rm -f android/app/release.jks
 
       - name: Enable releases on repo and create release
         id: create_release
