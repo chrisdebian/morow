@@ -35,7 +35,22 @@ android {
         }
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     buildTypes {
+        debug {
+            // Separate applicationId so debug builds install alongside the
+            // release app rather than over it — debug builds are always
+            // debug-signed (a different certificate from the release
+            // keystore below), so without this, installing a debug build
+            // after a release build (or vice versa) would silently wipe
+            // local data. Same root cause class as the release keystore
+            // fix, covering the debug-vs-release case specifically.
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "MOROW Debug")
+        }
         release {
             // Only sign with the release keystore if credentials are available;
             // otherwise fall back to debug signing so `flutter run --release`

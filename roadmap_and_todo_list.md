@@ -247,7 +247,27 @@ lint and build are clean.
       keystore file and its passwords currently exist only in `~/dev/morow-keystore/` on this
       machine; losing it would mean losing the ability to publish updates to the same signing
       identity ever again (same class of risk TrailDigi already flagged and mitigated via a
-      LastPass backup — MOROW's keystore needs the same treatment, not yet done).
+      LastPass backup — MOROW's keystore needs the same treatment, not yet done). *(Backup
+      drafted as two split Gmail emails 2026-07-07, pending move to a LastPass secure note once
+      LastPass is back up.)*
+
+      **Follow-up fix, same day: separate applicationId for debug builds.** The keystore fix
+      only covers release-to-release installs sharing the same certificate. Chris's actual
+      testing routine also mixes in debug builds (`flutter run`, or streamed installs during a
+      session) — those still fall back to debug signing (a different certificate from the
+      release keystore), so swapping between a debug build and a release build would still wipe
+      data even after the keystore fix. Closed that gap too: `debug` build type now gets
+      `applicationIdSuffix = ".debug"` (→ `org.morow.morow.debug`, installs as a fully separate
+      app from the `org.morow.morow` release app) plus a distinguishing label ("MOROW Debug" via
+      a `resValue` override of `@string/app_name`, since `AndroidManifest.xml`'s `android:label`
+      was previously a hardcoded literal). Verified via `aapt dump badging` on both real builds
+      — debug: `org.morow.morow.debug` / "MOROW Debug"; release: `org.morow.morow` / "MOROW",
+      unaffected. **Trade-off worth knowing, not a bug**: debug and release are now genuinely
+      separate apps with separate, non-shared data — walk history built up via debug streaming
+      won't appear in the release app and vice versa. That's the intended fix (no more silent
+      wipes), but it does mean "one continuous history regardless of which build installed it"
+      is no longer possible by design — decide deliberately if that split is acceptable, rather
+      than being surprised by it later.
 
 - [ ] **Silent Overpass failure — no user-facing error state** *(High — found 2026-07-05,
       Chris noticed path data sometimes missing from the map with no explanation)*.
@@ -342,7 +362,10 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       OSM" mission (Part 1 Philosophy), not just the code path in isolation.
 - [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
 - [x] **Upload queue and status indicator** — all 5 steps complete; history shows cloud icons per walk (✔ 2026-06-01)
-      state (Queued / Uploading / Complete / Failed); retry automatically on reconnect;
+      state (Queued / Uploading / Complete / Failed). *(Correction, 2026-07-07: the line above
+      originally said "retry automatically on reconnect" — that's not what Step 4 actually
+      built. Retry only fires once, from `MapScreen.initState()`, i.e. on app cold start. There
+      is no reconnect listener and nothing periodic.)*
       current fire-and-forget baseline gives no feedback if the upload silently fails.
       Implementation plan (each step = one commit):
       - [x] Step 1: Add `UploadStatus` enum (`pending/uploading/uploaded/failed`) + field to `Walk` (commit 8edc5b6)
@@ -350,6 +373,32 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       - [x] Step 3: Change `OsmTraceUploader.uploadTrace` → `Future<bool>` (true=success) (commit de83087)
       - [x] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start (commit 20dbdeb)
       - [x] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off) (commit 5676085)
+
+- [ ] **Critical (found 2026-07-07): an unsynced walk can be lost forever, not just locally** —
+      surfaced while discussing the keystore/data-loss fix above: Chris's actual priority isn't
+      preserving on-device history for its own sake, it's making sure every walk reaches OSM and
+      MOROW's own backend (`walks`/`walk_ways`) — the local database is meant to be a cache, not
+      the source of truth. But the upload/retry mechanism doesn't hold up that guarantee: there is
+      no server-side pending queue — `_retryPendingUploads()` reads the walk's own local SQLite
+      row to know it needs retrying, and only runs once, at `MapScreen.initState()` (app cold
+      start). If a walk finishes with no signal (common in the field — that's the normal case,
+      not the edge case, same class of assumption already flagged for PillarPoint's OAuth sync),
+      its `pending`/`failed` record sits on the device until the app is next opened *with* a
+      connection. If local data is wiped for any reason before that — not just the keystore
+      signing issue fixed above, but equally an uninstall, device loss, or user error — the walk
+      never reaches OSM or MOROW's backend at all. It isn't recoverable from either server, because
+      neither ever received it.
+      **Proposed fixes** (not yet built, no priority order decided):
+      - Retry on network connectivity change (e.g. `connectivity_plus` listener), not just app
+        launch — most realistic for someone who finishes a walk out of signal and the phone
+        reconnects passively before the app is next opened.
+      - Periodic background retry check while the app is open, not just once at `initState`.
+      - A clear, persistent "N walks not yet uploaded" indicator (not just per-row cloud icons
+        buried in history) — so an accumulating backlog is visible, not silent.
+      - Longer-term, more robust option: none of the above changes the fundamental fact that the
+        *only* durable copy before a successful upload is on the device. Worth a deliberate
+        decision on whether that's an acceptable risk profile for a "give back to OSM" app, or
+        whether it's worth the bigger lift of a true offline-durable queue.
 - [x] **OSM source tagging for MOROW contributions** — `morow` added to `tags` field on every
       GPS trace upload (commit ed359cf); activity type retained as second tag.
       Phase 4 changeset contributions should also include `created_by=MOROW` in changeset
