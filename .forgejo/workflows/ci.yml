@@ -14,7 +14,7 @@ concurrency:
 jobs:
   docs-check:
     name: Docs sanity check
-    runs-on: ubuntu-latest
+    runs-on: codeberg-medium
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +27,7 @@ jobs:
 
   flutter:
     name: Flutter — analyse, test, build
-    runs-on: ubuntu-latest
+    runs-on: codeberg-medium
 
     steps:
       - uses: actions/checkout@v4
