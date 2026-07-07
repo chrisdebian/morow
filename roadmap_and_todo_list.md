@@ -701,16 +701,21 @@ now, not the OSM-contribution features further down.*
         genuinely-used channel, not a dead-end form. Wiltshire's authority-slug entry in the future
         lookup table should point at MyWilts specifically, not a generic contact form.
       Re-walkable confirmation by the same user triggers the **Pathfinder** badge.
-      **Research note (2026-07-07): OSM tagging for "almost impassable"** — checked the current
-      `smoothness=*` key on the OSM wiki. There's no literal "almost impassable" value; the scale
-      runs excellent → good → intermediate → bad → very_bad → horrible → very_horrible →
-      **impassable**, so `very_horrible` ("tracks with deep ruts and other obstacles that need a
-      ground clearance of at least 24 cm") is the closest existing standard equivalent to what a
-      user might mean by "almost impassable" — not something to propose as a new tag, since a
-      fitting value already exists on an established key. Worth keeping the report-reason wording
-      aligned with real `smoothness` values (or `obstacle=*`/`barrier=*` for a specific blockage)
-      rather than inventing new vocabulary, so reports translate cleanly if ever surfaced as an
-      OSM edit suggestion rather than just a Note.
+      **Research note (2026-07-07, corrected same day): OSM tagging for "almost impassable"** —
+      first pass wrongly pointed at `smoothness=*`, which is about physical surface roughness for
+      vehicle ground clearance (potholes, ruts) — not what a walker means by a blocked or
+      overgrown path. The actually-relevant key is **`obstacle=*`**, whose values line up closely
+      with this feature's existing reason list: `obstacle=vegetation` ("movement hard due to
+      overgrown vegetation") matches "overgrown" directly; `obstacle=fallen_tree`, `obstacle=hole`,
+      `obstacle=unevenness` cover other physical blockages; `barrier=*` is the recommended key for
+      a specific point obstruction (a locked gate, a new fence); `access=no` for genuinely blocked
+      passage. Usefully, the `obstacle` wiki page explicitly recommends **against** tagging an
+      obstacle unless it can reasonably be expected to persist for years — which validates this
+      feature's existing design of posting an OSM **Note** (not a permanent tag edit) for a
+      walker's one-off "blocked today" report, rather than suggesting a tag-based alternative.
+      Worth keeping the report-reason wording aligned with real `obstacle=*` values where there's
+      a clean match, so reports translate sensibly if ever surfaced as a suggested tag edit rather
+      than just a Note.
       **Research note (2026-07-07): can users see/overlay GPX traces they've already submitted
       to OSM?** — yes. OSM's API v0.6 supports this directly: `GET /api/0.6/user/gpx_files` lists
       all traces owned by the authenticated user; `GET /api/0.6/gpx/{id}/data` downloads the full
