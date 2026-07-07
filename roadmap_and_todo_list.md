@@ -102,6 +102,8 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 ## Part 2 — Current Status
 
+**⚠️ CI has never actually run (found 2026-07-07 fact-check)** — `ci.yml`/`release.yml`/`backend.yml` exist and Actions is enabled, but zero runs have ever executed (confirmed via the Actions API: `total_count: 0`), because no runner has ever been available to this repo. Every merge and release to date has been unverified by lint, tests, or the coverage threshold. See the Critical entry in "CI / build gaps" below for the full diagnosis and fix (same self-hosted-runner approach that fixed PillarPoint's identical problem the same day).
+
 **Current Phase: Phase 1 and Phase 2 (including Phase 2.6 backend deployment) complete — Phase
 2.5 (validation and field testing) actively underway**
 
@@ -280,7 +282,7 @@ Goal: Working "hello map" on Android and iOS. No gamification yet.
       (yellow/blue/red/purple/green); `ProwRepository` interface for test injection. (✔ 2026-05-28)
 - [x] README.md (mission, non-goals, getting started, build instructions) (✔ 2026-05-24)
 - [x] CONTRIBUTING.md (✔ 2026-05-22)
-- [x] Basic CI: lint, build, test (✔ 2026-05-22 — dart format, flutter analyze, flutter test --coverage, 80% threshold, debug APK build in Forgejo Actions)
+- [ ] Basic CI: lint, build, test — **workflow files exist and Actions is enabled, but no run has ever actually executed** (see Critical finding, 2026-07-07 fact-check, in the CI/build gaps section below). The "✔ 2026-05-22" below reflects the workflow files being written and committed correctly, not CI having ever verified anything.
 
 ---
 
@@ -1113,6 +1115,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### CI / build gaps (identified 2026-06-27)
 
+- [ ] **Critical (found 2026-07-07 fact-check): MOROW's Actions have never run, not once** — `ci.yml`, `release.yml`, and `backend.yml` all exist, are correctly triggered on `push`/`pull_request` to `main`, and `GET /repos/morow/morow` confirms `has_actions: true`. But `GET /repos/morow/morow/actions/tasks` returns `{"workflow_runs":[],"total_count":0}` — zero runs, ever, including for pushes made minutes before this check. Root cause: `GET /repos/morow/morow/actions/runners` returns an empty list `[]` — **no runner is available to this repo at all.** TrailDigi's and PillarPoint's self-hosted runners are each registered specifically for their own repo (confirmed via the same API for both), so neither is visible to MOROW; Codeberg's shared `codeberg-medium` tier apparently never picked up a single job either (unclear why — possibly a labelling mismatch, not yet investigated). **Practical effect: every merge and release to date has gone completely unverified by CI** — lint, format, tests, and the 80% coverage threshold have never actually been checked by anything except local runs. Same root cause class as PillarPoint's CI being fully broken (fixed 2026-07-07 via a dedicated self-hosted runner) — the fix is proven and repeatable: register a new runner scoped to `morow/morow` via `GET /repos/morow/morow/actions/runners/registration-token` (confirmed working, no browser step needed), run it as its own systemd service (not sharing TrailDigi's or PillarPoint's runner, to avoid the cache-directory and tool-path collisions hit during PillarPoint's fix), and point `runs-on:` at a label unique to it. **Not yet fixed — flagging for a decision on whether to apply the same fix now.**
 - **`INTERNET` permission missing from main manifest** — `android/app/src/main/AndroidManifest.xml` only declared location permissions; `INTERNET` appeared only in the debug/profile overlay manifests which are not included in release builds. A release APK would have had no network access at all, breaking OSM OAuth, PRoW queries, GPX upload, and the backend API. **Fixed 2026-06-27.**
 - **`pubspec.yaml` version `1.0.0+1` doesn't match roadmap version `0.4`** — synchronise to e.g. `0.4.0+1` so diagnostic reports match the roadmap phase.
 - **Backend CI (`backend.yml`) has no Python dependency vulnerability scan** — ruff and pytest run but no `pip-audit` check. Add `pip install pip-audit && pip-audit` step alongside the existing checks.
