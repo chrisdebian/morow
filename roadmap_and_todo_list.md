@@ -701,6 +701,25 @@ now, not the OSM-contribution features further down.*
         genuinely-used channel, not a dead-end form. Wiltshire's authority-slug entry in the future
         lookup table should point at MyWilts specifically, not a generic contact form.
       Re-walkable confirmation by the same user triggers the **Pathfinder** badge.
+      **Research note (2026-07-07): OSM tagging for "almost impassable"** — checked the current
+      `smoothness=*` key on the OSM wiki. There's no literal "almost impassable" value; the scale
+      runs excellent → good → intermediate → bad → very_bad → horrible → very_horrible →
+      **impassable**, so `very_horrible` ("tracks with deep ruts and other obstacles that need a
+      ground clearance of at least 24 cm") is the closest existing standard equivalent to what a
+      user might mean by "almost impassable" — not something to propose as a new tag, since a
+      fitting value already exists on an established key. Worth keeping the report-reason wording
+      aligned with real `smoothness` values (or `obstacle=*`/`barrier=*` for a specific blockage)
+      rather than inventing new vocabulary, so reports translate cleanly if ever surfaced as an
+      OSM edit suggestion rather than just a Note.
+      **Research note (2026-07-07): can users see/overlay GPX traces they've already submitted
+      to OSM?** — yes. OSM's API v0.6 supports this directly: `GET /api/0.6/user/gpx_files` lists
+      all traces owned by the authenticated user; `GET /api/0.6/gpx/{id}/data` downloads the full
+      GPX file (no auth needed if the trace is public, auth required if private). Since MOROW
+      already uses OSM OAuth 2.0 for other features, this would reuse existing auth wiring rather
+      than needing anything new — a genuinely available building block for a "my previously
+      submitted traces" overlay layer, not just a hypothetical. Not scoped to a specific phase yet;
+      worth a decision on where it fits (Phase 4 OSM contribution, or a personal-history feature
+      closer to Phase 3).
 - [ ] **End-of-walk checklist/review** *(noted 2026-07-03, Lacock field walk)* — a companion
       screen to "Report an impassable path" above, but distinct in shape: rather than reporting
       each issue in the moment it's found, show a checklist at the end of a walk summarising every
