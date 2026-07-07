@@ -67,11 +67,12 @@ jobs:
       - name: Verify Alembic migration files parse
         env:
           DATABASE_URL: postgresql://morow:morow@localhost:5432/morow
-        run: python -c "
-import importlib.util, pathlib
-for f in pathlib.Path('alembic/versions').glob('*.py'):
-    spec = importlib.util.spec_from_file_location(f.stem, f)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    print(f'Migration {f.name} parsed OK')
-"
+        run: |
+          python -c "
+          import importlib.util, pathlib
+          for f in pathlib.Path('alembic/versions').glob('*.py'):
+              spec = importlib.util.spec_from_file_location(f.stem, f)
+              mod = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(mod)
+              print(f'Migration {f.name} parsed OK')
+          "
