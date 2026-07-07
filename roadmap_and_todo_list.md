@@ -247,9 +247,10 @@ lint and build are clean.
       keystore file and its passwords currently exist only in `~/dev/morow-keystore/` on this
       machine; losing it would mean losing the ability to publish updates to the same signing
       identity ever again (same class of risk TrailDigi already flagged and mitigated via a
-      LastPass backup — MOROW's keystore needs the same treatment, not yet done). *(Backup
-      drafted as two split Gmail emails 2026-07-07, pending move to a LastPass secure note once
-      LastPass is back up.)*
+      LastPass backup — MOROW's keystore needs the same treatment). *(Backup complete
+      2026-07-07: drafted as two split Gmail emails, moved into a LastPass secure note once
+      LastPass was back up, both emails deleted afterwards. Same safety margin TrailDigi's
+      keystore has.)*
 
       **Follow-up fix, same day: separate applicationId for debug builds.** The keystore fix
       only covers release-to-release installs sharing the same certificate. Chris's actual
