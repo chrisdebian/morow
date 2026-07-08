@@ -817,6 +817,60 @@ void main() {
     verifyNever(() => traceUploader.uploadTrace(uploadedWalk));
   });
 
+  testWidgets('retries pending walks when the app resumes', (tester) async {
+    final pendingWalk = Walk(
+      id: 'pending-1',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+    );
+    when(
+      () => walkRepository.listWalks(),
+    ).thenAnswer((_) async => [pendingWalk]);
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+    // The startup retry above already accounts for one call; only a
+    // subsequent resume should trigger a second one.
+    clearInteractions(traceUploader);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
+  });
+
+  testWidgets('does not retry on non-resumed lifecycle transitions', (
+    tester,
+  ) async {
+    final pendingWalk = Walk(
+      id: 'pending-1',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+    );
+    when(
+      () => walkRepository.listWalks(),
+    ).thenAnswer((_) async => [pendingWalk]);
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+    clearInteractions(traceUploader);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+
+    verifyNever(() => traceUploader.uploadTrace(pendingWalk));
+  });
+
   testWidgets('settings button navigates to the Settings screen', (
     tester,
   ) async {

@@ -375,28 +375,28 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       - [x] Step 4: `MapScreen` — save with `pending`, set `uploading` before upload, update to `uploaded`/`failed` after; retry `pending`/`failed` on app start (commit 20dbdeb)
       - [x] Step 5: `WalkHistoryScreen` — upload status icon in `_WalkTile` (cloud_queue/cloud_upload/cloud_done/cloud_off) (commit 5676085)
 
-- [ ] **Critical (found 2026-07-07): an unsynced walk can be lost forever, not just locally** —
+- [~] **Critical (found 2026-07-07): an unsynced walk can be lost forever, not just locally** —
       surfaced while discussing the keystore/data-loss fix above: Chris's actual priority isn't
       preserving on-device history for its own sake, it's making sure every walk reaches OSM and
       MOROW's own backend (`walks`/`walk_ways`) — the local database is meant to be a cache, not
-      the source of truth. But the upload/retry mechanism doesn't hold up that guarantee: there is
-      no server-side pending queue — `_retryPendingUploads()` reads the walk's own local SQLite
-      row to know it needs retrying, and only runs once, at `MapScreen.initState()` (app cold
-      start). If a walk finishes with no signal (common in the field — that's the normal case,
-      not the edge case, same class of assumption already flagged for PillarPoint's OAuth sync),
-      its `pending`/`failed` record sits on the device until the app is next opened *with* a
-      connection. If local data is wiped for any reason before that — not just the keystore
-      signing issue fixed above, but equally an uninstall, device loss, or user error — the walk
-      never reaches OSM or MOROW's backend at all. It isn't recoverable from either server, because
-      neither ever received it.
-      **Proposed fixes** (not yet built, no priority order decided):
-      - Retry on network connectivity change (e.g. `connectivity_plus` listener), not just app
-        launch — most realistic for someone who finishes a walk out of signal and the phone
-        reconnects passively before the app is next opened.
-      - Periodic background retry check while the app is open, not just once at `initState`.
-      - A clear, persistent "N walks not yet uploaded" indicator (not just per-row cloud icons
+      the source of truth. The original gap: `_retryPendingUploads()` reads the walk's own local
+      SQLite row to know it needs retrying, but only ran once, at `MapScreen.initState()` (app cold
+      start) — same class of assumption already flagged for PillarPoint's BMD sync, fixed there
+      2026-07-08 too.
+      **Fixed 2026-07-08** (mirrors the PillarPoint fix, same day):
+      - [x] Retry on app foreground return, not just cold start — `MapScreen` now mixes in
+        `WidgetsBindingObserver`, retries in `didChangeAppLifecycleState` on `resumed`.
+      - [x] Manual tap-to-retry — `WalkHistoryScreen`'s upload-status icon is tappable when
+        `pending`/`failed` and a `traceUploader` is available, retries that one walk immediately.
+      **Still open** (not built, no priority order decided):
+      - [ ] Retry on network connectivity change (e.g. `connectivity_plus` listener) rather than
+        only app-foreground — most realistic for someone who finishes a walk out of signal and the
+        phone reconnects passively while the app is already open in the background. Deferred
+        deliberately, same reasoning as PillarPoint: app-resume + manual covers the common field
+        case without a new dependency.
+      - [ ] A clear, persistent "N walks not yet uploaded" indicator (not just per-row cloud icons
         buried in history) — so an accumulating backlog is visible, not silent.
-      - Longer-term, more robust option: none of the above changes the fundamental fact that the
+      - [ ] Longer-term, more robust option: none of the above changes the fundamental fact that the
         *only* durable copy before a successful upload is on the device. Worth a deliberate
         decision on whether that's an acceptable risk profile for a "give back to OSM" app, or
         whether it's worth the bigger lift of a true offline-durable queue.

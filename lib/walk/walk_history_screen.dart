@@ -1,23 +1,51 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 
 class WalkHistoryScreen extends StatefulWidget {
-  const WalkHistoryScreen({required this.walkRepository, super.key});
+  const WalkHistoryScreen({
+    required this.walkRepository,
+    this.traceUploader,
+    super.key,
+  });
 
   final WalkRepository walkRepository;
+
+  /// When provided, pending/failed walks' upload-status icon becomes
+  /// tappable to retry the upload immediately, rather than waiting for the
+  /// next automatic retry (app resume/cold start — see `MapScreen`).
+  final OsmTraceUploader? traceUploader;
 
   @override
   State<WalkHistoryScreen> createState() => _WalkHistoryScreenState();
 }
 
 class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
-  late final Future<List<Walk>> _walksFuture;
+  late Future<List<Walk>> _walksFuture;
 
   @override
   void initState() {
     super.initState();
     _walksFuture = widget.walkRepository.listWalks();
+  }
+
+  Future<void> _retry(Walk walk) async {
+    final uploader = widget.traceUploader;
+    if (uploader == null) return;
+
+    final success = await uploader.uploadTrace(walk);
+    await widget.walkRepository.updateUploadStatus(
+      walk.id,
+      success ? UploadStatus.uploaded : UploadStatus.failed,
+    );
+    if (mounted) {
+      setState(() {
+        _walksFuture = widget.walkRepository.listWalks();
+      });
+    }
   }
 
   @override
@@ -36,7 +64,12 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: walks.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (_, index) => _WalkTile(walk: walks[index]),
+            itemBuilder: (_, index) => _WalkTile(
+              walk: walks[index],
+              onRetry: widget.traceUploader != null
+                  ? () => unawaited(_retry(walks[index]))
+                  : null,
+            ),
           );
         },
       ),
@@ -81,9 +114,14 @@ String formatWalkDistance(double metres) {
 }
 
 class _WalkTile extends StatelessWidget {
-  const _WalkTile({required this.walk});
+  const _WalkTile({required this.walk, this.onRetry});
 
   final Walk walk;
+
+  /// Called when the user taps this walk's upload-status icon while it's
+  /// [UploadStatus.pending] or [UploadStatus.failed]. `null` disables the
+  /// tap affordance (e.g. no uploader available).
+  final VoidCallback? onRetry;
 
   static (IconData, Color?) _uploadIcon(
     UploadStatus status,
@@ -118,7 +156,22 @@ class _WalkTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Icon(uploadIcon, size: 16, color: uploadColor),
+            if ((walk.uploadStatus == UploadStatus.pending ||
+                    walk.uploadStatus == UploadStatus.failed) &&
+                onRetry != null)
+              Tooltip(
+                message: 'Not yet uploaded — tap to retry',
+                child: InkWell(
+                  onTap: onRetry,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(uploadIcon, size: 16, color: uploadColor),
+                  ),
+                ),
+              )
+            else
+              Icon(uploadIcon, size: 16, color: uploadColor),
             Text(
               formatWalkDuration(walk.duration),
               style: textTheme.bodyMedium,

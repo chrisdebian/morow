@@ -60,7 +60,7 @@ class _DefaultLocationService implements LocationService {
   Stream<LatLng> getPositionStream() => _real.getPositionStream();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   static const _ukCenter = LatLng(52.5, -1.5);
   static const _initialZoom = 6.0;
   // Path-level detail — the previous 13.0 was city-scale, not useful for
@@ -119,11 +119,26 @@ class _MapScreenState extends State<MapScreen> {
       }
       _maybeRefetchProwData();
     });
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowAccessDisclaimer());
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads());
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A walk finishing with no signal is the normal field case, not the
+    // edge case — retrying only once at cold start (above) leaves it
+    // stuck until the app happens to be relaunched with a connection.
+    // Retrying on every foreground return covers the much more common
+    // "walked back into signal, app was already running in the
+    // background" case too. See roadmap: "an unsynced walk can be lost
+    // forever, not just locally".
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_retryPendingUploads());
+    }
   }
 
   // Debounced so continuous panning/movement fires one Overpass query after
@@ -186,6 +201,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _gpsSubscription?.cancel().ignore();
     _mapEventSubscription?.cancel().ignore();
     _recordingTimer?.cancel();
@@ -402,7 +418,10 @@ class _MapScreenState extends State<MapScreen> {
             tooltip: 'Walk history',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => WalkHistoryScreen(walkRepository: _walkRepo),
+                builder: (_) => WalkHistoryScreen(
+                  walkRepository: _walkRepo,
+                  traceUploader: _traceUploader,
+                ),
               ),
             ),
           ),

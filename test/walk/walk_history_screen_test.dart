@@ -4,15 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_repository.dart';
 
 class _MockWalkRepository extends Mock implements WalkRepository {}
 
-Widget _wrap(WalkRepository repo) => MaterialApp(
-  home: WalkHistoryScreen(walkRepository: repo),
-);
+class _MockOsmTraceUploader extends Mock implements OsmTraceUploader {}
+
+Widget _wrap(WalkRepository repo, {OsmTraceUploader? traceUploader}) =>
+    MaterialApp(
+      home: WalkHistoryScreen(
+        walkRepository: repo,
+        traceUploader: traceUploader,
+      ),
+    );
 
 Walk _walk({
   String id = '1',
@@ -31,6 +38,11 @@ Walk _walk({
 }
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(_walk());
+    registerFallbackValue(UploadStatus.pending);
+  });
+
   group('WalkHistoryScreen', () {
     late _MockWalkRepository repo;
 
@@ -140,6 +152,95 @@ void main() {
       await tester.pumpWidget(_wrap(repo));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.cloud_queue), findsOneWidget);
+    });
+
+    testWidgets(
+      'pending walk icon is not tappable when no traceUploader given',
+      (tester) async {
+        when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+        await tester.pumpWidget(_wrap(repo));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Not yet uploaded — tap to retry'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'tapping a pending walk icon retries the upload and shows uploaded',
+      (tester) async {
+        final uploader = _MockOsmTraceUploader();
+        final walk = _walk();
+        when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
+        when(
+          () => repo.updateUploadStatus(any(), any()),
+        ).thenAnswer((_) async {});
+        when(
+          () => uploader.uploadTrace(any()),
+        ).thenAnswer((_) async => true);
+
+        await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Not yet uploaded — tap to retry'));
+        await tester.pumpAndSettle();
+
+        verify(() => uploader.uploadTrace(walk)).called(1);
+        verify(
+          () => repo.updateUploadStatus(walk.id, UploadStatus.uploaded),
+        ).called(1);
+      },
+    );
+
+    testWidgets(
+      'tapping a failed walk icon retries and shows failed again on error',
+      (tester) async {
+        final uploader = _MockOsmTraceUploader();
+        final walk = _walk();
+        when(() => repo.listWalks()).thenAnswer(
+          (_) async => [
+            Walk(
+              id: walk.id,
+              activityType: walk.activityType,
+              startedAt: walk.startedAt,
+              endedAt: walk.endedAt,
+              uploadStatus: UploadStatus.failed,
+            ),
+          ],
+        );
+        when(
+          () => repo.updateUploadStatus(any(), any()),
+        ).thenAnswer((_) async {});
+        when(
+          () => uploader.uploadTrace(any()),
+        ).thenAnswer((_) async => false);
+
+        await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Not yet uploaded — tap to retry'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => repo.updateUploadStatus(walk.id, UploadStatus.failed),
+        ).called(1);
+      },
+    );
+
+    testWidgets('uploaded walk icon is never tappable', (tester) async {
+      final uploader = _MockOsmTraceUploader();
+      when(() => repo.listWalks()).thenAnswer(
+        (_) async => [
+          Walk(
+            id: '1',
+            activityType: ActivityType.walker,
+            startedAt: DateTime(2026),
+            uploadStatus: UploadStatus.uploaded,
+          ),
+        ],
+      );
+      await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Not yet uploaded — tap to retry'), findsNothing);
+      verifyNever(() => uploader.uploadTrace(any()));
     });
   });
 

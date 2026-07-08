@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Walk-upload retry on app resume, plus manual retry** — a walk that finished with no signal (the normal case in the field, not the edge case) previously only retried its upload once, at the next cold app start; if local data was lost before then (uninstall, device loss, user error) the walk never reached OSM or MOROW's backend at all, and wasn't recoverable from either. `MapScreen` now retries automatically whenever the app returns to the foreground, and the "not yet uploaded" icon on any walk in Walk history can be tapped to retry that walk immediately. Doesn't yet cover retry-on-reconnect while the app stays backgrounded, or a persistent "N walks pending" indicator — see roadmap.
+
 ## [0.4.0] - 2026-07-04
 
 ### Fixed
