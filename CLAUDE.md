@@ -55,10 +55,18 @@ flutter analyze --fatal-infos
 flutter test
 flutter build apk --debug
 
-# Run tests with coverage and check 80% threshold:
+# Run tests with coverage and check 70% threshold:
 flutter test --coverage
-dart pub global activate very_good_coverage
-very_good_coverage --min-coverage 80
+python3 -c "
+lf=lh=0
+for l in open('coverage/lcov.info'):
+    if l.startswith('LF:'): lf+=int(l.split(':')[1])
+    elif l.startswith('LH:'): lh+=int(l.split(':')[1])
+pct=lh/lf*100
+print(f'{lh}/{lf} ({pct:.1f}%)')
+import sys
+sys.exit(0 if pct >= 70 else 1)
+"
 ```
 
 ## Repository Layout

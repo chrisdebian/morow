@@ -58,8 +58,6 @@ def _fake_pool_with_stats(
     new_paths_row = {"cnt": new_paths}
     activities = activity_rows if activity_rows is not None else []
 
-    call_count = 0
-
     class _MultiConn:
         def __init__(self) -> None:
             self._call = 0
@@ -75,6 +73,7 @@ def _fake_pool_with_stats(
 
         def transaction(self):  # noqa: ANN201
             from tests.conftest import _FakeTransaction
+
             return _FakeTransaction()
 
     class _MultiPool:

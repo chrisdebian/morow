@@ -179,7 +179,10 @@ async def test_submit_walk_established_way_scores_1x(client: AsyncClient) -> Non
 @pytest.mark.asyncio
 async def test_submit_walk_multiple_ways_sums_correctly(client: AsyncClient) -> None:
     """Two pioneer ways; points summed in breakdown and total."""
-    ways = [_way(osm_way_id=1001, distance_m=200), _way(osm_way_id=1002, distance_m=300)]
+    ways = [
+        _way(osm_way_id=1001, distance_m=200),
+        _way(osm_way_id=1002, distance_m=300),
+    ]
     resp = await client.post(
         WALKS_URL, headers=_auth(), json=_body(distance_m=500, ways=ways)
     )

@@ -1,4 +1,3 @@
-import calendar
 from datetime import datetime, timezone
 
 import asyncpg
@@ -32,9 +31,7 @@ def _parse_period(period: str | None) -> tuple[datetime, datetime, str]:
             )
 
     label = f"{year}-{month:02d}"
-    last_day = calendar.monthrange(year, month)[1]
     start = datetime(year, month, 1, tzinfo=timezone.utc)
-    end = datetime(year, month, last_day, 23, 59, 59, 999999, tzinfo=timezone.utc)
     # Use exclusive upper bound (start of next month) to avoid edge-case drift.
     next_month = month % 12 + 1
     next_year = year + (1 if month == 12 else 0)
