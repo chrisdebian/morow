@@ -2,9 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/settings/settings_screen.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUpAll(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'MOROW',
+      packageName: 'org.morow.morow',
+      version: '0.5.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+  });
+
   group('SettingsScreen', () {
     testWidgets('shows the currently saved activity type as selected', (
       tester,
@@ -72,6 +83,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_circle), findsNothing);
+    });
+
+    testWidgets('shows the app version', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Version'), findsOneWidget);
+      expect(find.text('0.5.0'), findsOneWidget);
     });
   });
 

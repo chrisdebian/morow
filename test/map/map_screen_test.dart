@@ -14,6 +14,7 @@ import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockLocationService extends Mock implements LocationService {}
@@ -69,6 +70,13 @@ void main() {
         activityType: ActivityType.walker,
         startedAt: DateTime(2026),
       ),
+    );
+    PackageInfo.setMockInitialValues(
+      appName: 'MOROW',
+      packageName: 'org.morow.morow',
+      version: '0.5.0',
+      buildNumber: '1',
+      buildSignature: '',
     );
   });
 

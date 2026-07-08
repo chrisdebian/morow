@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/onboarding/activity_type_picker.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Settings screen — currently just activity type, reusing the onboarding
@@ -18,6 +19,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   ActivityType? _selected;
   bool _loading = true;
+  String _version = '';
 
   @override
   void initState() {
@@ -27,9 +29,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    final info = await PackageInfo.fromPlatform();
     if (!mounted) return;
     setState(() {
       _selected = ActivityType.fromPrefs(prefs.getString(kActivityTypeKey));
+      _version = info.version;
       _loading = false;
     });
   }
@@ -75,6 +79,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ActivityTypePicker(
                       selected: _selected,
                       onSelected: (type) => unawaited(_select(type)),
+                    ),
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Version'),
+                      trailing: Text(_version.isEmpty ? '…' : _version),
                     ),
                   ],
                 ),
