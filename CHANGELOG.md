@@ -9,9 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-07-08
+
 ### Added
 
 - **Walk-upload retry on app resume, plus manual retry** — a walk that finished with no signal (the normal case in the field, not the edge case) previously only retried its upload once, at the next cold app start; if local data was lost before then (uninstall, device loss, user error) the walk never reached OSM or MOROW's backend at all, and wasn't recoverable from either. `MapScreen` now retries automatically whenever the app returns to the foreground, and the "not yet uploaded" icon on any walk in Walk history can be tapped to retry that walk immediately. Doesn't yet cover retry-on-reconnect while the app stays backgrounded, or a persistent "N walks pending" indicator — see roadmap.
+
+### Fixed
+
+- **Installing a new release repeatedly wiped all local walk history and GPX tracks** — MOROW had no dedicated release keystore, so release builds were signed with whatever debug keystore happened to be on the machine that built them. Android's debug keystore is auto-generated per machine and was never shared, so a laptop-built APK and a CI-built APK carried different certificates — installing a build with a different certificate than what's on the device can't be treated as a normal update, so Android silently wipes local data instead. Added a dedicated release keystore (same pattern as TrailDigi); CI decodes it from a secret for release builds only, and deletes it afterwards. One-time cost: the very next install after this fix still wiped data (old cert to new cert), but every release after that shares the same certificate and updates normally.
+- **A debug build could still wipe release data (and vice versa) even after the keystore fix** — the keystore fix only covers release-to-release installs; a debug build still falls back to debug signing, a different certificate. Debug builds now get their own `applicationId` suffix (`.debug`) and a distinguishing "MOROW Debug" label, so a debug install is a fully separate app from a release install and can never collide with its data, regardless of signing.
 
 ## [0.4.0] - 2026-07-04
 
