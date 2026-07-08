@@ -30,7 +30,7 @@ class ProwService implements ProwRepository {
   );
 
   @override
-  Future<List<ProwWay>> fetchNearby(LatLng centre) async {
+  Future<List<ProwWay>?> fetchNearby(LatLng centre) async {
     final south = centre.latitude - _radiusDegrees;
     final north = centre.latitude + _radiusDegrees;
     final west = centre.longitude - _radiusDegrees;
@@ -75,7 +75,7 @@ class ProwService implements ProwRepository {
       );
     } on Exception catch (e) {
       debugPrint('ProwService.fetchNearby: request failed: $e');
-      return [];
+      return null;
     }
 
     if (response.statusCode != 200) {
@@ -83,7 +83,7 @@ class ProwService implements ProwRepository {
         'ProwService.fetchNearby: HTTP ${response.statusCode}: '
         '${response.body}',
       );
-      return [];
+      return null;
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;

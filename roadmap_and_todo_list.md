@@ -270,16 +270,18 @@ lint and build are clean.
       is no longer possible by design — decide deliberately if that split is acceptable, rather
       than being surprised by it later.
 
-- [ ] **Silent Overpass failure — no user-facing error state** *(High — found 2026-07-05,
-      Chris noticed path data sometimes missing from the map with no explanation)*.
-      `ProwService.fetchNearby()` (`lib/prow/prow_service.dart`) catches any request
-      exception and any non-200 HTTP response, logs to `debugPrint` only, and returns an
-      empty list `[]` either way. `MapScreen` has no way to distinguish "genuinely no paths
-      here" from "the Overpass call failed" — the user just sees an empty map/no legends,
-      with nothing to explain why. Needs: propagate a failure/error state out of
-      `fetchNearby()` (e.g. a sealed result type or nullable-vs-empty-list distinction)
-      and surface it in `MapScreen` as a visible banner/snackbar (e.g. "Couldn't load path
-      data — check your connection and try again"), rather than failing silently.
+- [x] **Silent Overpass failure — no user-facing error state** *(High — found 2026-07-05,
+      Chris noticed path data sometimes missing from the map with no explanation; fixed
+      2026-07-08, reproduced live via Overpass's public server genuinely timing out/rate-
+      limiting during a real device test)*. `ProwService.fetchNearby()` now returns `null`
+      on request failure (network error or non-200 response), distinct from an empty list
+      (a genuinely successful fetch with no nearby ways) — the nullable-vs-empty-list
+      distinction the note below already proposed. `MapScreen` shows a SnackBar ("Couldn't
+      load path data — OpenStreetMap's map service may be busy. Try again in a moment.")
+      with a Retry action on both the initial fetch and any move-triggered refetch, and
+      critically keeps showing whatever was last successfully loaded rather than clearing
+      the map to look empty — the old code would wipe already-loaded paths on a single
+      transient failure, which is exactly what happened during the reproduction.
 
 ### Phase 0 — Remaining Tasks
 

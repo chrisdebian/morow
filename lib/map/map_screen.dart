@@ -162,10 +162,29 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Future<void> _refetchProwData(LatLng center) async {
     final ways = await _prowRepo.fetchNearby(center);
     if (!mounted) return;
+    if (ways == null) {
+      // Keep showing whatever was last successfully loaded rather than
+      // clearing the map to look like "no paths here" - a failed refetch
+      // shouldn't erase data that's still perfectly valid.
+      _showProwFetchError(() => unawaited(_refetchProwData(center)));
+      return;
+    }
     setState(() {
       _prowWays = ways;
       _lastFetchCenter = center;
     });
+  }
+
+  void _showProwFetchError(VoidCallback onRetry) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text(
+          "Couldn't load path data — OpenStreetMap's map service may be "
+          'busy. Try again in a moment.',
+        ),
+        action: SnackBarAction(label: 'Retry', onPressed: onRetry),
+      ),
+    );
   }
 
   Future<void> _maybeShowAccessDisclaimer() async {
@@ -233,13 +252,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     ).wait;
     if (!mounted) return;
 
+    final prowWays = results.$1;
     setState(() {
       _activityType = activityType;
-      _prowWays = results.$1;
+      if (prowWays != null) _prowWays = prowWays;
       _walkedWayIds = results.$2;
       _currentPosition = position;
       _lastFetchCenter = position;
     });
+    if (prowWays == null) {
+      _showProwFetchError(() => unawaited(_refetchProwData(position)));
+    }
   }
 
   Future<void> _reloadActivityType() async {

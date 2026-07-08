@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A failed map data fetch showed no error and could silently wipe out paths already on screen** — `ProwService.fetchNearby()` swallowed both network errors and non-200 responses from OpenStreetMap's Overpass service, returning an empty list either way; `MapScreen` couldn't tell "genuinely no paths here" from "the fetch failed," so a single transient failure (Overpass being temporarily busy, which does happen) cleared any paths that were already showing, with nothing on screen to explain why. `fetchNearby()` now returns `null` specifically on failure; `MapScreen` keeps showing whatever was last successfully loaded and shows a "Couldn't load path data — OpenStreetMap's map service may be busy" message with a Retry button, on both the first load and any refetch while panning.
+
 ## [0.5.0] - 2026-07-08
 
 ### Added

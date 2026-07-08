@@ -36,5 +36,10 @@ class ProwWay {
 // typedef function would not be mockable.
 // ignore: one_member_abstracts
 abstract interface class ProwRepository {
-  Future<List<ProwWay>> fetchNearby(LatLng centre);
+  /// Returns `null` on request failure (network error or non-200 response),
+  /// distinct from an empty list (a genuinely successful fetch that found no
+  /// nearby ways) — callers should keep showing previously-loaded data and
+  /// surface an error on `null`, not clear the map to look like "nothing
+  /// here."
+  Future<List<ProwWay>?> fetchNearby(LatLng centre);
 }

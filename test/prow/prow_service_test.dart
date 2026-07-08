@@ -51,7 +51,7 @@ void main() {
     service = ProwService(client: mockClient);
   });
 
-  test('returns empty list on network exception', () async {
+  test('returns null on network exception', () async {
     when(
       () => mockClient.post(
         any(),
@@ -61,10 +61,10 @@ void main() {
     ).thenThrow(Exception('no network'));
 
     final ways = await service.fetchNearby(_centre);
-    expect(ways, isEmpty);
+    expect(ways, isNull);
   });
 
-  test('returns empty list on non-200 status', () async {
+  test('returns null on non-200 status', () async {
     when(
       () => mockClient.post(
         any(),
@@ -74,7 +74,7 @@ void main() {
     ).thenAnswer((_) async => http.Response('error', 503));
 
     final ways = await service.fetchNearby(_centre);
-    expect(ways, isEmpty);
+    expect(ways, isNull);
   });
 
   test('parses a valid footpath way', () async {
@@ -94,7 +94,7 @@ void main() {
 
     final ways = await service.fetchNearby(_centre);
     expect(ways, hasLength(1));
-    expect(ways.first.osmId, 1);
+    expect(ways!.first.osmId, 1);
     expect(ways.first.designation, ProwDesignation.publicFootpath);
     expect(ways.first.points, hasLength(2));
     expect(ways.first.points.first.latitude, closeTo(51.5, 0.0001));
@@ -125,7 +125,7 @@ void main() {
 
     final ways = await service.fetchNearby(_centre);
     expect(ways, hasLength(2));
-    expect(ways[1].designation, ProwDesignation.publicBridleway);
+    expect(ways![1].designation, ProwDesignation.publicBridleway);
     expect(ways[1].points, hasLength(3));
   });
 
@@ -164,7 +164,7 @@ void main() {
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
-    expect(ways.single.confirmed, isTrue);
+    expect(ways!.single.confirmed, isTrue);
   });
 
   test(
@@ -187,7 +187,7 @@ void main() {
 
       final ways = await service.fetchNearby(_centre);
       expect(ways, hasLength(1));
-      expect(ways.single.confirmed, isTrue);
+      expect(ways!.single.confirmed, isTrue);
       expect(ways.single.designation, ProwDesignation.publicFootpath);
     },
   );
@@ -213,7 +213,7 @@ void main() {
 
       final ways = await service.fetchNearby(_centre);
       expect(ways, hasLength(1));
-      expect(ways.single.confirmed, isTrue);
+      expect(ways!.single.confirmed, isTrue);
       expect(ways.single.designation, ProwDesignation.publicFootpath);
     },
   );
@@ -238,7 +238,7 @@ void main() {
 
       final ways = await service.fetchNearby(_centre);
       expect(ways, hasLength(1));
-      expect(ways.single.confirmed, isFalse);
+      expect(ways!.single.confirmed, isFalse);
       expect(ways.single.designation, ProwDesignation.publicFootpath);
     },
   );
@@ -306,7 +306,7 @@ void main() {
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
-      expect(ways.single.confirmed, isFalse);
+      expect(ways!.single.confirmed, isFalse);
       expect(ways.single.isCandidate, isTrue);
     },
   );
@@ -333,7 +333,7 @@ void main() {
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
-      expect(ways.single.isCandidate, isTrue);
+      expect(ways!.single.isCandidate, isTrue);
     },
   );
 
@@ -355,7 +355,7 @@ void main() {
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
-      expect(ways.single.isCandidate, isFalse);
+      expect(ways!.single.isCandidate, isFalse);
     },
   );
 
@@ -381,7 +381,7 @@ void main() {
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
-      expect(ways.single.isCandidate, isFalse);
+      expect(ways!.single.isCandidate, isFalse);
     },
   );
 
@@ -407,7 +407,7 @@ void main() {
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
-      expect(ways.single.isCandidate, isFalse);
+      expect(ways!.single.isCandidate, isFalse);
     },
   );
 
@@ -434,7 +434,7 @@ void main() {
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
-      expect(ways.single.confirmed, isTrue);
+      expect(ways!.single.confirmed, isTrue);
       expect(ways.single.isCandidate, isFalse);
     },
   );
