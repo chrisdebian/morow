@@ -402,6 +402,26 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
         *only* durable copy before a successful upload is on the device. Worth a deliberate
         decision on whether that's an acceptable risk profile for a "give back to OSM" app, or
         whether it's worth the bigger lift of a true offline-durable queue.
+      - [ ] **App-version-agnostic backup folder** *(raised by Chris, 2026-07-08, while
+        sideloading v0.5.0 — uninstalling the previous build to fix a cert mismatch wiped all
+        local walk history, exactly the class of loss this section is about)*. Idea: on app
+        start, check a folder outside the app's own storage (survives uninstall/reinstall,
+        unlike `getFilesDir()`/the SQLite DB) for a previous backup, and offer to restore from
+        it. Needs real design before building, not just a quick fix:
+        - Where the folder lives — Android's Scoped Storage means the app's own external-files
+          directory (`getExternalFilesDir()`) is *also* wiped on uninstall; a truly durable
+          location means either a user-picked folder via the Storage Access Framework (one-off
+          permission grant, persists across reinstalls) or the public Downloads/Documents tree
+          via `MediaStore`. Worth checking what PillarPoint's full backup/restore feature
+          (shipped 2026-07-08 the same day) already does for precedent, since the two apps hit
+          a related problem from different angles — that one is user-triggered export/import,
+          this one would be automatic detection-and-offer.
+        - When to check/offer — every cold start (mildly annoying if declined repeatedly) vs.
+          only when the local DB is unexpectedly empty (misses the case where new data arrived
+          then got wiped again).
+        - Write cadence — every walk, or periodic/on-app-background; more frequent writes cost
+          battery/IO, less frequent risks losing recent walks in exactly the scenario this is
+          meant to prevent.
 - [x] **OSM source tagging for MOROW contributions** — `morow` added to `tags` field on every
       GPS trace upload (commit ed359cf); activity type retained as second tag.
       Phase 4 changeset contributions should also include `created_by=MOROW` in changeset
