@@ -18,16 +18,18 @@ concurrency:
 jobs:
   release-apk:
     name: Build APK and publish release
-    runs-on: codeberg-medium
+    runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .flutter-version
+        run: |
+          FLUTTER_VERSION=$(cat .flutter-version)
+          curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
+          tar -xf /tmp/flutter.tar.xz -C "$HOME"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies
         run: flutter pub get
