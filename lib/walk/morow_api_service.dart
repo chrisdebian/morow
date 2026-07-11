@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:morow/auth/osm_auth_service.dart';
+import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
+import 'package:morow/walk/way_matcher.dart';
 
 const _requestTimeout = Duration(seconds: 10);
 
@@ -93,6 +95,51 @@ class MorowApiService implements WalkedWaysRepository {
           .toSet();
     } on Exception {
       return {};
+    }
+  }
+
+  @override
+  Future<bool> submitWalk(Walk walk, List<WayMatch> matches) async {
+    if (matches.isEmpty) return true;
+
+    try {
+      final jwt = await _getJwt();
+      if (jwt == null) return false;
+
+      final response = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/v1/walks'),
+            headers: {
+              'Authorization': 'Bearer $jwt',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'walk_id': walk.id,
+              'activity': walk.activityType.backendValue,
+              'started_at': walk.startedAt.toUtc().toIso8601String(),
+              'ended_at': (walk.endedAt ?? DateTime.now())
+                  .toUtc()
+                  .toIso8601String(),
+              'distance_m': walk.distanceMetres.round(),
+              'ways': [
+                for (final m in matches)
+                  {
+                    'osm_way_id': m.osmWayId,
+                    'distance_m': m.distanceM,
+                    'designation': m.designation.osmValue,
+                  },
+              ],
+            }),
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 401) {
+        await _clearJwt();
+        return false;
+      }
+      return response.statusCode == 201;
+    } on Exception {
+      return false;
     }
   }
 }

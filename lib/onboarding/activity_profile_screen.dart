@@ -17,6 +17,16 @@ enum ActivityType {
 
   String get prefsValue => name;
 
+  /// Value expected by the MOROW backend's `WalkSubmitRequest.activity`
+  /// field — distinct from [prefsValue] since the backend's naming
+  /// predates and doesn't match this enum's member names.
+  String get backendValue => switch (this) {
+    ActivityType.walker => 'walking',
+    ActivityType.cyclist => 'cycling',
+    ActivityType.horseRider => 'horse_riding',
+    ActivityType.fourByFour => 'driving',
+  };
+
   static ActivityType? fromPrefs(String? value) {
     if (value == null) return null;
     return ActivityType.values.where((e) => e.name == value).firstOrNull;

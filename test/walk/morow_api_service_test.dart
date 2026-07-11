@@ -5,7 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/auth/osm_auth_service.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/prow/prow_designation.dart';
 import 'package:morow/walk/morow_api_service.dart';
+import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/way_matcher.dart';
 
 class MockHttpClient extends Mock implements http.Client {}
 
@@ -198,6 +202,124 @@ void main() {
 
       final ids = await service.fetchWalkedWayIds();
       expect(ids, isEmpty);
+    });
+  });
+
+  group('submitWalk', () {
+    final walk = Walk(
+      id: 'walk-1',
+      activityType: ActivityType.walker,
+      startedAt: DateTime.utc(2026, 7, 11, 10),
+      endedAt: DateTime.utc(2026, 7, 11, 11),
+    );
+    final matches = [
+      const WayMatch(
+        osmWayId: 42,
+        distanceM: 500,
+        designation: ProwDesignation.publicFootpath,
+      ),
+    ];
+
+    test('returns true without a request when matches is empty', () async {
+      final result = await service.submitWalk(walk, const []);
+      expect(result, isTrue);
+      verifyNever(
+        () => client.post(any(), headers: any(named: 'headers')),
+      );
+    });
+
+    test('returns false when user is not logged in', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => null);
+
+      final result = await service.submitWalk(walk, matches);
+      expect(result, isFalse);
+    });
+
+    test('posts the walk and returns true on 201', () async {
+      when(
+        () => storage.read(key: 'morow_jwt'),
+      ).thenAnswer((_) async => 'cached-jwt');
+      when(
+        () => client.post(
+          Uri.parse('$_baseUrl/api/v1/walks'),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer((_) async => http.Response('{}', 201));
+
+      final result = await service.submitWalk(walk, matches);
+
+      expect(result, isTrue);
+      final captured =
+          verify(
+                () => client.post(
+                  Uri.parse('$_baseUrl/api/v1/walks'),
+                  headers: any(named: 'headers'),
+                  body: captureAny(named: 'body'),
+                ),
+              ).captured.single
+              as String;
+      final body = jsonDecode(captured) as Map<String, dynamic>;
+      expect(body['walk_id'], 'walk-1');
+      expect(body['activity'], 'walking');
+      expect(body['distance_m'], 0);
+      final ways = body['ways'] as List<dynamic>;
+      expect(ways, hasLength(1));
+      expect((ways.single as Map<String, dynamic>)['osm_way_id'], 42);
+      expect(
+        (ways.single as Map<String, dynamic>)['designation'],
+        'public_footpath',
+      );
+    });
+
+    test('returns false and clears JWT on 401', () async {
+      when(
+        () => storage.read(key: 'morow_jwt'),
+      ).thenAnswer((_) async => 'expired-jwt');
+      when(
+        () => client.post(
+          Uri.parse('$_baseUrl/api/v1/walks'),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer((_) async => http.Response('Unauthorised', 401));
+
+      final result = await service.submitWalk(walk, matches);
+
+      expect(result, isFalse);
+      verify(() => storage.delete(key: 'morow_jwt')).called(1);
+    });
+
+    test('returns false on non-201 response', () async {
+      when(
+        () => storage.read(key: 'morow_jwt'),
+      ).thenAnswer((_) async => 'cached-jwt');
+      when(
+        () => client.post(
+          Uri.parse('$_baseUrl/api/v1/walks'),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer((_) async => http.Response('error', 500));
+
+      final result = await service.submitWalk(walk, matches);
+      expect(result, isFalse);
+    });
+
+    test('returns false on network exception', () async {
+      when(
+        () => storage.read(key: 'morow_jwt'),
+      ).thenAnswer((_) async => 'cached-jwt');
+      when(
+        () => client.post(
+          Uri.parse('$_baseUrl/api/v1/walks'),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenThrow(Exception('no network'));
+
+      final result = await service.submitWalk(walk, matches);
+      expect(result, isFalse);
     });
   });
 }

@@ -29,6 +29,13 @@ void main() {
     test('fromPrefs returns null for null input', () {
       expect(ActivityType.fromPrefs(null), isNull);
     });
+
+    test('backendValue matches the MOROW backend WalkSubmitRequest values', () {
+      expect(ActivityType.walker.backendValue, 'walking');
+      expect(ActivityType.cyclist.backendValue, 'cycling');
+      expect(ActivityType.horseRider.backendValue, 'horse_riding');
+      expect(ActivityType.fourByFour.backendValue, 'driving');
+    });
   });
 
   group('ActivityProfileScreen', () {

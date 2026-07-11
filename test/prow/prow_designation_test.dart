@@ -211,6 +211,22 @@ void main() {
     });
   });
 
+  group('ProwDesignation.osmValue', () {
+    test('round-trips through fromOsmValue for every designation', () {
+      for (final d in ProwDesignation.values) {
+        expect(ProwDesignation.fromOsmValue(d.osmValue), d);
+      }
+    });
+
+    test('matches the exact OSM tag values', () {
+      expect(ProwDesignation.publicFootpath.osmValue, 'public_footpath');
+      expect(ProwDesignation.publicBridleway.osmValue, 'public_bridleway');
+      expect(ProwDesignation.byway.osmValue, 'byway_open_to_all_traffic');
+      expect(ProwDesignation.restrictedByway.osmValue, 'restricted_byway');
+      expect(ProwDesignation.publicCycleway.osmValue, 'public_cycleway');
+    });
+  });
+
   group('ProwDesignation.colour', () {
     test('each designation has a distinct colour', () {
       final colours = ProwDesignation.values.map((d) => d.colour).toSet();

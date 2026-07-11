@@ -18,6 +18,7 @@ import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
+import 'package:morow/walk/way_matcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MapScreen extends StatefulWidget {
@@ -160,8 +161,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refetchProwData(LatLng center) async {
-    final ways = await _prowRepo.fetchNearby(center);
+    final results = await (
+      _prowRepo.fetchNearby(center),
+      _walkedWaysRepo.fetchWalkedWayIds(),
+    ).wait;
     if (!mounted) return;
+    final ways = results.$1;
     if (ways == null) {
       // Keep showing whatever was last successfully loaded rather than
       // clearing the map to look like "no paths here" - a failed refetch
@@ -171,6 +176,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
     setState(() {
       _prowWays = ways;
+      // Union, not replace: fetchWalkedWayIds() silently returns an empty
+      // set on any network/auth failure (see MorowApiService), and there's
+      // no "unwalk" operation, so a transient failure here should never
+      // erase previously known walked-way state.
+      _walkedWayIds = {..._walkedWayIds, ...results.$2};
       _lastFetchCenter = center;
     });
   }
@@ -369,6 +379,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       walk.id,
       success ? UploadStatus.uploaded : UploadStatus.failed,
     );
+    if (!success) return;
+
+    // Tell MOROW's own backend which confirmed ways this walk covered, so
+    // the "needs survey" halo can clear for them. This is separate from
+    // the OSM trace upload above, which OSM's servers have no connection
+    // to MOROW's own way-tracking data.
+    final matches = WayMatcher.match(walk.points, _prowWays);
+    if (matches.isEmpty) return;
+    final submitted = await _walkedWaysRepo.submitWalk(walk, matches);
+    if (submitted && mounted) {
+      setState(() {
+        _walkedWayIds = {..._walkedWayIds, for (final m in matches) m.osmWayId};
+      });
+    }
   }
 
   Future<void> _retryPendingUploads() async {

@@ -35,6 +35,16 @@ enum ProwDesignation {
     };
   }
 
+  /// Inverse of [fromOsmValue] — the OSM `designation=*` tag value, used
+  /// when submitting a walked way back to the MOROW backend.
+  String get osmValue => switch (this) {
+    publicFootpath => 'public_footpath',
+    publicBridleway => 'public_bridleway',
+    byway => 'byway_open_to_all_traffic',
+    restrictedByway => 'restricted_byway',
+    publicCycleway => 'public_cycleway',
+  };
+
   bool isAllowedFor(ActivityType type) {
     return switch (this) {
       publicFootpath => type == ActivityType.walker,

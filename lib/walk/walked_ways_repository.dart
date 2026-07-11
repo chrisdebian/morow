@@ -1,6 +1,13 @@
+import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/way_matcher.dart';
+
 // Kept as an abstract interface for test injection via mocktail; a
 // typedef function would not be mockable.
-// ignore: one_member_abstracts
 abstract interface class WalkedWaysRepository {
   Future<Set<int>> fetchWalkedWayIds();
+
+  /// Submits a completed walk and the ways it covered to the MOROW
+  /// backend. Returns true on success. [matches] should already be
+  /// filtered to confirmed ways only — see [WayMatcher.match].
+  Future<bool> submitWalk(Walk walk, List<WayMatch> matches);
 }

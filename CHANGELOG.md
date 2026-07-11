@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Completed walks never told MOROW's own backend which paths were covered, so the "needs survey" halo could never clear** — `_saveAndUpload` only wrote locally and uploaded a raw GPX trace to OpenStreetMap, which has no connection to MOROW's own way-tracking data; `POST /api/v1/walks` was never called by anything in the app. Added a `WayMatcher` that matches a completed walk's GPS trace against nearby confirmed PRoW ways and submits the result to the backend after a successful OSM upload; the "needs survey" halo now updates immediately on a successful submission rather than only at the next app start. Walked-way data is also now re-fetched whenever nearby path data re-fetches while panning, not just once at startup.
+
 ## [0.6.0] - 2026-07-11
 
 ### Added
