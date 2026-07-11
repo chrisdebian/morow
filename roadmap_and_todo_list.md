@@ -205,6 +205,7 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
+- [ ] **"Walked" tracking is structurally disconnected from real usage — the core unsurveyed/needs-survey signal never updates** *(found 2026-07-11, investigated same day)* — the amber "needs survey" halo (added 2026-07-01/03, see Phase 2.5/4) is meant to distinguish confirmed-but-unwalked paths from ones already covered, driven by `_walkedWayIds` in `map_screen.dart`, which is populated once from the backend's `GET /api/v1/ways/history`. **Nothing in the app ever calls the matching `POST /api/v1/walks`** — `_saveAndUpload` only writes locally to SQLite and uploads a raw GPX trace directly to `api.openstreetmap.org`, which has no connection to MOROW's own backend. Net effect: completing a real walk never tells MOROW's backend that path is now surveyed, so the halo can never correctly clear — for real usage, `_walkedWayIds` is effectively always empty. Secondary compounding issue: `_walkedWayIds` is also only ever fetched once at `_initialiseLocation()`, never refreshed on pan/re-fetch, so even a correctly-populated value would go stale mid-session. Tertiary, smaller factor: the halo colour (`0xCCFF6F00`) sits close in hue to the `publicFootpath` designation colour (`0xFFFFD700`) at typical zoom, making it easy to miss even when it does render — plus `confirmed` gating means any real unsurveyed path lacking an OSM `designation`/`prow_ref` tag (a known, patchy data-quality gap) can never qualify for a halo regardless. **This is the actual reason wider testing has been held back** (Chris, 2026-07-11): GPX recording alone isn't a differentiator — other apps already do that well — MOROW's whole point is the PRoW-specific "what needs a visit" signal, and that loop isn't wired end-to-end yet. Fix: wire `_saveAndUpload`/`_uploadWalk` to actually `POST /api/v1/walks` on successful upload, and re-fetch `_walkedWayIds` whenever `_prowWays` re-fetches, not just at startup.
 - [x] **Walk history data loss — root cause actually fixed (2026-07-07), initial 2026-07-05 diagnosis was incomplete**: three walks
       disappeared from walk history (reported 2026-07-04). On-device investigation
       (`adb`-pulled `morow.db` from the Pixel 10) found the `walks` table genuinely empty —
@@ -544,11 +545,16 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       - [x] Access disclaimer and temporary closure handling
       No longer a blocker for recruiting real testers beyond Chris.
 - [ ] **Recruit 10–20 real users for observed walks** (friends, local walking groups, Ramblers
-      contacts, and the parish volunteer groups identified below) — **deliberately held back**,
-      reordered 2026-07-03 to depend on the three items immediately below, not on Tier 2
-      candidate-detection quality (that concern is now considered resolved enough — see Part 2).
-      **All three now done (2026-07-03)** — the map-fundamentals gate is clear; the actual outreach
-      itself (contacting people, not more code) is what's left before this can be ticked off.
+      contacts, and the parish volunteer groups identified below) — **deliberately held back
+      again, reordered 2026-07-11**. The map-fundamentals gate below (items 1-3) was cleared
+      2026-07-03, but a deeper problem was found 2026-07-11: the "walked" tracking that drives
+      the unsurveyed-path halo is structurally disconnected from real usage — see the new
+      Critical bug above ("Walked" tracking is structurally disconnected...). GPX recording
+      alone isn't a differentiator (other apps already do that); MOROW's actual point is the
+      PRoW-specific "what needs a visit" signal, and that loop doesn't work end-to-end yet.
+      **New gate: do not recruit external testers until that bug is fixed and confirmed working
+      on-device** — recruiting people to test a core feature that's silently non-functional
+      would waste their time and MOROW's credibility with them.
       1. **Map colour legend/key** *(✔ 2026-07-03 — see Phase 4)* — was blocking because a
          first-time tester had no way to interpret the map at all; now built.
       2. **Re-fetch PRoW data on map movement, not just app launch** *(✔ 2026-07-03 — see
