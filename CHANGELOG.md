@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-07-11
+
 ### Added
 
 - **App version now shown in Settings** — Chris noticed there was no way to check which version was installed. Added a "Version" entry to the bottom of the Settings screen (via `package_info_plus`).
