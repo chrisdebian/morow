@@ -993,6 +993,13 @@ recruitment itself.*
         pattern need checking for each one, not assumed away), scheduled/automated re-ingestion
         (currently a manual one-off script), and the Flutter-side map layer that actually consumes
         this endpoint (not yet built).
+      - **Idea noted 2026-07-12, not scoped: `council_ways` isn't just for MOROW's own map.** Same
+        data is a real tool for the separate [[project_prow_open_data]] project's original mission
+        — cross-referencing this geometry against live OSM data could systematically find OSM
+        ways with missing/wrong `designation=`/`prow_ref=` (the CHIP108 pattern) at scale, not just
+        by chance during a field walk. See that project's roadmap Part 11 for the fuller note —
+        kept there since it's really a PRoW Open Data feature that happens to depend on MOROW's own
+        ingestion table, not a MOROW feature itself.
 - [x] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12, implemented same
       day)* — an in-app
       page listing which UK councils have released their Rights of Way data under an
