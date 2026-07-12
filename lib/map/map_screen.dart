@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/community/community_stats_screen.dart';
+import 'package:morow/councildata/council_open_data_screen.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_legend.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
@@ -469,6 +470,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   walkRepository: _walkRepo,
                   traceUploader: _traceUploader,
                 ),
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('council_data_button'),
+            icon: const Icon(Icons.policy_outlined),
+            tooltip: 'Council data licensing',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const CouncilOpenDataScreen(),
               ),
             ),
           ),

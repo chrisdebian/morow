@@ -1,0 +1,968 @@
+[
+  {
+    "name": "Barking and Dagenham",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Barnet",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available \u2014 previously contacted by the OSM community"
+  },
+  {
+    "name": "Barnsley",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bath and North East Somerset",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bedford",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bexley",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Birmingham",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Blackburn with Darwen",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Blackpool",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Blaenau Gwent",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bolton",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bournemouth, Christchurch and Poole",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bracknell Forest",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bradford",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Brent",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available \u2014 previously contacted by the OSM community"
+  },
+  {
+    "name": "Bridgend",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Brighton and Hove",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bristol",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bromley",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Buckinghamshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Bury",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Caerphilly",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Calderdale",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Cambridgeshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Cardiff",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Carmarthenshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Central Bedfordshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Ceredigion",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Cheshire East",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Cheshire West and Chester",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Conwy",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Cornwall",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Coventry",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Croydon",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Cumberland",
+    "type": "UTA",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Darlington",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Denbighshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Derby",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Derbyshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Devon",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Doncaster",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Dorset",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Dudley",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Durham",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Ealing",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "East Riding of Yorkshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "East Sussex",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Enfield",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Essex",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Flintshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Gateshead",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Gloucestershire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Gwynedd",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Halton",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Hampshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Haringey",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Harrow",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Hartlepool",
+    "type": "UTA",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Havering",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Herefordshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Hertfordshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Hillingdon",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Hounslow",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Isle of Anglesey",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Isle of Wight",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Kent",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Kingston upon Hull",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Kingston upon Thames",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Kirklees",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Knowsley",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Lancashire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Leeds",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Leicester",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Leicestershire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Lincolnshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Liverpool",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Luton",
+    "type": "UTA",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available \u2014 previously contacted by the OSM community"
+  },
+  {
+    "name": "Manchester",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Medway",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Merthyr Tydfil",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Merton",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Middlesbrough",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Milton Keynes",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Monmouthshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Neath Port Talbot",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Newcastle upon Tyne",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Newham",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Newport",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Norfolk",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "North East Lincolnshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "North Lincolnshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "North Northamptonshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "North Somerset",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "North Tyneside",
+    "type": "MTD",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "North Yorkshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Northumberland",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Nottingham",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Nottinghamshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Oldham",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Oxfordshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Pembrokeshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Peterborough",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Plymouth",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Portsmouth",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Powys",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Reading",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Redbridge",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Redcar and Cleveland",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Rhondda Cynon Taf",
+    "type": "UTA",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Richmond upon Thames",
+    "type": "LBO",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Rochdale",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Rotherham",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Rutland",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Salford",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Sandwell",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Sefton",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Sheffield",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Shropshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Slough",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Solihull",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Somerset",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "South Gloucestershire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "South Tyneside",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Southampton",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Southend-on-Sea",
+    "type": "UTA",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "St Helens",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Staffordshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Stockport",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Stockton-on-Tees",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Stoke-on-Trent",
+    "type": "UTA",
+    "isOpen": false,
+    "statusNote": "Not yet publicly available"
+  },
+  {
+    "name": "Suffolk",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Sunderland",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Surrey",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Sutton",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Swansea",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Swindon",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Tameside",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Telford and Wrekin",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Thurrock",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Torbay",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Torfaen",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Trafford",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Vale of Glamorgan",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wakefield",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Walsall",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Waltham Forest",
+    "type": "LBO",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Warrington",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Warwickshire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "West Berkshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "West Northamptonshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "West Sussex",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Westmorland and Furness",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wigan",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wiltshire",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Windsor and Maidenhead",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wirral",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wokingham",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wolverhampton",
+    "type": "MTD",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Worcestershire",
+    "type": "CTY",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "Wrexham",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  },
+  {
+    "name": "York",
+    "type": "UTA",
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
+  }
+]

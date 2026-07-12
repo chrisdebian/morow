@@ -956,7 +956,8 @@ recruitment itself.*
         integrations. Chris's explicit call: "we don't necessarily need to use that pipeline, just
         be aware of it." Worth reconsidering if the bespoke per-council schema-normalisation work
         above turns out to be more effort than expected.
-- [ ] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12)* — an in-app
+- [x] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12, implemented same
+      day)* — an in-app
       page listing which UK councils have released their Rights of Way data under an
       OSM-compatible licence, sourced from `~/dev/prow-council-open-data-tracker.md`. Chris's own
       framing: *"subtly add pressure by naming and shaming those that don't"* — public, in-app
@@ -988,6 +989,20 @@ recruitment itself.*
         (Chris's request 2026-07-12): buildable independently of the augmentation layer and its
         ingestion pipeline, and independently of the onboarding-screen cluster leading this phase,
         since it's a separate self-contained page rather than a change to the core map view.
+      - **Implemented 2026-07-12**: `CouncilOpenDataService` (`lib/councildata/council_open_data_service.dart`)
+        reads a bundled static asset (`assets/council_open_data.json`, generated from the tracker,
+        161 authorities excluding the 14 exempt Inner London boroughs/Isles of Scilly) via
+        `rootBundle.loadString` — no network call. `CouncilOpenDataScreen`
+        (`lib/councildata/council_open_data_screen.dart`) shows an open/closed count summary, a
+        search field, and a scrollable list with a green check for open councils and a factual
+        status note per row (generated from the tracker's status categories, not hand-written per
+        council — matches the "periodically-updated static JSON asset" plan rather than the fuller
+        ingestion pipeline). Wired into the map screen's app bar (`Icons.policy_outlined`, between
+        walk history and settings). 9 new tests (3 service, 6 widget) — coverage 77.0%
+        (973/1263), up from 75.9%; `flutter analyze --fatal-infos` clean; `assembleDebug` succeeds.
+        **Not yet regenerated against the tracker's next update** — the JSON asset is a one-time
+        snapshot from the 2026-07-12 tracker state; needs a documented refresh step before the
+        "data freshness" concern above is actually solved, not just designed for.
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
 - [x] **Candidate PRoW detection (unconfirmed designation tags) — first pass** *(scoped 2026-07-01,
   following the field finding above that `prowWays=0` near Chris's real location despite a
