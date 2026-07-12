@@ -1,0 +1,36 @@
+# Local development Postgres — matches the disposable container set up ad hoc
+# 2026-07-12 to test the council_ways migration/ingestion for real before it
+# ever touched production (see roadmap: "Council GIS data ingestion pipeline").
+# Written to close a gap found during a PRoW Open Data / MOROW dependency
+# audit: that container existed only as manually-typed docker run commands,
+# nowhere reproducible.
+#
+# Usage:
+#   docker compose -f docker-compose.dev.yml up -d
+#   DATABASE_URL=postgresql://morow:morow_test_local@localhost:5433/morow_dev \
+#       .venv/bin/alembic upgrade head
+#
+# Deliberately a different port (5433) from Postgres' default (5432) so this
+# never collides with a real local Postgres install, and a different name
+# from production's database/user (morow_dev, not morow) so it's obviously
+# not the real thing if DATABASE_URL is ever pasted somewhere by mistake.
+#
+# Tear down with: docker compose -f docker-compose.dev.yml down -v
+# (the -v also removes the data volume — omit if you want to keep test data
+# between restarts)
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: morow-postgres-dev
+    environment:
+      POSTGRES_USER: morow
+      POSTGRES_PASSWORD: morow_test_local
+      POSTGRES_DB: morow_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - morow-postgres-dev-data:/var/lib/postgresql/data
+
+volumes:
+  morow-postgres-dev-data:
