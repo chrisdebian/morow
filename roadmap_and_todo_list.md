@@ -209,7 +209,7 @@ lint and build are clean.
 
   **Fix implemented 2026-07-11:** new `WayMatcher` (`lib/walk/way_matcher.dart`, pure Dart, no I/O) matches a completed walk's GPS trace against nearby ways — a walk segment counts as "on" a way if either endpoint falls within 25 m of any vertex of that way's polyline (vertex proximity, not point-to-segment projection; a deliberate simplification, see the class doc comment). Only `confirmed` ways are matched, consistent with the halo's own confirmed-only gating. `MorowApiService.submitWalk()` (new method on the widened `WalkedWaysRepository` interface) POSTs the matched ways to `/api/v1/walks` after a successful OSM trace upload; on success, matched way IDs are merged into `_walkedWayIds` immediately (no need to wait for the next fetch). `_refetchProwData` now re-fetches `_walkedWayIds` alongside `_prowWays` on every pan-triggered refetch, unioned with the existing set rather than replaced — `fetchWalkedWayIds()` silently returns empty on any transient failure, and there's no "unwalk" operation, so a transient failure should never erase previously known state. Added `ActivityType.backendValue` and `ProwDesignation.osmValue` to map the client's enums onto the exact strings the backend schema expects. All four activity types (walker/cyclist/horseRider/fourByFour) are covered — matching is activity-type-agnostic, matching *any* confirmed way near the trace regardless of the currently selected activity type. 15 new tests added (`way_matcher_test.dart`, plus additions to `morow_api_service_test.dart`, `prow_designation_test.dart`, `activity_profile_screen_test.dart`); coverage 75.9%, all 223 tests pass, `flutter analyze --fatal-infos` clean, debug build succeeds.
 
-  **Known limitation carried forward, not part of this fix:** the CHIP108 example below is the concrete real-world case for the "confirmed gating means a path lacking OSM tags can never qualify" caveat — this fix makes the halo mechanism itself work correctly, but it still depends entirely on OSM's own tagging being complete, which the separate [[project_prow_tagging_audit]] work is addressing.
+  **Known limitation carried forward, not part of this fix:** the CHIP108 example below is the concrete real-world case for the "confirmed gating means a path lacking OSM tags can never qualify" caveat — this fix makes the halo mechanism itself work correctly, but it still depends entirely on OSM's own tagging being complete, which the separate [[project_prow_open_data]] work is addressing.
 
   **Concrete real-world confirmation, 2026-07-11 (Chris, field screenshot near Chippenham):** OSM way `31642593` — a legally recorded right of way (Chippenham parish, path CHIP108, confirmed against the local authority's public Rights of Way register) — renders as an unremarkable grey line in MOROW, indistinguishable from an ordinary untagged path. Root cause confirmed directly against live OSM data (Overpass): the way carries `highway=bridleway`, `ref=CHIP108`, and a free-text `note=` describing its byway status, but **no `designation=` tag and no `prow_ref=` tag** — the two fields `ProwService.fetchNearby` actually checks. This is a specific, common UK tagging inconsistency: contributors sometimes tag the Definitive Map reference as `ref=` (a generic tag also used for road numbers, bus routes, etc.) instead of the semantically correct `prow_ref=`. MOROW deliberately can't treat bare `ref=` as a PRoW signal on its own — it's used on ordinary roads too, so trusting it would produce false positives. **This is not a MOROW code bug** — it's exactly the kind of real OSM data gap the halo/candidate-detection system exists to surface, and a genuine example for the OSM-contribution loop this app is meant to close. Fix on the OSM side (not MOROW's code): add `designation=byway_open_to_all_traffic` and `prow_ref=CHIP108` to way 31642593, keeping the existing tags as-is.
 - [x] **Walk history data loss — root cause actually fixed (2026-07-07), initial 2026-07-05 diagnosis was incomplete**: three walks
@@ -357,12 +357,14 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       GPS stream; `MapScreen` manages subscription; recording FAB with live duration/distance
       banner; 1-second UI refresh timer (✔ 2026-05-28)
 - [x] Walk history (local storage) — `SqliteWalkRepository` backed by sqflite; two tables
-      (`walks`, `walk_points`); injected into `MapScreen`; 8 repository unit tests (✔ 2026-05-28)
+      (`walks`, `walk_points`); injected into `MapScreen`; 8 repository unit tests as of 2026-05-28,
+      **12 as of 2026-07-12 fact-check** (✔ 2026-05-28)
 - [x] GPX export — `walkToGpx()` generates GPX 1.1 with UTC-timestamped track
       points; ready for OSM Traces API submission (✔ 2026-05-28)
 - [x] OSM GPS trace upload — `OsmApiTraceUploader` posts multipart form to
       `api.openstreetmap.org/api/0.6/gpx/create`; Bearer token from `OsmAuthService`;
-      visibility `trackable`; 10 unit tests; fire-and-forget on walk stop (✔ 2026-05-29)
+      visibility `trackable`; 10 unit tests as of 2026-05-29, **12 as of 2026-07-12 fact-check**;
+      fire-and-forget on walk stop (✔ 2026-05-29)
       **First real-world confirmation, 2026-07-01**: Chris's Corsham field-testing walk uploaded
       successfully and OSM confirmed import via email — 92/92 points imported, tagged
       `morow, walker`, visible at
@@ -561,6 +563,25 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       build are necessary but not sufficient; the actual halo-clearing behaviour hasn't been
       observed end-to-end outside the test suite yet. Do a real on-device walk, confirm the halo
       clears for the path walked, before recruiting external testers.
+
+      **Recruitment mix requirement (Chris, 2026-07-12): at least 50% of testers must be from
+      areas whose council hasn't released open PRoW data yet** (see
+      `~/dev/prow-council-open-data-tracker.md` and [[project_prow_open_data]] for current
+      status per authority). Deliberate, not incidental — testing exclusively in open-data areas
+      (Chris's own Wiltshire field-testing to date has been exactly that) would never surface how
+      the app looks/feels/explains itself in the sparser areas most users will actually be in,
+      given only 56 of 161 authorities are currently open.
+
+      **Second gate added 2026-07-12 (Chris's decision): wider recruitment now also waits on the
+      council-data augmentation work in Phase 4** ("Highlight PRoW missing from OSM / council open
+      data augmentation layer" and the Info page/ingestion pipeline items next to it), not just
+      the on-device walk confirmation above. Sequencing rationale: recruiting the 50% closed-data-
+      area testers into a sparse, unexplained map before the app can actually disclose *why* an
+      area looks sparse would produce exactly the confusing-first-impression problem the map-
+      colour-legend gate already exists to prevent, just applied to council-data coverage instead
+      of general map legibility. So the order is now: (1) on-device walk confirmation, (2)
+      council-data augmentation layer + Info page, (3) recruitment itself.
+
       1. **Map colour legend/key** *(✔ 2026-07-03 — see Phase 4)* — was blocking because a
          first-time tester had no way to interpret the map at all; now built.
       2. **Re-fetch PRoW data on map movement, not just app launch** *(✔ 2026-07-03 — see
@@ -757,8 +778,12 @@ Goal: Users can flag map quality issues discovered during walks.
       onboarding copy that oversells detection quality the app doesn't yet have.
 
 *Reordered 2026-07-03: the map colour legend now leads this phase — it, alongside the two
-Phase 2.5 map-fundamentals fixes, is what's actually blocking wider tester recruitment right
-now, not the OSM-contribution features further down.*
+Phase 2.5 map-fundamentals fixes, was what was blocking wider tester recruitment at the time.
+**Updated 2026-07-12**: recruitment now has a second, later-stage gate too — the council-data
+augmentation layer/Info page items further down this phase (see their "Sequencing reversed"
+note) — since Chris decided that work must land before recruitment, not after. Current real
+order: on-device walk confirmation (Phase 2.5) → council-data augmentation work (this phase) →
+recruitment itself.*
 
 - [x] **Map colour legend/key** *(noted 2026-07-03, prompted by seeing real rendered data for the
       first time; moved to top of Phase 4 the same day — see Part 2 and Phase 2.5; built and
@@ -863,9 +888,106 @@ now, not the OSM-contribution features further down.*
 - [ ] **PRoW reference overlay** — show `prow_ref` reference numbers on path lines in the map
   view so users can cross-reference with signage on the ground; aids correct path identification
   during a walk (noted 2026-06-13)
-- [ ] **Highlight PRoW missing from OSM** — surface footpaths that exist in local authority
-  Definitive Map records (where OGL-licensed) but have no matching OSM way; shown as a distinct
-  highlight layer to prompt walkers and mappers to verify on the ground (noted 2026-06-13)
+- [ ] **Highlight PRoW missing from OSM / council open data augmentation layer** *(noted
+  2026-06-13, expanded 2026-07-12 — this is the same idea as an old Parking Lot placeholder that
+  got expanded separately before the duplication was caught; consolidated here as the one
+  canonical entry)* — surface footpaths that exist in official council Definitive Map records
+  (where OGL-licensed, see [[project_prow_open_data]] and `~/dev/prow-council-open-data-tracker.md`)
+  but have no matching, correctly-tagged OSM way; shown as a distinct highlight layer to prompt
+  walkers and mappers to verify on the ground. Augments OSM within MOROW, does not replace it.
+  Chris's criteria, captured 2026-07-12:
+  - **Only councils with a confirmed open, OSM-compatible licence** — never a proprietary/
+    unlicensed source, matching the discipline already established for the OSM edit work. The
+    council open-data tracker is the source of truth for which authorities currently qualify.
+  - **User transparency is a hard requirement**: MOROW must clearly disclose to users that this
+    augmentation is happening, and explain *why* some areas of the map look sparser than others,
+    because the council hasn't released their data under an open licence, not because those paths
+    don't exist or MOROW failed to find them (same principle as the existing "OSM data, not app
+    bugs" disclaimer already shipped in v0.4.0 release notes).
+  - **Distinguish council data from OSM data visually** — the exact CHIP108 pattern (council
+    register shows a PRoW; OSM doesn't reflect it correctly) needs its own visual treatment and
+    legend entry, not just a third colour blended in with existing states.
+  - **Congestion control**: must ship as an optional layer/filter the user can toggle on and off,
+    not always-on, to avoid a cluttered map as more counties are added to the tracker.
+  - **Sequencing reversed 2026-07-12 (Chris's decision): this now comes BEFORE wider tester
+    recruitment, not after.** Originally scoped as "revisit once wider testing resumes," but
+    Chris decided the dependency actually runs the other way: the recruitment mix requirement
+    added the same day (see "Recruit 10-20 real users" above — at least 50% of testers from
+    closed-data areas) can't be honoured meaningfully until the app can actually explain a sparse
+    closed-data area to a user. Recruiting a tester into a confusing, unexplained sparse map is
+    the same "no point recruiting testers whose first impression is bad" problem the map-colour-
+    legend gate already exists to prevent — this is that same principle applied to council-data
+    coverage specifically. **Still behind the on-device walk confirmation** (the single item
+    actually blocking everything else right now), but now ranks ahead of recruitment itself, not
+    after it.
+  - **Depends on a data ingestion pipeline that doesn't exist yet** — see the new item
+    immediately below.
+- [ ] **Council GIS data ingestion pipeline** *(added 2026-07-12, prerequisite for the
+      augmentation layer above)* — no technical method exists yet for pulling third-party council
+      PRoW GIS data into MOROW. Materially harder than it looks, and needs designing before the
+      augmentation layer can be built:
+      - **No consistent schema across councils.** Wiltshire is a single ArcGIS layer with a `TYPE`
+        attribute distinguishing footpath/bridleway/byway; Lincolnshire is four separately-typed
+        layers (Footpath/Bridleway/Restricted Byway/BOAT); Durham is exposed via `MapServer` rather
+        than `FeatureServer`. Each newly-onboarded council likely needs its own mapping onto a
+        common internal schema (way geometry, `prow_ref`, designation type, source council, last
+        updated, attribution text) — not a drop-in integration every time.
+      - **This has to live server-side, not on-device.** Per-user live queries against dozens of
+        different council ArcGIS/WFS endpoints would be slow, fragile (one dead endpoint blocks
+        that county for everyone), and impolite to the source services. Needs a backend job that
+        periodically pulls each open council's source, normalises it, and serves a stable MOROW API
+        endpoint the app actually queries, mirroring how `ProwService.fetchNearby` already
+        abstracts Overpass away from the rest of the app.
+      - **Refresh cadence and failure handling.** Sources update on their own schedule. Pipeline
+        needs to handle a source going away entirely without warning — already observed for real:
+        the Thurrock item found during the 2026-07-12 survey returned `SB_0006` (subscription
+        cancelled) days after being found. Don't let one broken council source take down ingestion
+        for the rest.
+      - **Attribution tracking.** OGL requires attribution per source; the pipeline needs to carry
+        each council's required attribution text through to wherever the data surfaces in-app.
+      - **Not yet designed in further technical detail** — needs proper design work (data model,
+        job scheduling, API shape) before either dependent feature can be built. Revisit once
+        there's a concrete decision to build the augmentation layer; not worth doing speculatively
+        ahead of a confirmed need.
+      - **Known alternative, not currently pursued (noted 2026-07-12)**: Barry Cornelius's
+        Rowmaps (`rowmaps.com`) already provides standardised KML/GPX/CSV/GeoJSON exports for 149
+        of 161 authorities, all individually OGL-confirmed (see [[project_prow_open_data]]
+        roadmap Part 10) — a single consistent format instead of ~149 different council-specific
+        integrations. Chris's explicit call: "we don't necessarily need to use that pipeline, just
+        be aware of it." Worth reconsidering if the bespoke per-council schema-normalisation work
+        above turns out to be more effort than expected.
+- [ ] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12)* — an in-app
+      page listing which UK councils have released their Rights of Way data under an
+      OSM-compatible licence, sourced from `~/dev/prow-council-open-data-tracker.md`. Chris's own
+      framing: *"subtly add pressure by naming and shaming those that don't"* — public, in-app
+      transparency as a lightweight civic-pressure tool, not just an information page.
+      - **Table shape**: one row per council — `Council | OSM-compatible licence (Y/N) | Status
+        note`. For open councils, credit them by name ("Thanks to Wiltshire Council"); for closed
+        ones, a brief factual status ("Council emailed, no response") rather than anything
+        editorialising — the tracker's own status categories (never approached / contacted
+        awaiting reply / has history / licence unclear) already give the material for
+        proportionate, accurate notes.
+      - **Terminology decided 2026-07-12**: column header is "OSM-compatible licence", not "Open
+        Source licence" — Open Source licences (MIT, GPL, Apache, etc.) are a software-licensing
+        category and don't apply to data at all; council PRoW data uses data licences (OGL, ODbL,
+        etc.). "OSM-compatible" is the actual test already applied throughout this project.
+      - **Fairness/tone matters here** — this is public-facing and names real organisations.
+        Status notes need to stay strictly factual (what was asked, when, what happened); positive
+        credit for open councils is as important as the note for closed ones, to keep it
+        constructive rather than a pure shame list.
+      - **Data freshness**: needs to track the tracker file's own update cadence (see
+        [[project_prow_open_data]] roadmap Part 9's periodic re-survey policy) — a stale
+        "who's compliant" page would undermine the whole point.
+      - **Scope question, not yet decided**: show all 161 England & Wales authorities, or only
+        counties relevant to MOROW's actual coverage/testing area? Leaning toward comprehensive,
+        but not committed.
+      - **Lighter-weight than the augmentation layer above**: only needs the tracker's Y/N +
+        status text, not actual council geometry data, so it doesn't need the full ingestion
+        pipeline — a periodically-updated static JSON asset bundled at release time would do,
+        until there's a reason for anything heavier. **This is the priority item of the three**
+        (Chris's request 2026-07-12): buildable independently of the augmentation layer and its
+        ingestion pipeline, and independently of the onboarding-screen cluster leading this phase,
+        since it's a separate self-contained page rather than a change to the core map view.
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
 - [x] **Candidate PRoW detection (unconfirmed designation tags) — first pass** *(scoped 2026-07-01,
   following the field finding above that `prowWays=0` near Chris's real location despite a
@@ -1152,8 +1274,12 @@ These are worth keeping but not yet prioritised:
     GeoJSON; MOROW could surface this as an optional "priority paths" overlay.
 - **Pac-Man mechanic** — "Eat" path segments on the map (suggested in OSM diary comments).
   Visually engaging; worth prototyping in Phase 3.
-- **Definitive Map overlay** — Display Definitive Map data alongside OSM to highlight mismatches.
-  Dependent on licensing being resolved.
+- **Definitive Map overlay / council open data augmentation layer, and Council data licensing
+  "Info" page** — **both moved into Phase 4 2026-07-12** ("Highlight PRoW missing from OSM /
+  council open data augmentation layer" and the two items immediately following it), consolidated
+  with an existing 2026-06-13 Phase 4 item that covered the same idea as this Parking Lot entry
+  originally did (the duplication happened because the two were expanded in different sessions
+  before being noticed and merged). See Phase 4 above for full detail — nothing left to track here.
 - **Offline map support (county packs)** — Full pre-downloaded county/region tile and path packs; deferred. Core offline (GPS + walk-start cache) is handled in Phase 1/2. **Note (2026-07-05):** once the silent-Overpass-failure fix (Critical — Known Bugs) makes load failures visible to users, expect this to surface as a direct user request — "let me download the area before I leave home" is the natural next ask once people can see the data didn't load, especially for rural PRoW walks in areas with poor signal. Worth revisiting sooner than "deferred" once that error state ships.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
@@ -1275,4 +1401,4 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 - [x] **CONTRIBUTING.md "Suggesting ideas" section** — short paragraph explaining how to propose new features (open an Issue with the Feature Request template, check the non-goals section first) (✔ 2026-06-05)
 - [x] OSM OAuth 2.0 login flow — `OsmAuthService` (PKCE, `flutter_web_auth_2`, `flutter_secure_storage`); `ConsentScreen` (GDPR); `LoginScreen`; startup router directs consent → login → activity profile → map (✔ 2026-05-27)
 - [x] First-run activity profile screen — `ActivityProfileScreen`; four-option card picker; `ActivityType` enum with `prefsValue`/`fromPrefs`; stored under `activity_type` in SharedPreferences; startup router skips on subsequent runs (✔ 2026-05-28)
-- [x] PRoW overlay filtered by activity type — `ProwDesignation` enum (5 types, `isAllowedFor`, UK waymarker colours); `ProwService` queries Overpass API (2 km bbox, 5 designation filters, silent-fail on network error); `PolylineLayer` on map; `ProwRepository` interface for test injection; 71 tests total (✔ 2026-05-28)
+- [x] PRoW overlay filtered by activity type — `ProwDesignation` enum (5 types, `isAllowedFor`, UK waymarker colours); `ProwService` queries Overpass API (2 km bbox, 5 designation filters, silent-fail on network error as of this date); `PolylineLayer` on map; `ProwRepository` interface for test injection; 71 tests total as of 2026-05-28 (✔ 2026-05-28). **Superseded 2026-07-08**: the silent-fail behaviour was fixed (see "Silent Overpass failure" under Critical — Known Bugs above) — `fetchNearby` now surfaces a user-facing error with retry instead of failing silently. Test count also long out of date: 223 tests total as of the 2026-07-12 fact-check, not 71 — this line is a point-in-time snapshot from Phase 1 completion, not current state.
