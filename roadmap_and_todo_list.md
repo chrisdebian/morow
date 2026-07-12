@@ -566,7 +566,7 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
 
       **Recruitment mix requirement (Chris, 2026-07-12): at least 50% of testers must be from
       areas whose council hasn't released open PRoW data yet** (see
-      `~/dev/prow-council-open-data-tracker.md` and [[project_prow_open_data]] for current
+      `prow-open-data/council-open-data-tracker.md` (codeberg.org/chris_debian/prow-open-data) and [[project_prow_open_data]] for current
       status per authority). Deliberate, not incidental — testing exclusively in open-data areas
       (Chris's own Wiltshire field-testing to date has been exactly that) would never surface how
       the app looks/feels/explains itself in the sparser areas most users will actually be in,
@@ -892,7 +892,7 @@ recruitment itself.*
   2026-06-13, expanded 2026-07-12 — this is the same idea as an old Parking Lot placeholder that
   got expanded separately before the duplication was caught; consolidated here as the one
   canonical entry)* — surface footpaths that exist in official council Definitive Map records
-  (where OGL-licensed, see [[project_prow_open_data]] and `~/dev/prow-council-open-data-tracker.md`)
+  (where OGL-licensed, see [[project_prow_open_data]] and `prow-open-data/council-open-data-tracker.md` (codeberg.org/chris_debian/prow-open-data))
   but have no matching, correctly-tagged OSM way; shown as a distinct highlight layer to prompt
   walkers and mappers to verify on the ground. Augments OSM within MOROW, does not replace it.
   Chris's criteria, captured 2026-07-12:
@@ -1003,7 +1003,7 @@ recruitment itself.*
 - [x] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12, implemented same
       day)* — an in-app
       page listing which UK councils have released their Rights of Way data under an
-      OSM-compatible licence, sourced from `~/dev/prow-council-open-data-tracker.md`. Chris's own
+      OSM-compatible licence, sourced from `prow-open-data/council-open-data-tracker.md` (codeberg.org/chris_debian/prow-open-data). Chris's own
       framing: *"subtly add pressure by naming and shaming those that don't"* — public, in-app
       transparency as a lightweight civic-pressure tool, not just an information page.
       - **Table shape**: one row per council — `Council | OSM-compatible licence (Y/N) | Status
