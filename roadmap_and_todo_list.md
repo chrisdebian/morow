@@ -956,6 +956,43 @@ recruitment itself.*
         integrations. Chris's explicit call: "we don't necessarily need to use that pipeline, just
         be aware of it." Worth reconsidering if the bespoke per-council schema-normalisation work
         above turns out to be more effort than expected.
+      - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
+        the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
+        geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
+        adding it is a real infra decision not worth making for a proof of concept), plus bbox
+        columns for cheap viewport filtering. `scripts/ingest_wiltshire.py` pulls Wiltshire's
+        ArcGIS FeatureServer directly (paginated, `outSR=4326` so the server reprojects from
+        British National Grid to WGS84 rather than doing that math client-side), maps its `TYPE`
+        field to MOROW's four designations. New endpoint
+        `GET /api/v1/council-ways?min_lon=&min_lat=&max_lon=&max_lat=`
+        (`backend/app/routers/council_data.py`) serves it, no auth required (public licensed data,
+        same reasoning as `/stats`).
+      - **Real data-loss bug found and fixed 2026-07-12, before this ever reached production.**
+        First cut deduplicated on `(council, prow_ref)`. Spun up a disposable local Postgres
+        (Docker, no system-wide install) specifically to test the migration and ingestion for
+        real rather than trusting unit tests against a stub pool — and it caught something the
+        stubs couldn't: Wiltshire's `CHIP116` genuinely has **two** physical segments under the
+        same reference (a 222m footpath and a separate 61m bridleway, confirmed directly against
+        the source), and the `(council, prow_ref)` unique constraint silently discarded one of
+        them on conflict. Fixed by keying on `(council, source_id)` instead, using the ArcGIS
+        `OBJECTID` — the source's own stable per-feature identifier — rather than trying to
+        construct uniqueness from attributes that don't guarantee it. Re-verified end-to-end after
+        the fix: real ingestion run (10,391 raw features → 10,391 rows, zero silent drops), real
+        API call against the real database confirms both CHIP116 segments now come back correctly.
+        6 new regression tests added for the ingestion script's transform logic specifically
+        (`tests/test_ingest_wiltshire.py`), including one that names this exact scenario. 69
+        backend tests total, `ruff check` clean.
+      - **Migration will apply automatically on next deploy** (`deploy.sh` runs
+        `alembic upgrade head`) — now verified safe to do so, having actually run it locally
+        first. The ingestion script itself still must be run manually; nothing populates the table
+        automatically yet.
+      - **What's still missing before this item is actually done**: the schema-normalisation
+        design for councils beyond Wiltshire (four different shapes already known: single
+        `TYPE`-attribute layer, four separately-typed layers, `MapServer` vs `FeatureServer` — and
+        now a live example of why per-council data quirks like CHIP116's shared-ref multi-segment
+        pattern need checking for each one, not assumed away), scheduled/automated re-ingestion
+        (currently a manual one-off script), and the Flutter-side map layer that actually consumes
+        this endpoint (not yet built).
 - [x] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12, implemented same
       day)* — an in-app
       page listing which UK councils have released their Rights of Way data under an

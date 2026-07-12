@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Council data licensing page** — a new screen (accessible from the map's app bar) showing which UK councils have released their Rights of Way data under an OSM-compatible open licence. Explains why some areas of the map may show less detail than others (not because MOROW failed to find paths, but because the council hasn't published its data openly yet), and credits councils that have. Sourced from a periodically-updated bundled dataset covering all 161 England & Wales Rights of Way authorities.
+- **Backend: council data vertical slice (Wiltshire only)** — new `council_ways` table, `GET /api/v1/council-ways` endpoint (bbox-filtered, no auth required — public licensed data), and an ingestion script (`scripts/ingest_wiltshire.py`) that pulls Wiltshire Council's official ArcGIS Open Data Hub feed under OGL. Proof-of-concept groundwork for the map augmentation layer, not yet exposed anywhere in the app UI. Verified end-to-end against a real local Postgres before this touched production — caught and fixed a real data-loss bug in the process (a duplicate-reference-different-designation case silently dropped one segment; now keyed on the source's own stable feature ID instead). **Note:** the migration applies automatically on next deploy (`deploy.sh` runs `alembic upgrade head`); the ingestion script itself must still be run manually — nothing populates `council_ways` automatically yet.
 
 ### Fixed
 

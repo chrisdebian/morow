@@ -115,3 +115,20 @@ class CommunityStatsResponse(BaseModel):
     new_paths_first_walked: int
     active_users: int
     by_activity: dict[str, ActivityStats]
+
+
+# ---------------------------------------------------------------------------
+# Council data (vertical slice — Wiltshire only, see ingest_wiltshire.py)
+# ---------------------------------------------------------------------------
+
+
+class CouncilWay(BaseModel):
+    council: str
+    prow_ref: str | None
+    designation: str
+    geometry: list[list[list[float]]]  # paths of [lon, lat] points
+    attribution: str
+
+
+class CouncilWaysResponse(BaseModel):
+    ways: list[CouncilWay]
