@@ -1291,6 +1291,14 @@ Goal: App available to a wider audience; community contribution enabled.
       the council-data augmentation layer (line ~902, still `[ ]`), not just the Info page that's
       already shipped. Don't invite these groups to test the app until that gate clears; introducing
       the project / asking about DLYW-style "ghost path" collaboration is fine now if Chris wants to.
+
+      **Corrected 2026-07-13 (Chris): this only covers half the picture.** The requirement is "at
+      least 50%" from closed-data areas — a floor, not an exclusive target. This research only
+      looked at the closed-data side; nothing has been done yet for the other ~50%, which can come
+      from anywhere, including open-data areas. Chris's own Wiltshire (already open, already where
+      he walks) is the obvious, low-effort source for that half — likely doesn't need the same kind
+      of cold-outreach research the closed-data side needed, since local contacts may already
+      exist. Don't let future sessions read this section as "the" recruitment plan; it's one half.
 - [ ] **Green Lane Association — publicity contact** *(noted 2026-07-01)* — GLASS
       (https://www.glass-uk.org/about/who-we-are) represents vehicle/byway users (BOATs,
       restricted byways); a natural publicity channel for MOROW's 4×4/byway activity profile,
