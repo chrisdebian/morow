@@ -290,6 +290,17 @@ lint and build are clean.
       the map to look empty — the old code would wipe already-loaded paths on a single
       transient failure, which is exactly what happened during the reproduction.
 
+  - [x] **Follow-up, found 2026-07-13 (Chris, field use): no visible way to dismiss the
+        "Couldn't load path data" SnackBar** — it only offered a "Retry" action, relying on
+        an undiscoverable swipe-to-dismiss gesture; on patchy signal, panning the map kept
+        re-triggering the same error on every debounced refetch, making it feel like a single
+        message that never went away. **Fixed same day**: added an explicit "Dismiss" button
+        alongside Retry, and a `_prowFetchErrorShowing` flag so a new error snackbar is
+        suppressed while one from the same failure is still on screen (reset immediately on
+        Retry/Dismiss, or when the snackbar's own `closed` future resolves after its 8s
+        timeout). 2 new tests added (`map_screen_test.dart`), all 234 tests pass, `flutter
+        analyze --fatal-infos` clean, debug build succeeds.
+
 ### Phase 0 — Remaining Tasks
 
 - [ ] Approach OSMF and OSMUK — sub-tasks:

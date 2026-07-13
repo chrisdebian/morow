@@ -859,6 +859,78 @@ void main() {
 
       verify(() => prowRepository.fetchNearby(any())).called(2);
     });
+
+    testWidgets('error SnackBar has a Dismiss button that hides it', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'access_disclaimer_shown': true,
+      });
+      when(
+        () => prowRepository.fetchNearby(any()),
+      ).thenAnswer((_) async => null);
+      when(
+        () => walkedWaysRepository.fetchWalkedWayIds(),
+      ).thenAnswer((_) async => {});
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Dismiss'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Dismiss'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining("Couldn't load path data"), findsNothing);
+    });
+
+    testWidgets(
+      'does not stack a second error SnackBar while one is already showing',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        when(
+          () => prowRepository.fetchNearby(any()),
+        ).thenAnswer((_) async => null);
+        when(
+          () => walkedWaysRepository.fetchWalkedWayIds(),
+        ).thenAnswer((_) async => {});
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+
+        // A move-triggered refetch while the first error is still showing
+        // and still failing should not queue up a second SnackBar.
+        controllerOf(tester).move(const LatLng(53.02, -1.97), 16);
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+      },
+    );
   });
 
   testWidgets('about dialog shows MOROW full name and repo URL', (

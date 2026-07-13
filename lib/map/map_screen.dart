@@ -90,6 +90,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
   Timer? _refetchDebounce;
+  bool _prowFetchErrorShowing = false;
 
   LocationPermissionStatus? _permissionStatus;
   ActivityType? _activityType;
@@ -187,14 +188,57 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   void _showProwFetchError(VoidCallback onRetry) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    // Avoid stacking a fresh snackbar on top of one already showing - map
+    // panning can retrigger this on every debounced move while the
+    // underlying fetch keeps failing, which otherwise makes the message
+    // feel like it never goes away.
+    if (_prowFetchErrorShowing) return;
+    _prowFetchErrorShowing = true;
+
+    final messenger = ScaffoldMessenger.of(context);
+    // Matches the colour SnackBarAction uses by default, so these read
+    // correctly against the snackbar's dark surface even though a custom
+    // content widget bypasses SnackBarAction's own styling.
+    final actionColor = Theme.of(context).colorScheme.inversePrimary;
+    final controller = messenger.showSnackBar(
       SnackBar(
-        content: const Text(
-          "Couldn't load path data — OpenStreetMap's map service may be "
-          'busy. Try again in a moment.',
+        content: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                "Couldn't load path data — OpenStreetMap's map service may "
+                'be busy.',
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                // Reset synchronously rather than waiting for the hide
+                // animation's `closed` future, so a retry that fails
+                // immediately can show its own error rather than being
+                // silently suppressed by the still-closing old one.
+                _prowFetchErrorShowing = false;
+                messenger.hideCurrentSnackBar();
+                onRetry();
+              },
+              child: Text('Retry', style: TextStyle(color: actionColor)),
+            ),
+            IconButton(
+              icon: Icon(Icons.close, color: actionColor),
+              tooltip: 'Dismiss',
+              onPressed: () {
+                _prowFetchErrorShowing = false;
+                messenger.hideCurrentSnackBar();
+              },
+            ),
+          ],
         ),
-        action: SnackBarAction(label: 'Retry', onPressed: onRetry),
+        duration: const Duration(seconds: 8),
       ),
+    );
+    unawaited(
+      controller.closed.then((_) {
+        if (mounted) _prowFetchErrorShowing = false;
+      }),
     );
   }
 

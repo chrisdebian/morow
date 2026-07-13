@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **"Couldn't load path data" message had no visible way to dismiss it, and could feel like it never went away** — the error snackbar only offered a "Retry" action, relying on an undiscoverable swipe-to-dismiss gesture; it also fired again on every map pan while the underlying fetch kept failing, effectively re-queuing itself. Added an explicit "Dismiss" button, and the message no longer stacks a new snackbar while one from the same failure is still showing.
+
 ## [0.7.0] - 2026-07-13
 
 ### Added
