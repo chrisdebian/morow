@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Consent screen now explains why a walk matters, not just the privacy mechanics** — added a "Why your walk matters" section ahead of the existing "Your data and privacy" section, explaining that an inaccurately-mapped right of way risks looking unmapped or being harder to defend, and that a walk's uploaded GPS trace becomes real evidence keeping it correctly mapped for everyone, not just MOROW users.
+- **Consent screen now explains why a journey matters, not just the privacy mechanics** — added a "Why your journey matters" section ahead of the existing "Your data and privacy" section, explaining that an inaccurately-mapped right of way risks looking unmapped or being harder to defend, and that a journey's uploaded GPS trace becomes real evidence keeping it correctly mapped for everyone, not just MOROW users. Deliberately activity-neutral wording throughout (this screen shows before activity type is chosen, and originally used walker-only language - "your walk" - caught and fixed same day).
 
 ### Fixed
 

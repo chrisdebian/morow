@@ -63,7 +63,7 @@ class ConsentScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Why your walk matters',
+              'Why your journey matters',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
@@ -73,9 +73,10 @@ class ConsentScreen extends StatelessWidget {
               'rely on. A path that is missing, mistagged, or hard to find '
               'risks looking unmapped, being left off routing apps, or '
               'being harder to defend if its status is ever challenged.\n\n'
-              'Every walk you complete and upload becomes real, dated '
-              'evidence that a path exists and is in use, helping keep it '
-              'correctly mapped for everyone, not just MOROW users.',
+              'Every journey you complete and upload, whether on foot, by '
+              'bike, on horseback, or by 4x4, becomes real, dated evidence '
+              'that a path exists and is in use, helping keep it correctly '
+              'mapped for everyone, not just MOROW users.',
             ),
             const SizedBox(height: 32),
             const Text(
@@ -84,12 +85,12 @@ class ConsentScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'MOROW records your GPS location while you walk, then '
-              'uploads a GPS trace to OpenStreetMap after each walk.\n\n'
+              'MOROW records your GPS location during a journey, then '
+              'uploads a GPS trace to OpenStreetMap afterwards.\n\n'
               'We collect only what is needed:\n'
               '  •  Your OSM username\n'
-              '  •  GPS location during walks\n'
-              '  •  Walk records (path, distance, points earned)\n\n'
+              '  •  GPS location during journeys\n'
+              '  •  Journey records (path, distance, points earned)\n\n'
               'We do not sell your data, show you adverts, or share your '
               'information with third parties other than OpenStreetMap and '
               'our UK hosting provider (Mythic Beasts).\n\n'

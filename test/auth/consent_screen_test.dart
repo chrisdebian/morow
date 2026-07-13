@@ -31,14 +31,14 @@ void main() {
     expect(find.text('Decline'), findsOneWidget);
   });
 
-  testWidgets('explains why a walk matters before the privacy section', (
+  testWidgets('explains why a journey matters before the privacy section', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(home: ConsentScreen()),
     );
 
-    expect(find.text('Why your walk matters'), findsOneWidget);
+    expect(find.text('Why your journey matters'), findsOneWidget);
     expect(find.text('Your data and privacy'), findsOneWidget);
     expect(
       find.textContaining('real, dated evidence that a path exists'),
@@ -46,8 +46,22 @@ void main() {
     );
 
     // "Why" section must come first - that's the whole point of the reorder.
-    final whyRect = tester.getRect(find.text('Why your walk matters'));
+    final whyRect = tester.getRect(find.text('Why your journey matters'));
     final privacyRect = tester.getRect(find.text('Your data and privacy'));
     expect(whyRect.top, lessThan(privacyRect.top));
+  });
+
+  testWidgets('does not use walker-only language, shown before activity '
+      'type is chosen', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: ConsentScreen()),
+    );
+
+    expect(
+      find.textContaining('on foot, by bike, on horseback'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('your walk'), findsNothing);
+    expect(find.textContaining('while you walk'), findsNothing);
   });
 }
