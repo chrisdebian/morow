@@ -1169,6 +1169,12 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] Fastlane metadata
 - [ ] Woodpecker CI or equivalent for automated builds
 - [x] CHANGELOG.md (commit a498e46)
+- [ ] **In-app update checker** — checked 2026-07-13, MOROW has no equivalent yet. TrailDigi has
+      `UpdateChecker.kt` (Retrofit + Moshi, queries the Codeberg Forgejo releases API, once per
+      24h, suppressed for F-Droid installs); PillarPoint has the same idea implemented as a
+      non-intrusive dismissable banner (✔ 2026-06-13). MOROW should follow PillarPoint's pattern
+      (same stack, Flutter/Dart) rather than reinventing it — sideload APK users have no other way
+      to learn a new version exists.
 - [ ] ROADMAP.md (public-facing, simplified version of this document)
 - [ ] Issue templates (bug report, feature request, path report)
 - [ ] CODE_OF_CONDUCT.md
