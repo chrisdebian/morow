@@ -48,10 +48,17 @@ jobs:
         run: pip install pip-audit && pip-audit -r requirements.txt --ignore-vuln PYSEC-2026-1325
 
       - name: Lint with ruff
-        run: ruff check app/ tests/
+        # Invoked via `python -m` rather than the bare `ruff` command: on this project's
+        # self-hosted runner (act-based, non-isolated — reuses the host's ~/.local
+        # site-packages) pip can report a requirement "already satisfied" from a location
+        # whose console-script directory isn't on this shell's PATH, even though the
+        # package itself is importable. `python -m` resolves via sys.path instead of PATH,
+        # so it isn't affected either way. Found 2026-07-13 (`ruff: command not found`,
+        # exit 127) via the runner's own journal.
+        run: python -m ruff check app/ tests/
 
       - name: Check formatting
-        run: ruff format --check app/ tests/
+        run: python -m ruff format --check app/ tests/
 
       - name: Run tests
         env:
@@ -59,7 +66,7 @@ jobs:
           OSM_CLIENT_ID: ci_placeholder
           OSM_CLIENT_SECRET: ci_placeholder
           JWT_SECRET: ci_placeholder_secret_long_enough_for_hs256
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v
 
       - name: Verify app imports cleanly
         env:
