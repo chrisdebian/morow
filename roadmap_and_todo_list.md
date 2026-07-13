@@ -1208,6 +1208,34 @@ Goal: App available to a wider audience; community contribution enabled.
       5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
       **Status:** Email sent to dlyw@ramblers.org.uk 2026-06-07 — awaiting reply.
       Follow-up draft saved in Gmail. Send if no reply by **2026-06-21**.
+- [ ] **Local Ramblers groups in closed-data areas — researched 2026-07-13, not yet contacted.**
+      Cross-referenced `council-open-data-tracker.md`'s 16 non-open authorities (see
+      [[project_prow_open_data]]) against real, rambling-relevant local groups, since most of the
+      16 are inner-London boroughs with limited rural PRoW networks and correspondingly low
+      rambling-group relevance. Three genuinely strong candidates found:
+      1. **Cumberland** (closed — includes the Lake District fringe) — **Lake District Area
+         Ramblers**, ~1,600 members across six local groups (Carlisle, Furness, Grange-over-Sands,
+         Kendal, Lancaster, Penrith); area contact 01768 840227,
+         ramblers.org.uk/go-walking/ramblers-groups/areas/lake-district-area. **Furness Ramblers**
+         (furnessramblers.org.uk) has a public contacts page, good first port of call.
+      2. **Rhondda Cynon Taf** (closed — South Wales Valleys, real hill-walking terrain) — **Taff
+         Ely (Llantrisant) Ramblers** (taffelyramblers.org.uk). Also: Ramblers Cymru's own "Paths
+         to Wellbeing" project has already run in Treherbert (an RCT community) —
+         PathstoWellbeing@ramblers.org.uk is a warm entry point, since they're already active
+         locally.
+      3. **Richmond upon Thames** (closed, despite being London — Richmond Park + the Thames Path
+         give it real walking relevance unlike most of the other closed London boroughs) —
+         **Richmond Ramblers** (richmondramblers.org.uk), regular Sat/Sun/midweek walk programme.
+         Also Richmond Wellbeing Walks via the council (parks@richmond.gov.uk).
+      Remaining closed authorities (Barnet, Brent, Croydon, Enfield, Harrow, Hartlepool, Havering,
+      Luton, Merton, Newham, North Tyneside, Southend-on-Sea, Stoke-on-Trent) not individually
+      researched — lower rambling-group density expected, revisit only if the three above don't
+      yield enough.
+      **Important caveat**: this is groundwork for *publicity/introduction* outreach, not formal
+      tester recruitment — the 50%-closed-data recruitment mix requirement above is still gated on
+      the council-data augmentation layer (line ~902, still `[ ]`), not just the Info page that's
+      already shipped. Don't invite these groups to test the app until that gate clears; introducing
+      the project / asking about DLYW-style "ghost path" collaboration is fine now if Chris wants to.
 - [ ] **Green Lane Association — publicity contact** *(noted 2026-07-01)* — GLASS
       (https://www.glass-uk.org/about/who-we-are) represents vehicle/byway users (BOATs,
       restricted byways); a natural publicity channel for MOROW's 4×4/byway activity profile,
