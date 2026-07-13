@@ -593,9 +593,11 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       of general map legibility. So the order is: (1) on-device walk confirmation, (2)
       council-data augmentation layer + Info page, (3) recruitment itself.
 
-      **Gate (2) cleared 2026-07-13**: the augmentation layer is built (see the ticked item in
-      Phase 4 above) and the Info page shipped 2026-07-12. **Gate (1), on-device walk confirmation,
-      is still open and is now the single remaining blocker before recruitment itself can start.**
+      **Gate (2) status, updated 2026-07-13**: the augmentation layer is built and the Info page
+      shipped 2026-07-12, but the layer itself is currently disabled behind a kill-switch pending
+      Wiltshire's formal licence confirmation (see the ticked item in Phase 4 above for why) - so
+      gate (2) is code-complete but not yet actually live for a real user. Gate (1), on-device
+      walk confirmation, is still open too, so neither gate is fully cleared yet.
 
       1. **Map colour legend/key** *(✔ 2026-07-03 — see Phase 4)* — was blocking because a
          first-time tester had no way to interpret the map at all; now built.
@@ -920,11 +922,28 @@ recruitment itself.*
   25m of any vertex of any *confirmed* OSM way). Fetched independently of the core PRoW fetch in
   `map_screen.dart` (`unawaited`, not part of the `.wait` tuple) so a slow/failing council-data
   fetch never delays or blocks the core map, and a failure surfaces no error to the user at all -
-  this is supplementary, not core functionality. 21 new tests across
+  this is supplementary, not core functionality. 23 new tests across
   `test/councildata/council_gap_matcher_test.dart`,
-  `test/councildata/council_way_api_service_test.dart`, and 6 new cases in
+  `test/councildata/council_way_api_service_test.dart`, and 8 new cases in
   `test/map/map_screen_test.dart`; `flutter analyze --fatal-infos` clean; debug build succeeds;
   coverage 78.8%.
+
+  **Disabled behind a kill-switch, 2026-07-13, same day it was built** - a real policy
+  contradiction was caught during the close-down check at the end of this session: the
+  [[project_prow_open_data]] thread had already decided (same day) to hold off building anything
+  *user-facing* on `council_ways` data until Wiltshire replies to Barry Cornelius/Rowmaps with a
+  formal confirmation that its ArcGIS feed is genuinely OGL-licensed - the feed's structured
+  licence field had briefly shown "No License Provided" despite the page text claiming OGL. The
+  field self-corrected and Rowmaps republished the data the same day, but that's not the same as
+  the formal reply the original decision required, and this layer was built without checking that
+  gate first. **Chris's resolution**: keep the code (nothing wasted), but gate it off. Added
+  `MapScreen.councilGapLayerEnabled` (defaults `false`) - when off, the toggle button doesn't
+  render, `council_ways` is never fetched at all, and the whole feature is invisible; existing
+  tests pass `councilGapLayerEnabled: true` explicitly to keep exercising the full behaviour, plus
+  2 new tests confirm the kill-switch itself (button absent, fetch never called). **Flip the
+  default to `true` once Wiltshire's formal reply lands** - see the doc comment on
+  `MapScreen.councilGapLayerEnabled` in `lib/map/map_screen.dart`, and
+  [[project_prow_open_data]] for the reply's current status.
 
   Chris's criteria, captured 2026-07-12, confirmed met below:
   - **Only councils with a confirmed open, OSM-compatible licence** — never a proprietary/

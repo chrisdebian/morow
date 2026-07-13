@@ -35,6 +35,7 @@ class MapScreen extends StatefulWidget {
     this.traceUploader,
     this.walkedWaysRepository,
     this.councilWayRepository,
+    this.councilGapLayerEnabled = false,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
@@ -43,6 +44,19 @@ class MapScreen extends StatefulWidget {
   final OsmTraceUploader? traceUploader;
   final WalkedWaysRepository? walkedWaysRepository;
   final CouncilWayRepository? councilWayRepository;
+
+  // Kill-switch, off by default pending a formal confirmation from
+  // Wiltshire Council that its ArcGIS Open Data Hub PRoW feed is genuinely
+  // OGL-licensed - the feed's own structured licence field briefly showed
+  // "No License Provided" despite the page text claiming OGL (flagged by
+  // Barry Cornelius/Rowmaps, 2026-07-13). The field has since self-corrected
+  // and Rowmaps has republished the data, but that is not the same as a
+  // formal reply from the council itself, which is what the original
+  // decision required before building anything user-facing on
+  // council_ways data (see roadmap, council data gap layer entry,
+  // 2026-07-13). Flip the default to true once that reply lands -
+  // everything else is already built and tested.
+  final bool councilGapLayerEnabled;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -206,6 +220,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   // core PRoW map from showing, and a failure here shows no error to the
   // user at all, unlike a core ProwWays fetch failure.
   Future<void> _refetchCouncilWays(LatLng center) async {
+    if (!widget.councilGapLayerEnabled) return;
     final ways = await _councilWayRepo.fetchNearby(center);
     if (!mounted || ways == null) return;
     setState(() => _councilWays = ways);
@@ -589,16 +604,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
-          IconButton(
-            key: const Key('council_gap_layer_button'),
-            icon: Icon(
-              _showCouncilGaps ? Icons.layers : Icons.layers_outlined,
+          if (widget.councilGapLayerEnabled)
+            IconButton(
+              key: const Key('council_gap_layer_button'),
+              icon: Icon(
+                _showCouncilGaps ? Icons.layers : Icons.layers_outlined,
+              ),
+              tooltip: _showCouncilGaps
+                  ? 'Hide council data gaps'
+                  : 'Show council data gaps',
+              onPressed: () => unawaited(_toggleCouncilGapLayer()),
             ),
-            tooltip: _showCouncilGaps
-                ? 'Hide council data gaps'
-                : 'Show council data gaps',
-            onPressed: () => unawaited(_toggleCouncilGapLayer()),
-          ),
           IconButton(
             key: const Key('settings_button'),
             icon: const Icon(Icons.settings),

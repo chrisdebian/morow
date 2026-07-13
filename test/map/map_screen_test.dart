@@ -90,6 +90,10 @@ void main() {
     );
   });
 
+  // Kill-switch defaults off, matching production - see MapScreen's own
+  // doc comment for why (pending Wiltshire's formal licence confirmation).
+  // Tests that specifically exercise the council data gap layer pass
+  // councilGapLayerEnabled: true explicitly via widgetWithCouncilGapLayer().
   MapScreen widget() => MapScreen(
     locationService: locationService,
     prowRepository: prowRepository,
@@ -97,6 +101,16 @@ void main() {
     traceUploader: traceUploader,
     walkedWaysRepository: walkedWaysRepository,
     councilWayRepository: councilWayRepository,
+  );
+
+  MapScreen widgetWithCouncilGapLayer() => MapScreen(
+    locationService: locationService,
+    prowRepository: prowRepository,
+    walkRepository: walkRepository,
+    traceUploader: traceUploader,
+    walkedWaysRepository: walkedWaysRepository,
+    councilWayRepository: councilWayRepository,
+    councilGapLayerEnabled: true,
   );
 
   testWidgets('shows map when permission granted and location returned', (
@@ -1157,7 +1171,60 @@ void main() {
     },
   );
 
-  group('council data gap layer', () {
+  group(
+    'council data gap layer kill-switch (councilGapLayerEnabled: false)',
+    () {
+      testWidgets('the toggle button does not appear at all', (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('council_gap_layer_button')),
+          findsNothing,
+        );
+        expect(find.byIcon(Icons.layers_outlined), findsNothing);
+      });
+
+      testWidgets('council-ways is never fetched while disabled', (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        verifyNever(() => councilWayRepository.fetchNearby(any()));
+      });
+    },
+  );
+
+  group('council data gap layer (councilGapLayerEnabled: true)', () {
     Future<void> pumpReady(WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({
         'activity_type': 'walker',
@@ -1173,7 +1240,7 @@ void main() {
         () => locationService.getPositionStream(),
       ).thenAnswer((_) => const Stream.empty());
 
-      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpWidget(MaterialApp(home: widgetWithCouncilGapLayer()));
       await tester.pumpAndSettle();
     }
 
@@ -1225,7 +1292,7 @@ void main() {
           () => locationService.getPositionStream(),
         ).thenAnswer((_) => const Stream.empty());
 
-        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpWidget(MaterialApp(home: widgetWithCouncilGapLayer()));
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('council_gap_layer_button')));
