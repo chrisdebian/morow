@@ -1188,6 +1188,49 @@ Goal: App available to a wider audience; community contribution enabled.
       button live pointing at `ko-fi.com/pillarpoint` (confirmed real 2026-07-01); simplest path
       is reusing that same account/page here too, rather than registering `ko-fi.com/morow`
       separately. See TrailDigi's roadmap for the identical recommendation and full reasoning.
+- [ ] **The "why" explainer — one message, reused everywhere (added 2026-07-13).** Chris's steer:
+      outreach isn't really about raw reach numbers, it's about people actually understanding what
+      MOROW does and why a GPX trace matters. Drafted one reusable explanation rather than writing
+      separate pitches per channel:
+
+      > Not every public right of way is accurately recorded in OpenStreetMap — the open map data
+      > MOROW and many other apps rely on. A path that's missing, mistagged, or hard to find risks
+      > looking unmapped, being left off routing apps, or being harder to defend if its status is
+      > ever challenged. MOROW logs your walk and uploads a GPS trace to OpenStreetMap afterwards,
+      > so every walk becomes real, dated evidence that a path exists and is in use — not just for
+      > you, for everyone.
+
+      Same core message now used in three places: this outreach explainer, the OSM diary/forum
+      posts below, and the app's own consent screen (see the "Why your walk matters" section added
+      to `lib/auth/consent_screen.dart` same day — the in-app onboarding had the identical gap,
+      explaining privacy mechanics but never *why* a walk matters).
+
+      **Longer version, for an outreach email or article pitch:**
+
+      > MOROW (Maintaining Our Rights of Way) is a free, open source app for walkers, cyclists,
+      > horse riders, and 4x4/byway users to explore and log public rights of way across the UK.
+      >
+      > The problem it's built around: OpenStreetMap is the open map data that MOROW — and a
+      > growing number of other apps and services — relies on for accurate path information. But
+      > not every legally-recorded right of way is correctly represented there. Some are missing
+      > entirely; others carry the wrong tag, or none at all. A path in that state effectively
+      > becomes invisible to any app or service that reads OpenStreetMap, even though it's
+      > perfectly legal and walkable.
+      >
+      > MOROW closes that gap the same way OpenStreetMap itself has always grown: from real people
+      > walking real paths. When you complete a walk in MOROW, it logs a GPS trace and uploads it
+      > to OpenStreetMap. That trace becomes dated, verifiable evidence that a path exists and is
+      > in current use — evidence that helps keep it correctly mapped, not just inside MOROW but
+      > everywhere OpenStreetMap data is used.
+      >
+      > Nothing about this requires expertise or extra effort beyond walking the path you were
+      > going to walk anyway. MOROW doesn't ask anyone to become an OSM editor — it turns an
+      > ordinary walk into a useful contribution automatically.
+
+      Use the short version for a forum post/newsletter mention, the long version for an outreach
+      email or article pitch (e.g. the *Walk* magazine pitch below). Ready to drop into the OSM
+      diary/forum posts below, the Ramblers email, or the closed-data-area local-group outreach
+      (Lake District Area Ramblers, Taff Ely Ramblers, Richmond Ramblers — researched same day).
 - [ ] **OSM diary entry** — announce MOROW on osm.org diary; describe the PRoW mission,
       OSM contribution mechanic, and link to Codeberg repo. *(When MVP is working and
       there is a sideload APK to share.)*

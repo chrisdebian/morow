@@ -63,14 +63,29 @@ class ConsentScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
+              'Why your walk matters',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Not every public right of way is accurately recorded in '
+              'OpenStreetMap, the open map data MOROW and many other apps '
+              'rely on. A path that is missing, mistagged, or hard to find '
+              'risks looking unmapped, being left off routing apps, or '
+              'being harder to defend if its status is ever challenged.\n\n'
+              'Every walk you complete and upload becomes real, dated '
+              'evidence that a path exists and is in use, helping keep it '
+              'correctly mapped for everyone, not just MOROW users.',
+            ),
+            const SizedBox(height: 32),
+            const Text(
               'Your data and privacy',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             const Text(
-              'MOROW records your GPS location while you walk public rights '
-              'of way, and uploads a GPS trace to OpenStreetMap after each '
-              'walk. This is how your walk contributes to the open map.\n\n'
+              'MOROW records your GPS location while you walk, then '
+              'uploads a GPS trace to OpenStreetMap after each walk.\n\n'
               'We collect only what is needed:\n'
               '  •  Your OSM username\n'
               '  •  GPS location during walks\n'

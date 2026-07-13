@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Consent screen now explains why a walk matters, not just the privacy mechanics** — added a "Why your walk matters" section ahead of the existing "Your data and privacy" section, explaining that an inaccurately-mapped right of way risks looking unmapped or being harder to defend, and that a walk's uploaded GPS trace becomes real evidence keeping it correctly mapped for everyone, not just MOROW users.
+
 ### Fixed
 
 - **"Couldn't load path data" message had no visible way to dismiss it, and could feel like it never went away** — the error snackbar only offered a "Retry" action, relying on an undiscoverable swipe-to-dismiss gesture; it also fired again on every map pan while the underlying fetch kept failing, effectively re-queuing itself. Added an explicit "Dismiss" button, and the message no longer stacks a new snackbar while one from the same failure is still showing.
