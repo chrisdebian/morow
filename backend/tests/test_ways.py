@@ -54,10 +54,10 @@ def test_tier_name_established() -> None:
 
 
 @pytest.mark.asyncio
-async def test_way_status_no_token_returns_403(client: AsyncClient) -> None:
+async def test_way_status_no_token_returns_401(client: AsyncClient) -> None:
     resp = await client.post(WAYS_URL, json={"osm_way_ids": [1001]})
 
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -226,10 +226,10 @@ def _history_row(
 
 
 @pytest.mark.asyncio
-async def test_ways_history_no_token_returns_403(client: AsyncClient) -> None:
+async def test_ways_history_no_token_returns_401(client: AsyncClient) -> None:
     resp = await client.get(WAYS_HISTORY_URL)
 
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio

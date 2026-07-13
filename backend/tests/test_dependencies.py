@@ -12,7 +12,9 @@ ME_URL = "/api/v1/users/me"
 async def test_unauthenticated_request_returns_401(client: AsyncClient) -> None:
     resp = await client.get(ME_URL)
 
-    assert resp.status_code == 403  # HTTPBearer returns 403 when header is absent
+    assert (
+        resp.status_code == 401
+    )  # HTTPBearer returns 401 when header is absent (fixed upstream since fastapi 0.115)
 
 
 @pytest.mark.asyncio

@@ -39,10 +39,10 @@ def _user_row(
 
 
 @pytest.mark.asyncio
-async def test_get_me_no_token_returns_403(client: AsyncClient) -> None:
+async def test_get_me_no_token_returns_401(client: AsyncClient) -> None:
     resp = await client.get(ME_URL)
 
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -83,10 +83,10 @@ async def test_get_me_returns_profile_and_points(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_delete_me_no_token_returns_403(client: AsyncClient) -> None:
+async def test_delete_me_no_token_returns_401(client: AsyncClient) -> None:
     resp = await client.delete(ME_URL)
 
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -131,10 +131,10 @@ async def test_delete_me_deletes_walks_then_anonymises_user(
 
 
 @pytest.mark.asyncio
-async def test_export_no_token_returns_403(client: AsyncClient) -> None:
+async def test_export_no_token_returns_401(client: AsyncClient) -> None:
     resp = await client.get(EXPORT_URL)
 
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio

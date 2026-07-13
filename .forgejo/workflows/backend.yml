@@ -40,7 +40,12 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Dependency vulnerability scan
-        run: pip install pip-audit && pip-audit -r requirements.txt
+        # PYSEC-2026-1325 (ecdsa, transitive via python-jose): Minerva timing side-channel on
+        # SigningKey.sign_digest() / keygen / ECDH on the P-256 curve. Upstream has explicitly
+        # declined to fix it (side channels out of scope for the project). MOROW's JWTs use
+        # HS256 (see app/config.py jwt_algorithm), not any ECDSA algorithm, so this code path
+        # is never exercised here — verified 2026-07-13. No fix version exists to pin to.
+        run: pip install pip-audit && pip-audit -r requirements.txt --ignore-vuln PYSEC-2026-1325
 
       - name: Lint with ruff
         run: ruff check app/ tests/

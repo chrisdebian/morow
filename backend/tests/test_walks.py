@@ -82,10 +82,10 @@ def test_way_points_standard() -> None:
 
 
 @pytest.mark.asyncio
-async def test_submit_walk_no_token_returns_403(client: AsyncClient) -> None:
+async def test_submit_walk_no_token_returns_401(client: AsyncClient) -> None:
     resp = await client.post(WALKS_URL, json=_body())
 
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio
