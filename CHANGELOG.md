@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-07-13
+
 ### Added
 
 - **Council data licensing page** — a new screen (accessible from the map's app bar) showing which UK councils have released their Rights of Way data under an OSM-compatible open licence. Explains why some areas of the map may show less detail than others (not because MOROW failed to find paths, but because the council hasn't published its data openly yet), and credits councils that have. Sourced from a periodically-updated bundled dataset covering all 161 England & Wales Rights of Way authorities.

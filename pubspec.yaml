@@ -2,7 +2,7 @@ name: morow
 description: "Maintaining Our Rights of Way — open source PRoW walking app"
 publish_to: 'none'
 
-version: 0.6.0+1
+version: 0.7.0+1
 
 environment:
   sdk: ^3.12.0
