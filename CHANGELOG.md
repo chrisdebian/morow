@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Council data gap layer** — an optional, toggleable map layer highlighting rights of way recorded in a council's own official open Definitive Map data with no matching, correctly-tagged way in OpenStreetMap yet (the same pattern found in the CHIP108 case that started this whole line of work). Off by default; a one-time explainer dialog on first use makes clear this reflects data availability, not a fault in the path or the app. Built against the Wiltshire vertical slice shipped in v0.7.0 - the layer shows nothing yet in most areas until more councils are ingested.
+
 ### Changed
 
 - **Consent screen now explains why a journey matters, not just the privacy mechanics** — added a "Why your journey matters" section ahead of the existing "Your data and privacy" section, explaining that an inaccurately-mapped right of way risks looking unmapped or being harder to defend, and that a journey's uploaded GPS trace becomes real evidence keeping it correctly mapped for everyone, not just MOROW users. Deliberately activity-neutral wording throughout (this screen shows before activity type is chosen, and originally used walker-only language - "your walk" - caught and fixed same day).

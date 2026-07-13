@@ -5,7 +5,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:morow/councildata/council_way.dart';
+import 'package:morow/councildata/council_way_repository.dart';
 import 'package:morow/location/location_service.dart';
+import 'package:morow/map/map_legend.dart';
 import 'package:morow/map/map_screen.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_designation.dart';
@@ -27,12 +30,15 @@ class MockOsmTraceUploader extends Mock implements OsmTraceUploader {}
 
 class MockWalkedWaysRepository extends Mock implements WalkedWaysRepository {}
 
+class MockCouncilWayRepository extends Mock implements CouncilWayRepository {}
+
 void main() {
   late MockLocationService locationService;
   late MockProwRepository prowRepository;
   late MockWalkRepository walkRepository;
   late MockOsmTraceUploader traceUploader;
   late MockWalkedWaysRepository walkedWaysRepository;
+  late MockCouncilWayRepository councilWayRepository;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({'access_disclaimer_shown': true});
@@ -59,6 +65,10 @@ void main() {
     when(
       () => walkedWaysRepository.fetchWalkedWayIds(),
     ).thenAnswer((_) async => {});
+    councilWayRepository = MockCouncilWayRepository();
+    when(
+      () => councilWayRepository.fetchNearby(any()),
+    ).thenAnswer((_) async => []);
   });
 
   setUpAll(() {
@@ -86,6 +96,7 @@ void main() {
     walkRepository: walkRepository,
     traceUploader: traceUploader,
     walkedWaysRepository: walkedWaysRepository,
+    councilWayRepository: councilWayRepository,
   );
 
   testWidgets('shows map when permission granted and location returned', (
@@ -263,11 +274,11 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: widget()));
       await tester.pumpAndSettle();
 
-      final layers = tester.widgetList<PolylineLayer<Object>>(
-        find.byType(PolylineLayer<Object>),
-      );
-      final haloLayer = layers.first;
-      final plainLayer = layers.last;
+      final layers = tester
+          .widgetList<PolylineLayer<Object>>(find.byType(PolylineLayer<Object>))
+          .toList();
+      final haloLayer = layers[0];
+      final plainLayer = layers[1];
 
       expect(haloLayer.polylines, isEmpty);
       expect(plainLayer.polylines, hasLength(1));
@@ -1145,4 +1156,186 @@ void main() {
       expect(fab.tooltip, 'Start cycle');
     },
   );
+
+  group('council data gap layer', () {
+    Future<void> pumpReady(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'access_disclaimer_shown': true,
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is off by default, showing the outlined icon', (
+      tester,
+    ) async {
+      await pumpReady(tester);
+
+      expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.layers), findsNothing);
+    });
+
+    testWidgets(
+      'first toggle-on shows the explainer dialog before enabling',
+      (tester) async {
+        await pumpReady(tester);
+
+        await tester.tap(find.byKey(const Key('council_gap_layer_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Council data gaps'), findsOneWidget);
+        // Not yet enabled - dialog must be dismissed first.
+        expect(find.byIcon(Icons.layers), findsNothing);
+
+        await tester.tap(find.text('Understood'));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.layers), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'does not show the explainer dialog again after the first time',
+      (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+          'council_gap_layer_explained': true,
+        });
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('council_gap_layer_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Council data gaps'), findsNothing);
+        expect(find.byIcon(Icons.layers), findsOneWidget);
+      },
+    );
+
+    testWidgets('a council way with no matching OSM way renders as a gap', (
+      tester,
+    ) async {
+      when(() => councilWayRepository.fetchNearby(any())).thenAnswer(
+        (_) async => [
+          const CouncilWay(
+            council: 'Wiltshire',
+            prowRef: 'CHIP108',
+            designation: ProwDesignation.byway,
+            points: [
+              [LatLng(53, -2), LatLng(53.001, -2)],
+            ],
+            attribution: 'Wiltshire Council, OGL v3.0',
+          ),
+        ],
+      );
+
+      await pumpReady(tester);
+      await tester.tap(find.byKey(const Key('council_gap_layer_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Understood'));
+      await tester.pumpAndSettle();
+
+      final gapLayer = tester
+          .widgetList<PolylineLayer<Object>>(find.byType(PolylineLayer<Object>))
+          .last;
+      expect(gapLayer.polylines, hasLength(1));
+      expect(gapLayer.polylines.single.color, MapLegendColours.councilGap);
+    });
+
+    testWidgets(
+      'a council way matched by a confirmed OSM way does not render',
+      (tester) async {
+        when(() => councilWayRepository.fetchNearby(any())).thenAnswer(
+          (_) async => [
+            const CouncilWay(
+              council: 'Wiltshire',
+              prowRef: 'CHIP108',
+              designation: ProwDesignation.byway,
+              points: [
+                [LatLng(53, -2), LatLng(53.001, -2)],
+              ],
+              attribution: 'Wiltshire Council, OGL v3.0',
+            ),
+          ],
+        );
+        when(() => prowRepository.fetchNearby(any())).thenAnswer(
+          (_) async => [
+            const ProwWay(
+              osmId: 99,
+              designation: ProwDesignation.byway,
+              points: [LatLng(53, -2), LatLng(53.001, -2)],
+            ),
+          ],
+        );
+
+        await pumpReady(tester);
+        await tester.tap(find.byKey(const Key('council_gap_layer_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Understood'));
+        await tester.pumpAndSettle();
+
+        final gapLayer = tester
+            .widgetList<PolylineLayer<Object>>(
+              find.byType(PolylineLayer<Object>),
+            )
+            .last;
+        expect(gapLayer.polylines, isEmpty);
+      },
+    );
+
+    testWidgets('toggling off hides the gap layer again', (tester) async {
+      when(() => councilWayRepository.fetchNearby(any())).thenAnswer(
+        (_) async => [
+          const CouncilWay(
+            council: 'Wiltshire',
+            prowRef: 'CHIP108',
+            designation: ProwDesignation.byway,
+            points: [
+              [LatLng(53, -2), LatLng(53.001, -2)],
+            ],
+            attribution: 'Wiltshire Council, OGL v3.0',
+          ),
+        ],
+      );
+
+      await pumpReady(tester);
+      await tester.tap(find.byKey(const Key('council_gap_layer_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Understood'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('council_gap_layer_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
+      final gapLayer = tester
+          .widgetList<PolylineLayer<Object>>(find.byType(PolylineLayer<Object>))
+          .last;
+      expect(gapLayer.polylines, isEmpty);
+    });
+  });
 }

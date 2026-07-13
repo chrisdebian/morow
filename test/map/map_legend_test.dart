@@ -26,6 +26,14 @@ void main() {
       find.text('Possible right of way — not yet confirmed'),
       findsOneWidget,
     );
+    expect(find.text('Council data (optional layer)'), findsOneWidget);
+    expect(
+      find.text(
+        "In the council's official records, but not yet "
+        'correctly reflected in OpenStreetMap',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('showMapLegend opens the sheet as a modal bottom sheet', (

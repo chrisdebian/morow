@@ -5,7 +5,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/community/community_stats_screen.dart';
+import 'package:morow/councildata/council_gap_matcher.dart';
 import 'package:morow/councildata/council_open_data_screen.dart';
+import 'package:morow/councildata/council_way.dart';
+import 'package:morow/councildata/council_way_api_service.dart';
+import 'package:morow/councildata/council_way_repository.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_legend.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
@@ -30,6 +34,7 @@ class MapScreen extends StatefulWidget {
     this.walkRepository,
     this.traceUploader,
     this.walkedWaysRepository,
+    this.councilWayRepository,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
@@ -37,6 +42,7 @@ class MapScreen extends StatefulWidget {
   final WalkRepository? walkRepository;
   final OsmTraceUploader? traceUploader;
   final WalkedWaysRepository? walkedWaysRepository;
+  final CouncilWayRepository? councilWayRepository;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -86,6 +92,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   late final WalkRepository _walkRepo;
   late final OsmTraceUploader _traceUploader;
   late final WalkedWaysRepository _walkedWaysRepo;
+  late final CouncilWayRepository _councilWayRepo;
   StreamSubscription<LatLng>? _gpsSubscription;
   StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
@@ -96,6 +103,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   ActivityType? _activityType;
   List<ProwWay> _prowWays = [];
   Set<int> _walkedWayIds = {};
+  List<CouncilWay> _councilWays = [];
+  // Off by default - a supplementary, optional layer the user opts into,
+  // not always-on, per the roadmap's congestion-control requirement.
+  bool _showCouncilGaps = false;
   bool _recentring = false;
   LatLng? _currentPosition;
   // Where ProwWays were last fetched from — null until the first fetch
@@ -116,6 +127,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
     _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
+    _councilWayRepo = widget.councilWayRepository ?? CouncilWayApiService();
     _mapEventSubscription = _mapController.mapEventStream.listen((event) {
       if (event.source != MapEventSource.mapController) {
         _followingPosition = false;
@@ -185,6 +197,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _walkedWayIds = {..._walkedWayIds, ...results.$2};
       _lastFetchCenter = center;
     });
+    unawaited(_refetchCouncilWays(center));
+  }
+
+  // Fetched independently, not alongside the core .wait above - this is a
+  // supplementary, optional layer (see CouncilWayRepository docs), so a
+  // slow or failing council-data fetch should never delay or block the
+  // core PRoW map from showing, and a failure here shows no error to the
+  // user at all, unlike a core ProwWays fetch failure.
+  Future<void> _refetchCouncilWays(LatLng center) async {
+    final ways = await _councilWayRepo.fetchNearby(center);
+    if (!mounted || ways == null) return;
+    setState(() => _councilWays = ways);
   }
 
   void _showProwFetchError(VoidCallback onRetry) {
@@ -318,6 +342,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (prowWays == null) {
       _showProwFetchError(() => unawaited(_refetchProwData(position)));
     }
+    unawaited(_refetchCouncilWays(position));
   }
 
   Future<void> _reloadActivityType() async {
@@ -362,6 +387,43 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Future<void> _saveAndUpload(Walk walk) async {
     await _walkRepo.saveWalk(walk);
     await _maybeShowLicenceNoticeAndUpload(walk);
+  }
+
+  Future<void> _toggleCouncilGapLayer() async {
+    if (!_showCouncilGaps) {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('council_gap_layer_explained') ?? false) && mounted) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Council data gaps'),
+            content: const Text(
+              "This highlights rights of way recorded in a council's own "
+              'official Definitive Map data that have no matching, '
+              'correctly-tagged way in OpenStreetMap yet.\n\n'
+              'A highlighted path is not missing or wrong - it genuinely '
+              'exists, just not correctly reflected in the open map data '
+              'MOROW and other apps rely on. Worth checking on the '
+              'ground and helping get it properly tagged in OpenStreetMap.\n\n'
+              'This layer only covers councils that have released their '
+              'data under an open licence, so it will show nothing at all '
+              "in most areas today - that reflects the council's data "
+              'availability, not a problem with the path or the app.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Understood'),
+              ),
+            ],
+          ),
+        );
+        await prefs.setBool('council_gap_layer_explained', true);
+      }
+    }
+    if (!mounted) return;
+    setState(() => _showCouncilGaps = !_showCouncilGaps);
   }
 
   Future<void> _showAboutDialog() async {
@@ -528,6 +590,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
           ),
           IconButton(
+            key: const Key('council_gap_layer_button'),
+            icon: Icon(
+              _showCouncilGaps ? Icons.layers : Icons.layers_outlined,
+            ),
+            tooltip: _showCouncilGaps
+                ? 'Hide council data gaps'
+                : 'Show council data gaps',
+            onPressed: () => unawaited(_toggleCouncilGapLayer()),
+          ),
+          IconButton(
             key: const Key('settings_button'),
             icon: const Icon(Icons.settings),
             tooltip: 'Settings',
@@ -635,6 +707,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           pattern: w.confirmed || !w.isCandidate
                               ? const StrokePattern.solid()
                               : StrokePattern.dashed(segments: const [8, 4]),
+                        ),
+                ],
+              ),
+              PolylineLayer(
+                // Council data gap layer - rights of way recorded in a
+                // council's own open Definitive Map data with no matching,
+                // correctly-tagged OSM way nearby (the CHIP108 pattern).
+                // Optional/toggle-gated, not always-on, per the roadmap's
+                // congestion-control requirement. Deliberately distinct
+                // colour/style from every other layer above, so it can't be
+                // mistaken for a confirmed way, an unconfirmed way, or a
+                // Tier 2 candidate - see map_legend.dart.
+                polylines: <Polyline<Object>>[
+                  if (_showCouncilGaps)
+                    for (final gap in CouncilGapMatcher.findGaps(
+                      _councilWays,
+                      _prowWays,
+                    ))
+                      for (final path in gap.points)
+                        Polyline(
+                          points: path,
+                          color: MapLegendColours.councilGap,
+                          strokeWidth: 5,
+                          pattern: StrokePattern.dashed(segments: const [4, 4]),
                         ),
                 ],
               ),

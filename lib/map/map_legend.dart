@@ -10,6 +10,7 @@ class MapLegendColours {
   static const unwalkedHalo = Color(0xCCFF6F00);
   static const unconfirmed = Color(0xFF9E9E9E);
   static const candidate = Color(0xFFFFA000);
+  static const councilGap = Color(0xFF00BFA5);
 }
 
 Future<void> showMapLegend(BuildContext context) {
@@ -65,6 +66,20 @@ class MapLegendSheet extends StatelessWidget {
               color: MapLegendColours.candidate,
               dashed: true,
               label: 'Possible right of way — not yet confirmed',
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Council data (optional layer)',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
+            const _LegendRow(
+              color: MapLegendColours.councilGap,
+              thickness: 5,
+              dashed: true,
+              label:
+                  "In the council's official records, but not yet "
+                  'correctly reflected in OpenStreetMap',
             ),
           ],
         ),

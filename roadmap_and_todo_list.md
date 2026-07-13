@@ -590,8 +590,12 @@ Pass/fail criteria must be defined and met before Phase 3 begins.
       area testers into a sparse, unexplained map before the app can actually disclose *why* an
       area looks sparse would produce exactly the confusing-first-impression problem the map-
       colour-legend gate already exists to prevent, just applied to council-data coverage instead
-      of general map legibility. So the order is now: (1) on-device walk confirmation, (2)
+      of general map legibility. So the order is: (1) on-device walk confirmation, (2)
       council-data augmentation layer + Info page, (3) recruitment itself.
+
+      **Gate (2) cleared 2026-07-13**: the augmentation layer is built (see the ticked item in
+      Phase 4 above) and the Info page shipped 2026-07-12. **Gate (1), on-device walk confirmation,
+      is still open and is now the single remaining blocker before recruitment itself can start.**
 
       1. **Map colour legend/key** *(✔ 2026-07-03 — see Phase 4)* — was blocking because a
          first-time tester had no way to interpret the map at all; now built.
@@ -899,14 +903,30 @@ recruitment itself.*
 - [ ] **PRoW reference overlay** — show `prow_ref` reference numbers on path lines in the map
   view so users can cross-reference with signage on the ground; aids correct path identification
   during a walk (noted 2026-06-13)
-- [ ] **Highlight PRoW missing from OSM / council open data augmentation layer** *(noted
-  2026-06-13, expanded 2026-07-12 — this is the same idea as an old Parking Lot placeholder that
-  got expanded separately before the duplication was caught; consolidated here as the one
-  canonical entry)* — surface footpaths that exist in official council Definitive Map records
-  (where OGL-licensed, see [[project_prow_open_data]] and `prow-open-data/council-open-data-tracker.md` (codeberg.org/chris_debian/prow-open-data))
+- [x] **Highlight PRoW missing from OSM / council open data augmentation layer** *(noted
+  2026-06-13, expanded 2026-07-12, built 2026-07-13 — this is the same idea as an old Parking Lot
+  placeholder that got expanded separately before the duplication was caught; consolidated here as
+  the one canonical entry)* — surface footpaths that exist in official council Definitive Map
+  records (where OGL-licensed, see [[project_prow_open_data]] and `prow-open-data/council-open-data-tracker.md` (codeberg.org/chris_debian/prow-open-data))
   but have no matching, correctly-tagged OSM way; shown as a distinct highlight layer to prompt
   walkers and mappers to verify on the ground. Augments OSM within MOROW, does not replace it.
-  Chris's criteria, captured 2026-07-12:
+
+  **Built 2026-07-13** (all criteria below met): new `lib/councildata/` classes -
+  `CouncilWay` (model), `CouncilWayRepository`/`CouncilWayApiService` (fetches
+  `GET /api/v1/council-ways`, the Wiltshire-only vertical slice already shipped 2026-07-12/13, same
+  ~2km bbox radius as `ProwService` so both fetches cover the same viewport), and
+  `CouncilGapMatcher` (pure Dart, mirrors `WayMatcher`'s 25m vertex-proximity approach but way-to-way
+  instead of point-to-way: a council way is a "gap" if no point along any of its parts falls within
+  25m of any vertex of any *confirmed* OSM way). Fetched independently of the core PRoW fetch in
+  `map_screen.dart` (`unawaited`, not part of the `.wait` tuple) so a slow/failing council-data
+  fetch never delays or blocks the core map, and a failure surfaces no error to the user at all -
+  this is supplementary, not core functionality. 21 new tests across
+  `test/councildata/council_gap_matcher_test.dart`,
+  `test/councildata/council_way_api_service_test.dart`, and 6 new cases in
+  `test/map/map_screen_test.dart`; `flutter analyze --fatal-infos` clean; debug build succeeds;
+  coverage 78.8%.
+
+  Chris's criteria, captured 2026-07-12, confirmed met below:
   - **Only councils with a confirmed open, OSM-compatible licence** — never a proprietary/
     unlicensed source, matching the discipline already established for the OSM edit work. The
     council open-data tracker is the source of truth for which authorities currently qualify.
@@ -931,8 +951,11 @@ recruitment itself.*
     coverage specifically. **Still behind the on-device walk confirmation** (the single item
     actually blocking everything else right now), but now ranks ahead of recruitment itself, not
     after it.
-  - **Depends on a data ingestion pipeline that doesn't exist yet** — see the new item
-    immediately below.
+  - **Depended on a data ingestion pipeline — the Wiltshire-only vertical slice shipped
+    2026-07-12/13 is enough to build against.** Scaling to more councils (per-council schema
+    normalisation, refresh cadence, attribution tracking) is real remaining work, but doesn't block
+    this layer working correctly today for the one council that has it — see the item immediately
+    below for what's still open there.
 - [ ] **Council GIS data ingestion pipeline** *(added 2026-07-12, prerequisite for the
       augmentation layer above)* — no technical method exists yet for pulling third-party council
       PRoW GIS data into MOROW. Materially harder than it looks, and needs designing before the
