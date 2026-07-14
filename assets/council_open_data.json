@@ -705,7 +705,7 @@
     "name": "Shropshire",
     "type": "UTA",
     "isOpen": true,
-    "statusNote": "Confirmed directly by the council (2026-07-14), available under OGL via a derived data exemption. Requires attribution: \"Contains OS data © Crown Copyright 2026\". Council caveat: this is a working copy of the Definitive Map, not the legal record — indicative only, intended for viewing at 1:10,000 scale or coarser."
+    "statusNote": "Confirmed directly by the council (2026-07-14), available under OGL via a derived data exemption. Requires attribution: \"Contains OS data \u00a9 Crown Copyright 2026\". Council caveat: this is a working copy of the Definitive Map, not the legal record \u2014 indicative only, intended for viewing at 1:10,000 scale or coarser."
   },
   {
     "name": "Slough",
