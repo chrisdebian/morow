@@ -1064,6 +1064,23 @@ recruitment itself.*
         pattern need checking for each one, not assumed away), scheduled/automated re-ingestion
         (currently a manual one-off script), and the Flutter-side map layer that actually consumes
         this endpoint (not yet built).
+      - **Second council queued, not started: Shropshire (2026-07-14).** Direct council
+        confirmation received (see [[project_prow_open_data]] and
+        `prow-open-data/source-data/shropshire/`), but this is a genuinely different ingestion
+        shape from Wiltshire, not a copy of `ingest_wiltshire.py` with the URL swapped: Shropshire
+        gave a one-off emailed shapefile (`.shp`/`.shx`/`.dbf`/`.prj`), not a live ArcGIS
+        FeatureServer — asked Julie Edwards whether an API exists or is planned, not yet answered.
+        Until/unless that changes, an ingestion script for Shropshire needs local shapefile parsing
+        (e.g. `pyshp` or `geopandas`) reading the file from
+        `prow-open-data/source-data/shropshire/RightsOfWay.zip` (gitignored, kept locally — see
+        that repo's `source-data/README.md`), not an HTTP pull. Also needs its own attribution
+        string and caveat text carried through per the "Attribution tracking" note above — already
+        captured in the source-data `PROVENANCE.md` and in `council_open_data.json`'s enriched
+        statusNote, just needs wiring into whatever actually renders the map-layer attribution once
+        that's built. Note this is entirely separate from the `councilGapLayerEnabled` kill-switch,
+        which is gated on Wiltshire's own formal-reply condition and would need to become a
+        per-council gate (or Wiltshire's condition would need resolving first) before Shropshire's
+        data could actually appear in the app even once ingested.
       - **Idea noted 2026-07-12, not scoped: `council_ways` isn't just for MOROW's own map.** Same
         data is a real tool for the separate [[project_prow_open_data]] project's original mission
         — cross-referencing this geometry against live OSM data could systematically find OSM
