@@ -89,6 +89,52 @@ void main() {
     });
   });
 
+  group('Walk JSON round-trip', () {
+    test('toJson/fromJson preserves every field, including points', () {
+      final original = Walk(
+        id: 'abc-123',
+        activityType: ActivityType.cyclist,
+        startedAt: DateTime(2026, 5, 28, 9),
+        endedAt: DateTime(2026, 5, 28, 10, 30),
+        uploadStatus: UploadStatus.uploaded,
+        points: [_point(51.5, -0.1), _point(51.514, -0.1)],
+      );
+
+      final restored = Walk.fromJson(original.toJson());
+
+      expect(restored.id, original.id);
+      expect(restored.activityType, original.activityType);
+      expect(restored.startedAt, original.startedAt);
+      expect(restored.endedAt, original.endedAt);
+      expect(restored.uploadStatus, original.uploadStatus);
+      expect(restored.points.length, original.points.length);
+      expect(
+        restored.points[0].position.latitude,
+        original.points[0].position.latitude,
+      );
+      expect(
+        restored.points[0].timestamp,
+        original.points[0].timestamp,
+      );
+      // distanceMetres/score are derived from points, not stored fields —
+      // proving they still come out right is proof points round-tripped
+      // correctly, not just that the raw JSON looked plausible.
+      expect(restored.distanceMetres, original.distanceMetres);
+    });
+
+    test('fromJson handles a null endedAt (an in-progress walk)', () {
+      final original = _walk();
+      final restored = Walk.fromJson(original.toJson());
+      expect(restored.endedAt, isNull);
+    });
+
+    test('fromJson throws a clear error for an unrecognised activity_type', () {
+      final json = _walk().toJson();
+      json['activity_type'] = 'unicyclist';
+      expect(() => Walk.fromJson(json), throwsFormatException);
+    });
+  });
+
   group('Walk.duration', () {
     test('uses endedAt when set', () {
       final w = _walk(

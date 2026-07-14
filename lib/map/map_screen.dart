@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:morow/auth/osm_auth_service.dart';
+import 'package:morow/backup/backup_service.dart';
 import 'package:morow/community/community_stats_screen.dart';
 import 'package:morow/councildata/council_gap_matcher.dart';
 import 'package:morow/councildata/council_open_data_screen.dart';
@@ -36,6 +37,7 @@ class MapScreen extends StatefulWidget {
     this.walkedWaysRepository,
     this.councilWayRepository,
     this.councilGapLayerEnabled = false,
+    this.backupService,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
@@ -44,6 +46,12 @@ class MapScreen extends StatefulWidget {
   final OsmTraceUploader? traceUploader;
   final WalkedWaysRepository? walkedWaysRepository;
   final CouncilWayRepository? councilWayRepository;
+
+  /// Passed straight through to the Settings screen it navigates to —
+  /// injectable so tests don't hit real SAF platform channels via a default
+  /// [BackupService]. See settings_screen_test.dart / widget_test.dart for
+  /// the same pattern.
+  final BackupService? backupService;
 
   // Kill-switch, off by default pending a formal confirmation from
   // Wiltshire Council that its ArcGIS Open Data Hub PRoW feed is genuinely
@@ -622,7 +630,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             onPressed: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SettingsScreen(),
+                  builder: (_) =>
+                      SettingsScreen(backupService: widget.backupService),
                 ),
               );
               await _reloadActivityType();

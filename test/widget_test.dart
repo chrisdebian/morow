@@ -1,12 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:morow/auth/osm_auth_service.dart';
+import 'package:morow/backup/backup_service.dart';
 import 'package:morow/main.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _MockBackupService extends Mock implements BackupService {}
+
+class _MockOsmAuthService extends Mock implements OsmAuthService {}
+
+/// A [BackupService] to inject into [MorowApp] in tests — without this, the
+/// widget's default constructs a real `SqliteWalkRepository`, whose
+/// constructor touches the global sqflite `databaseFactory` eagerly, which
+/// isn't initialised in the test environment ("Bad state: databaseFactory
+/// not initialized"). Neither of the first two tests below reaches the
+/// restore-check code path that would actually call this, so no stubs
+/// beyond the bare mock are needed there.
+BackupService _fakeBackupService() => _MockBackupService();
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(<Walk>[]);
+  });
+
   testWidgets('App shows loading indicator on startup', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MorowApp());
+    await tester.pumpWidget(MorowApp(backupService: _fakeBackupService()));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
@@ -14,8 +36,173 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MorowApp());
+    await tester.pumpWidget(MorowApp(backupService: _fakeBackupService()));
     await tester.pumpAndSettle();
     expect(find.text('Before you start'), findsOneWidget);
+  });
+
+  group('Cold-start restore check', () {
+    // All these tests get past consent + login (gdpr_consent: true, a
+    // logged-in auth service) and no activity_type set, so — assuming no
+    // restore dialog intervenes — they land on ActivityProfileScreen, not
+    // MapScreen. That's deliberate: MapScreen's default construction touches
+    // several more real services (walk repository, etc.) with the same
+    // databaseFactory problem noted above, which is unrelated to what these
+    // tests are actually checking. ActivityProfileScreen has no such
+    // dependencies, so it's a safe, simple "did routing complete" signal.
+    Widget appWithAuth(BackupService backupService) {
+      final auth = _MockOsmAuthService();
+      when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+      return MorowApp(backupService: backupService, authService: auth);
+    }
+
+    // Deliberately bounded pumps, not pumpAndSettle: _StartupRouter's own
+    // Scaffold shows an indeterminate CircularProgressIndicator underneath
+    // the dialog, which never stops animating while the dialog waits for a
+    // user tap — pumpAndSettle would hang forever waiting for a "settled"
+    // state that can't happen until after that tap.
+    Future<void> pumpUntilDialogAppears(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets(
+      'no dialog when no folder is configured, even with an empty DB',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+        final backup = _MockBackupService();
+        when(backup.isConfigured).thenAnswer((_) async => false);
+
+        await tester.pumpWidget(appWithAuth(backup));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Restore your walk history?'), findsNothing);
+        expect(find.byType(ActivityProfileScreen), findsOneWidget);
+        verifyNever(backup.shouldCheckForRestorableBackup);
+      },
+    );
+
+    testWidgets('no dialog when configured but local walks already exist', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+      final backup = _MockBackupService();
+      when(backup.isConfigured).thenAnswer((_) async => true);
+      when(
+        backup.shouldCheckForRestorableBackup,
+      ).thenAnswer((_) async => false);
+
+      await tester.pumpWidget(appWithAuth(backup));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Restore your walk history?'), findsNothing);
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+      verifyNever(backup.readBackupFromConfiguredFolder);
+    });
+
+    testWidgets(
+      'no dialog when configured, DB empty, but no backup file found',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+        final backup = _MockBackupService();
+        when(backup.isConfigured).thenAnswer((_) async => true);
+        when(
+          backup.shouldCheckForRestorableBackup,
+        ).thenAnswer((_) async => true);
+        when(
+          backup.readBackupFromConfiguredFolder,
+        ).thenAnswer((_) async => null);
+
+        await tester.pumpWidget(appWithAuth(backup));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Restore your walk history?'), findsNothing);
+        expect(find.byType(ActivityProfileScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'shows the restore dialog when configured, DB empty, and a backup exists',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+        final backup = _MockBackupService();
+        when(backup.isConfigured).thenAnswer((_) async => true);
+        when(
+          backup.shouldCheckForRestorableBackup,
+        ).thenAnswer((_) async => true);
+        final foundWalk = Walk(
+          id: 'w1',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 5, 28),
+        );
+        when(
+          backup.readBackupFromConfiguredFolder,
+        ).thenAnswer((_) async => [foundWalk]);
+
+        await tester.pumpWidget(appWithAuth(backup));
+        await pumpUntilDialogAppears(tester);
+
+        expect(find.text('Restore your walk history?'), findsOneWidget);
+        expect(find.textContaining('1 walk'), findsOneWidget);
+      },
+    );
+
+    testWidgets('tapping Restore in the dialog calls restoreWalks', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+      final backup = _MockBackupService();
+      when(backup.isConfigured).thenAnswer((_) async => true);
+      when(
+        backup.shouldCheckForRestorableBackup,
+      ).thenAnswer((_) async => true);
+      final foundWalk = Walk(
+        id: 'w1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 5, 28),
+      );
+      when(
+        backup.readBackupFromConfiguredFolder,
+      ).thenAnswer((_) async => [foundWalk]);
+      when(() => backup.restoreWalks([foundWalk])).thenAnswer((_) async => 1);
+
+      await tester.pumpWidget(appWithAuth(backup));
+      await pumpUntilDialogAppears(tester);
+
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+
+      verify(() => backup.restoreWalks([foundWalk])).called(1);
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('tapping "Not now" does not call restoreWalks', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+      final backup = _MockBackupService();
+      when(backup.isConfigured).thenAnswer((_) async => true);
+      when(
+        backup.shouldCheckForRestorableBackup,
+      ).thenAnswer((_) async => true);
+      final foundWalk = Walk(
+        id: 'w1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 5, 28),
+      );
+      when(
+        backup.readBackupFromConfiguredFolder,
+      ).thenAnswer((_) async => [foundWalk]);
+
+      await tester.pumpWidget(appWithAuth(backup));
+      await pumpUntilDialogAppears(tester);
+
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => backup.restoreWalks(any()));
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+    });
   });
 }

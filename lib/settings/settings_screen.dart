@@ -1,25 +1,35 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:morow/backup/backup_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/onboarding/activity_type_picker.dart';
+import 'package:morow/walk/walk_repository.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Settings screen — currently just activity type, reusing the onboarding
-/// picker. Natural home for the deferred units and accessibility
-/// preferences once those are designed.
+/// Settings screen — activity type, local backup, and app version. Natural
+/// home for the deferred units and accessibility preferences once those are
+/// designed.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this._backupService});
+
+  final BackupService? _backupService;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  late final BackupService _backupService =
+      widget._backupService ??
+      BackupService(walkRepository: SqliteWalkRepository());
+
   ActivityType? _selected;
   bool _loading = true;
   String _version = '';
+  bool _backupConfigured = false;
+  bool _backupBusy = false;
 
   @override
   void initState() {
@@ -30,10 +40,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final info = await PackageInfo.fromPlatform();
+    final backupConfigured = await _backupService.isConfigured();
     if (!mounted) return;
     setState(() {
       _selected = ActivityType.fromPrefs(prefs.getString(kActivityTypeKey));
       _version = info.version;
+      _backupConfigured = backupConfigured;
       _loading = false;
     });
   }
@@ -45,6 +57,87 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Activity type set to ${type.displayName}')),
+    );
+  }
+
+  Future<void> _configureBackupFolder() async {
+    setState(() => _backupBusy = true);
+    final picked = await _backupService.configureFolder();
+    if (picked) {
+      // Write immediately — proves the folder actually works (permission
+      // genuinely granted, writable) rather than only finding out at the
+      // next app-background, when the user has already moved on.
+      await _backupService.writeBackupIfConfigured();
+    }
+    if (!mounted) return;
+    setState(() {
+      _backupBusy = false;
+      if (picked) _backupConfigured = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          picked ? 'Backup folder connected' : 'No folder was chosen',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restoreFromFolder() async {
+    setState(() => _backupBusy = true);
+    final result = await _backupService.pickFolderAndCheckForBackup();
+    if (!mounted) return;
+
+    if (!result.pickedFolder) {
+      setState(() => _backupBusy = false);
+      return;
+    }
+    setState(() {
+      _backupBusy = false;
+      _backupConfigured = true;
+    });
+
+    if (result.walks == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No backup found in that folder')),
+      );
+      return;
+    }
+
+    final walks = result.walks!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restore backup?'),
+        content: Text(
+          'Found ${walks.length} walk${walks.length == 1 ? '' : 's'} in '
+          'this backup. Any walks already on this device are kept as-is; '
+          "only ones that aren't here yet will be added.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _backupBusy = true);
+    final restoredCount = await _backupService.restoreWalks(walks);
+    if (!mounted) return;
+    setState(() => _backupBusy = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Restored $restoredCount walk${restoredCount == 1 ? '' : 's'}',
+        ),
+      ),
     );
   }
 
@@ -81,6 +174,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onSelected: (type) => unawaited(_select(type)),
                     ),
                     const SizedBox(height: 24),
+                    const Divider(),
+                    const Text(
+                      'Local backup',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Keeps your walk history safe in a folder you choose, '
+                      'even if the app is uninstalled and reinstalled.',
+                    ),
+                    const SizedBox(height: 16),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        _backupConfigured
+                            ? Icons.check_circle
+                            : Icons.folder_off_outlined,
+                      ),
+                      title: Text(
+                        _backupConfigured
+                            ? 'Backup folder connected'
+                            : 'No backup folder set',
+                      ),
+                      subtitle: Text(
+                        _backupConfigured
+                            ? 'A backup is kept up to date automatically.'
+                            : 'Choose a folder to keep an automatic backup.',
+                      ),
+                      trailing: TextButton(
+                        onPressed: _backupBusy
+                            ? null
+                            : () => unawaited(_configureBackupFolder()),
+                        child: Text(_backupConfigured ? 'Change' : 'Set up'),
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.restore),
+                      title: const Text('Restore from a folder'),
+                      subtitle: const Text(
+                        "If you've reinstalled the app, pick your previous "
+                        'backup folder to restore your walk history.',
+                      ),
+                      onTap: _backupBusy
+                          ? null
+                          : () => unawaited(_restoreFromFolder()),
+                    ),
+                    const SizedBox(height: 8),
                     const Divider(),
                     ListTile(
                       contentPadding: EdgeInsets.zero,

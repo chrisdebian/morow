@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:morow/backup/backup_service.dart';
 import 'package:morow/councildata/council_way.dart';
 import 'package:morow/councildata/council_way_repository.dart';
 import 'package:morow/location/location_service.dart';
@@ -32,6 +33,8 @@ class MockWalkedWaysRepository extends Mock implements WalkedWaysRepository {}
 
 class MockCouncilWayRepository extends Mock implements CouncilWayRepository {}
 
+class MockBackupService extends Mock implements BackupService {}
+
 void main() {
   late MockLocationService locationService;
   late MockProwRepository prowRepository;
@@ -39,6 +42,7 @@ void main() {
   late MockOsmTraceUploader traceUploader;
   late MockWalkedWaysRepository walkedWaysRepository;
   late MockCouncilWayRepository councilWayRepository;
+  late MockBackupService backupService;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({'access_disclaimer_shown': true});
@@ -69,6 +73,13 @@ void main() {
     when(
       () => councilWayRepository.fetchNearby(any()),
     ).thenAnswer((_) async => []);
+    // Passed straight through to the Settings screen tests navigate to —
+    // without this, MapScreen's SettingsScreen defaults to a real
+    // BackupService, which hits real (unavailable-in-test) SAF platform
+    // channels and hangs pumpAndSettle. See widget_test.dart for the same
+    // pattern.
+    backupService = MockBackupService();
+    when(backupService.isConfigured).thenAnswer((_) async => false);
   });
 
   setUpAll(() {
@@ -101,6 +112,7 @@ void main() {
     traceUploader: traceUploader,
     walkedWaysRepository: walkedWaysRepository,
     councilWayRepository: councilWayRepository,
+    backupService: backupService,
   );
 
   MapScreen widgetWithCouncilGapLayer() => MapScreen(
@@ -111,6 +123,7 @@ void main() {
     walkedWaysRepository: walkedWaysRepository,
     councilWayRepository: councilWayRepository,
     councilGapLayerEnabled: true,
+    backupService: backupService,
   );
 
   testWidgets('shows map when permission granted and location returned', (

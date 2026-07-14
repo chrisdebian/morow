@@ -4,16 +4,54 @@ import 'package:flutter/material.dart';
 import 'package:morow/auth/consent_screen.dart';
 import 'package:morow/auth/login_screen.dart';
 import 'package:morow/auth/osm_auth_service.dart';
+import 'package:morow/backup/backup_service.dart';
 import 'package:morow/map/map_screen.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const MorowApp());
 }
 
-class MorowApp extends StatelessWidget {
-  const MorowApp({super.key});
+class MorowApp extends StatefulWidget {
+  const MorowApp({super.key, this._backupService, this._authService});
+
+  final BackupService? _backupService;
+  final OsmAuthService? _authService;
+
+  @override
+  State<MorowApp> createState() => _MorowAppState();
+}
+
+class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
+  late final BackupService _backupService =
+      widget._backupService ??
+      BackupService(walkRepository: SqliteWalkRepository());
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Write cadence: on app background/pause (the roadmap's design
+    // decision) — not every walk (too much IO for marginal benefit) and
+    // not periodic (could still lose a walk finished just before the
+    // timer), a background transition is the natural point a walk session
+    // has actually finished.
+    if (state == AppLifecycleState.paused) {
+      unawaited(_backupService.writeBackupIfConfigured());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,14 +62,24 @@ class MorowApp extends StatelessWidget {
           seedColor: const Color(0xFF3D6B52),
         ),
       ),
-      home: const _StartupRouter(),
+      home: _StartupRouter(
+        backupService: _backupService,
+        authService: widget._authService,
+      ),
     );
   }
 }
 
 /// Routes to consent, login, or map based on first-run and auth state.
 class _StartupRouter extends StatefulWidget {
-  const _StartupRouter();
+  const _StartupRouter({required this.backupService, this.authService});
+
+  final BackupService backupService;
+
+  /// Injectable for tests, which have no way to fake a real OSM login via
+  /// `flutter_secure_storage` platform channels — defaults to a real
+  /// [OsmAuthService] otherwise.
+  final OsmAuthService? authService;
 
   @override
   State<_StartupRouter> createState() => _StartupRouterState();
@@ -59,7 +107,8 @@ class _StartupRouterState extends State<_StartupRouter> {
       return;
     }
 
-    final loggedIn = await OsmAuthService().isLoggedIn;
+    final authService = widget.authService ?? OsmAuthService();
+    final loggedIn = await authService.isLoggedIn;
     if (!mounted) return;
 
     if (!loggedIn) {
@@ -70,6 +119,20 @@ class _StartupRouterState extends State<_StartupRouter> {
       );
       return;
     }
+
+    // Cold-start restore check: only worth silently checking if a folder
+    // grant already exists (a genuinely new install has no grant yet, so
+    // there's nothing to check — see BackupService's class doc, the SAF
+    // grant doesn't survive a reinstall even though the backup file does)
+    // and the local walk DB is unexpectedly empty (the trigger condition
+    // decided for this feature — not every cold start, to avoid repeated
+    // prompts on a normal, healthy install).
+    if (await widget.backupService.isConfigured() &&
+        await widget.backupService.shouldCheckForRestorableBackup()) {
+      if (!mounted) return;
+      await _offerRestoreIfBackupExists();
+    }
+    if (!mounted) return;
 
     final hasActivityProfile = prefs.getString(kActivityTypeKey) != null;
 
@@ -82,6 +145,37 @@ class _StartupRouterState extends State<_StartupRouter> {
         ),
       ),
     );
+  }
+
+  Future<void> _offerRestoreIfBackupExists() async {
+    final walks = await widget.backupService.readBackupFromConfiguredFolder();
+    if (walks == null || walks.isEmpty || !mounted) return;
+
+    final restore = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restore your walk history?'),
+        content: Text(
+          'Found a backup with ${walks.length} walk'
+          "${walks.length == 1 ? '' : 's'} from a previous install. "
+          'Restore it now?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (restore == true) {
+      await widget.backupService.restoreWalks(walks);
+    }
   }
 
   @override

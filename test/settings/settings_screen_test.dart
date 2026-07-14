@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:morow/backup/backup_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/settings/settings_screen.dart';
+import 'package:morow/walk/walk.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockBackupService extends Mock implements BackupService {}
+
+/// A [SettingsScreen] with a stubbed, not-configured [BackupService] — these
+/// tests are about activity type, not backup; without this, the widget's
+/// default `BackupService` would hit real (unavailable-in-test) SAF platform
+/// channels during `_load()` and hang. See test/backup/ for backup-specific
+/// coverage.
+Widget _settingsScreen() {
+  final backupService = _MockBackupService();
+  when(backupService.isConfigured).thenAnswer((_) async => false);
+  return MaterialApp(home: SettingsScreen(backupService: backupService));
+}
 
 void main() {
   setUpAll(() {
@@ -14,6 +30,7 @@ void main() {
       buildNumber: '1',
       buildSignature: '',
     );
+    registerFallbackValue(<Walk>[]);
   });
 
   group('SettingsScreen', () {
@@ -22,7 +39,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({'activity_type': 'cyclist'});
 
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpWidget(_settingsScreen());
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -38,7 +55,7 @@ void main() {
     testWidgets('renders all four activity options', (tester) async {
       SharedPreferences.setMockInitialValues({});
 
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpWidget(_settingsScreen());
       await tester.pumpAndSettle();
 
       expect(find.text('Walker'), findsOneWidget);
@@ -52,7 +69,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({'activity_type': 'walker'});
 
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpWidget(_settingsScreen());
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Horse rider'));
@@ -67,7 +84,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({});
 
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpWidget(_settingsScreen());
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('4×4 / Byway'));
@@ -79,7 +96,7 @@ void main() {
     testWidgets('no option selected when nothing saved yet', (tester) async {
       SharedPreferences.setMockInitialValues({});
 
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpWidget(_settingsScreen());
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_circle), findsNothing);
@@ -88,12 +105,217 @@ void main() {
     testWidgets('shows the app version', (tester) async {
       SharedPreferences.setMockInitialValues({});
 
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpWidget(_settingsScreen());
       await tester.pumpAndSettle();
 
       expect(find.text('Version'), findsOneWidget);
       expect(find.text('0.5.0'), findsOneWidget);
     });
+  });
+
+  group('Local backup section', () {
+    testWidgets('shows "No backup folder set" when not configured', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final backupService = _MockBackupService();
+      when(backupService.isConfigured).thenAnswer((_) async => false);
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(backupService: backupService)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('No backup folder set'), findsOneWidget);
+      expect(find.text('Set up'), findsOneWidget);
+    });
+
+    testWidgets('shows "Backup folder connected" when already configured', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final backupService = _MockBackupService();
+      when(backupService.isConfigured).thenAnswer((_) async => true);
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(backupService: backupService)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Backup folder connected'), findsOneWidget);
+      expect(find.text('Change'), findsOneWidget);
+    });
+
+    testWidgets(
+      'tapping "Set up" picks a folder, writes a backup, and confirms',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final backupService = _MockBackupService();
+        when(backupService.isConfigured).thenAnswer((_) async => false);
+        when(backupService.configureFolder).thenAnswer((_) async => true);
+        when(backupService.writeBackupIfConfigured).thenAnswer((_) async {});
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Set up'));
+        await tester.tap(find.text('Set up'));
+        await tester.pumpAndSettle();
+
+        verify(backupService.configureFolder).called(1);
+        verify(backupService.writeBackupIfConfigured).called(1);
+        // findsWidgets, not findsOneWidget — the ListTile title and the
+        // confirmation SnackBar both legitimately say this at the same time.
+        expect(find.text('Backup folder connected'), findsWidgets);
+        expect(find.text('No folder was chosen'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'tapping "Set up" and cancelling the picker shows "No folder was chosen"',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final backupService = _MockBackupService();
+        when(backupService.isConfigured).thenAnswer((_) async => false);
+        when(backupService.configureFolder).thenAnswer((_) async => false);
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Set up'));
+        await tester.tap(find.text('Set up'));
+        await tester.pumpAndSettle();
+
+        verifyNever(backupService.writeBackupIfConfigured);
+        expect(find.text('No folder was chosen'), findsOneWidget);
+        expect(find.text('No backup folder set'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping "Restore from a folder" with no backup there shows the '
+      'not-found message',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final backupService = _MockBackupService();
+        when(backupService.isConfigured).thenAnswer((_) async => false);
+        when(backupService.pickFolderAndCheckForBackup).thenAnswer(
+          (_) async => (pickedFolder: true, walks: null),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Restore from a folder'));
+        await tester.tap(find.text('Restore from a folder'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No backup found in that folder'), findsOneWidget);
+        // A folder was still picked, so the connected state should update
+        // even though there was nothing to restore.
+        expect(find.text('Backup folder connected'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping "Restore from a folder" with cancelled picker changes nothing',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final backupService = _MockBackupService();
+        when(backupService.isConfigured).thenAnswer((_) async => false);
+        when(backupService.pickFolderAndCheckForBackup).thenAnswer(
+          (_) async => (pickedFolder: false, walks: null),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Restore from a folder'));
+        await tester.tap(find.text('Restore from a folder'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No backup folder set'), findsOneWidget);
+        expect(find.text('No backup found in that folder'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'finding a backup shows a confirmation dialog, and confirming '
+      'restores it',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final backupService = _MockBackupService();
+        when(backupService.isConfigured).thenAnswer((_) async => false);
+        final foundWalk = Walk(
+          id: 'w1',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 5, 28),
+        );
+        when(backupService.pickFolderAndCheckForBackup).thenAnswer(
+          (_) async => (pickedFolder: true, walks: [foundWalk]),
+        );
+        when(
+          () => backupService.restoreWalks([foundWalk]),
+        ).thenAnswer((_) async => 1);
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Restore from a folder'));
+        await tester.tap(find.text('Restore from a folder'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Restore backup?'), findsOneWidget);
+        expect(find.textContaining('Found 1 walk'), findsOneWidget);
+
+        await tester.tap(find.text('Restore'));
+        await tester.pumpAndSettle();
+
+        verify(() => backupService.restoreWalks([foundWalk])).called(1);
+        expect(find.text('Restored 1 walk'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'cancelling the restore confirmation dialog does not restore anything',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final backupService = _MockBackupService();
+        when(backupService.isConfigured).thenAnswer((_) async => false);
+        final foundWalk = Walk(
+          id: 'w1',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 5, 28),
+        );
+        when(backupService.pickFolderAndCheckForBackup).thenAnswer(
+          (_) async => (pickedFolder: true, walks: [foundWalk]),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Restore from a folder'));
+        await tester.tap(find.text('Restore from a folder'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        verifyNever(() => backupService.restoreWalks(any()));
+      },
+    );
   });
 
   group('ActivityTypePicker reuse sanity check', () {

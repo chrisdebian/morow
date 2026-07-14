@@ -7,8 +7,22 @@ enum UploadStatus { pending, uploading, uploaded, failed }
 class WalkPoint {
   const WalkPoint({required this.position, required this.timestamp});
 
+  factory WalkPoint.fromJson(Map<String, dynamic> json) => WalkPoint(
+    position: LatLng(
+      (json['lat'] as num).toDouble(),
+      (json['lon'] as num).toDouble(),
+    ),
+    timestamp: DateTime.fromMillisecondsSinceEpoch(json['recorded_at'] as int),
+  );
+
   final LatLng position;
   final DateTime timestamp;
+
+  Map<String, dynamic> toJson() => {
+    'lat': position.latitude,
+    'lon': position.longitude,
+    'recorded_at': timestamp.millisecondsSinceEpoch,
+  };
 }
 
 class Walk {
@@ -20,6 +34,28 @@ class Walk {
     this.uploadStatus = UploadStatus.pending,
     List<WalkPoint>? points,
   }) : points = points ?? const [];
+
+  /// Reconstructs a [Walk] from backup JSON. [distanceMetres] is deliberately
+  /// not read back — it's a derived getter from [points], not a stored field,
+  /// same as `SqliteWalkRepository` treats it (stored redundantly there only
+  /// because SQL has no computed columns; the backup format doesn't need to
+  /// carry that redundancy forward).
+  factory Walk.fromJson(Map<String, dynamic> json) => Walk(
+    id: json['id'] as String,
+    activityType:
+        ActivityType.fromPrefs(json['activity_type'] as String?) ??
+        (throw FormatException(
+          'Unknown activity_type in backup: ${json['activity_type']}',
+        )),
+    startedAt: DateTime.fromMillisecondsSinceEpoch(json['started_at'] as int),
+    endedAt: json['ended_at'] == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(json['ended_at'] as int),
+    uploadStatus: UploadStatus.values.byName(json['upload_status'] as String),
+    points: (json['points'] as List<dynamic>)
+        .map((p) => WalkPoint.fromJson(p as Map<String, dynamic>))
+        .toList(),
+  );
 
   final String id;
   final ActivityType activityType;
@@ -48,4 +84,13 @@ class Walk {
   /// Points earned for this walk — base rate only.
   /// Rarity multiplier is added in Phase 3 once backend data is available.
   int get score => Scoring.basePoints(distanceMetres);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'activity_type': activityType.prefsValue,
+    'started_at': startedAt.millisecondsSinceEpoch,
+    'ended_at': endedAt?.millisecondsSinceEpoch,
+    'upload_status': uploadStatus.name,
+    'points': points.map((p) => p.toJson()).toList(),
+  };
 }
