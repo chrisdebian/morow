@@ -22,6 +22,10 @@ python-jose[cryptography]>=3.3,<4.0
 cryptography>=48.0.1  # python-jose's crypto backend; pinned floor for GHSA-537c-gmf6-5ccf
 httpx>=0.27,<0.29  # OSM token exchange + test client
 
+# Council data ingestion (scripts/ingest_*.py)
+pyshp>=3.1,<4.0  # reads static shapefiles (Shropshire) where no live FeatureServer exists
+pyproj>=3.7,<4.0  # reprojects British National Grid (EPSG:27700) to WGS84
+
 # Testing
 pytest>=9.0,<9.1
 pytest-asyncio>=1.4,<1.5

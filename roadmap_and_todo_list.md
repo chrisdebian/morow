@@ -1064,23 +1064,38 @@ recruitment itself.*
         pattern need checking for each one, not assumed away), scheduled/automated re-ingestion
         (currently a manual one-off script), and the Flutter-side map layer that actually consumes
         this endpoint (not yet built).
-      - **Second council queued, not started: Shropshire (2026-07-14).** Direct council
-        confirmation received (see [[project_prow_open_data]] and
-        `prow-open-data/source-data/shropshire/`), but this is a genuinely different ingestion
-        shape from Wiltshire, not a copy of `ingest_wiltshire.py` with the URL swapped: Shropshire
-        gave a one-off emailed shapefile (`.shp`/`.shx`/`.dbf`/`.prj`), not a live ArcGIS
-        FeatureServer — asked Julie Edwards whether an API exists or is planned, not yet answered.
-        Until/unless that changes, an ingestion script for Shropshire needs local shapefile parsing
-        (e.g. `pyshp` or `geopandas`) reading the file from
+      - [x] **Second council ingestion script built: Shropshire (2026-07-14).** `scripts/ingest_shropshire.py`
+        + `tests/test_ingest_shropshire.py`, 7 new tests, 76 backend tests total. Confirmed a
+        genuinely different ingestion shape from Wiltshire, not a copy of `ingest_wiltshire.py`
+        with the URL swapped: no live ArcGIS FeatureServer exists (Julie Edwards confirmed
+        2026-07-14 a WMS is on Shropshire's "to do" list, no timeline — and a WMS wouldn't have
+        helped anyway, since it only serves rendered map images, not queryable geometry; flagged
+        back to her before any council development effort was spent, see
+        [[project_prow_open_data]]). Reads the static shapefile from
         `prow-open-data/source-data/shropshire/RightsOfWay.zip` (gitignored, kept locally — see
-        that repo's `source-data/README.md`), not an HTTP pull. Also needs its own attribution
-        string and caveat text carried through per the "Attribution tracking" note above — already
-        captured in the source-data `PROVENANCE.md` and in `council_open_data.json`'s enriched
-        statusNote, just needs wiring into whatever actually renders the map-layer attribution once
-        that's built. Note this is entirely separate from the `councilGapLayerEnabled` kill-switch,
-        which is gated on Wiltshire's own formal-reply condition and would need to become a
-        per-council gate (or Wiltshire's condition would need resolving first) before Shropshire's
-        data could actually appear in the app even once ingested.
+        that repo's `source-data/README.md`) instead of an HTTP pull. Inspected the real DBF
+        fields directly rather than assuming a Wiltshire-shaped schema: `GmlID` is empty for every
+        record (not usable as an id, despite looking like the obvious candidate); `RouteCode` is
+        the actual stable per-segment id (verified 100% unique across all 14,053 records) and
+        `PathCode` is the shared PRoW reference — the same multi-segment-shares-one-ref pattern as
+        Wiltshire's CHIP116, with a real example already in the data (`PathCode "0000/1"` covers
+        both a Footpath and a Bridleway segment) and a dedicated regression test for it, mirroring
+        Wiltshire's. `RouteStatu` (DBF-truncated "RouteStatus") maps directly to the 4 MOROW
+        designations, confirmed against all distinct values in the real file. Reprojects British
+        National Grid (EPSG:27700) to WGS84 locally via `pyproj`, since there's no ArcGIS server
+        to do it this time — validated against a known Shrewsbury-area coordinate, not just
+        trusted blindly. New deps `pyshp`+`pyproj` added to `requirements.txt`. Ran the full
+        pipeline (read + normalise, no DB write) against the real 14,053-record file: 0 skipped,
+        0 `source_id` collisions, a spot-checked coordinate lands correctly inside Shropshire's
+        real bounds. **Deliberately not run against any database** — same "must be run manually"
+        state as Wiltshire, left for a deliberate decision rather than run as a side effect of
+        this session. Attribution string and caveat text already captured in the source-data
+        `PROVENANCE.md` and `council_open_data.json`'s enriched statusNote (see above); still
+        needs wiring into whatever actually renders map-layer attribution once that's built. Note
+        this is entirely separate from the `councilGapLayerEnabled` kill-switch, which is gated on
+        Wiltshire's own formal-reply condition and would need to become a per-council gate (or
+        Wiltshire's condition would need resolving first) before Shropshire's data could actually
+        appear in the app even once ingested into the database.
       - **Idea noted 2026-07-12, not scoped: `council_ways` isn't just for MOROW's own map.** Same
         data is a real tool for the separate [[project_prow_open_data]] project's original mission
         — cross-referencing this geometry against live OSM data could systematically find OSM
