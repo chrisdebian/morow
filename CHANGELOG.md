@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-07-14
+
 ### Added
 
 - **Local backup folder for walk history** — Settings now offers "Set up"/"Change" for a user-picked local folder (Android Storage Access Framework) that MOROW writes a full walk-history snapshot to whenever the app is backgrounded. On a cold start, if a folder grant exists but the local walk database is unexpectedly empty, MOROW silently checks that folder and offers to restore from it. A SAF permission grant does not survive an app uninstall even though the backup file itself does, so after a reinstall the automatic check has nothing to work from — Settings also offers a manual "Restore from a folder" action (re-picks the folder fresh) as the real recovery path for that case. Restoring skips any walk whose id already exists locally, so it is safe to run more than once.
