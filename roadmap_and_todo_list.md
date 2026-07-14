@@ -996,8 +996,26 @@ recruitment itself.*
         the Thurrock item found during the 2026-07-12 survey returned `SB_0006` (subscription
         cancelled) days after being found. Don't let one broken council source take down ingestion
         for the rest.
+        **Recommended cadence (2026-07-14):** monthly automated re-pull of each ingested council's
+        source geometry — PRoW definitive map changes happen via Definitive Map Modification
+        Orders, a slow legal process, so daily/weekly polling would just be load on council
+        servers for no benefit; monthly is frequent enough to catch real changes without being
+        impolite. The separate licensing-status tracker (`council-open-data-tracker.md`, which
+        `assets/council_open_data.json` is generated from) changes even less often — a quarterly
+        manual review is enough, since that's driven by policy decisions (a council adopting OGL),
+        not routine data updates. Both should support a manual force-refresh regardless of cadence.
       - **Attribution tracking.** OGL requires attribution per source; the pipeline needs to carry
         each council's required attribution text through to wherever the data surfaces in-app.
+        **Concrete example, not hypothetical (2026-07-14):** Shropshire Council replied directly
+        confirming OGL release via a derived data exemption, and specified exact required wording:
+        `Contains OS data © Crown Copyright 2026`. They also attached a specific caveat that must
+        stay visible wherever their data surfaces — it's a working copy of the Definitive Map, not
+        the legal record, indicative only, intended for viewing at 1:10,000 scale or coarser. Both
+        the attribution string and the caveat are already captured in Shropshire's `statusNote` in
+        `assets/council_open_data.json` and the tracker — when the ingestion pipeline is built,
+        confirm it carries *both* pieces of text through per-source, not just a generic OGL
+        attribution line; some councils will attach source-specific caveats like this one, and
+        losing them would misrepresent what the council actually agreed to.
       - **Not yet designed in further technical detail** — needs proper design work (data model,
         job scheduling, API shape) before either dependent feature can be built. Revisit once
         there's a concrete decision to build the augmentation layer; not worth doing speculatively
