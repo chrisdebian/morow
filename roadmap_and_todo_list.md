@@ -205,6 +205,61 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
+- [ ] **Recording silently stops mid-walk — likely Android killing the app in the background,
+  losing the whole in-progress trace** *(found 2026-07-16, Chris field-testing on Pixel 10, v0.8.0
+  — the most severe finding of this session's field test)* — Chris reported his real recording had
+  already stopped by itself partway through a walk, with no error shown; his next tap (intending to
+  stop what he thought was still running) actually started a fresh recording, which he immediately
+  stopped, producing the 0 m/1 s junk entry logged separately below. Root cause, confirmed by
+  reading the code directly: **`AndroidManifest.xml` declares no foreground service at all**, and
+  `WalkRecorder.addPoint()` (`lib/walk/walk_recorder.dart`) only holds points **in memory** — nothing
+  is persisted to disk until `stopWalk()` completes normally and `_saveAndUpload` explicitly calls
+  `_walkRepo.saveWalk(walk)`. Android's background execution limits can and do kill a process with
+  no foreground service doing continuous location work once it's been backgrounded a while
+  (screen locked, phone in a pocket) — exactly the real-world condition an actual walk sits in most
+  of the time. If that happens mid-recording, the entire trace collected so far is gone, not just
+  paused; `_walkRecorder.isRecording` silently resets to `false` on the next fresh app start because
+  it's a brand-new in-memory object, with nothing in the UI to say a kill happened. **This directly
+  answers Chris's earlier "should there be a keep screen on toggle?" question from the live-dot-lag
+  entry below — no, that's the wrong fix.** A screen-on toggle wastes battery on display alone and
+  still doesn't guarantee Android won't apply background limits; the correct, Android-idiomatic fix
+  is a genuine foreground service for the *recording* GPS stream specifically. `geolocator` (already
+  a dependency) has this built in for free: `AndroidSettings.foregroundNotificationConfig` runs the
+  location subscription as a foreground service with a persistent notification, no new dependency
+  needed. The position stream is only ever active while `isRecording` is true (started/stopped
+  alongside the record toggle in `map_screen.dart`, not shared with any passive "just show my dot"
+  mode), so the fix scope is clean: add `foregroundNotificationConfig` to the stream's
+  `AndroidSettings` used during recording only. Needs: a notification icon/text, the
+  `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) manifest permissions, and
+  real on-device testing across a genuinely backgrounded long walk to confirm it actually holds.
+  **Not yet fixed** — larger change than the interval fix above (new permissions, notification setup,
+  needs real field verification over a longer walk), logged here rather than rushed through
+  mid-walk.
+
+- [ ] **No minimum distance/duration before a walk is saved and upload-attempted** *(found
+  2026-07-16, Chris spotted a real example in Walk history: 16 Jul 12:26, "0m 01s", 0 m, 0 pts,
+  permanently showing the red "failed to upload" icon)* — `_toggleRecording`/`stopWalk`
+  (`map_screen.dart`/`walk_recorder.dart`) and `_saveAndUpload` unconditionally save and attempt to
+  upload every stopped recording, with no threshold at all — a walk started and stopped
+  accidentally within a second, covering 0 m, gets saved as a real walk forever and flagged as a
+  permanent upload failure (there's nothing meaningful to upload, so the OSM trace upload
+  presumably rejects or no-ops on it, and retrying achieves nothing). This clutters walk history
+  with noise entries that read as errors needing action but aren't. **Not yet fixed** — candidate
+  approach: skip save-and-upload entirely below a small threshold (e.g. < 10 m or < 5 s), matching
+  the kind of accidental-tap case this actually is, rather than trying to explain the icon better
+  (see the related, distinct finding below) — a threshold fix removes the confusing case outright
+  instead of just labelling it more clearly.
+
+- [ ] **Upload-retry icon on Walk history is real but barely discoverable** *(found 2026-07-16,
+  same session)* — separate from the missing-threshold issue above: for a *genuine* failed upload
+  on a real walk, the red `cloud_off` icon (`walk_history_screen.dart`) already is tappable
+  (`InkWell` wired to `_retry`, which re-runs the upload and refreshes the list on completion — the
+  icon does turn green on success) but has no visible label, only a `Tooltip` that needs a
+  long-press to reveal on Android, and no in-progress feedback (no spinner) while the retry runs.
+  A typical user has no way to discover tapping it does anything. **Not yet fixed** — candidate
+  approach: a small visible "Not uploaded — tap to retry" text label instead of relying on the
+  hidden tooltip, plus a brief loading state during the retry itself.
+
 - [x] **Live location dot lags behind actual position during a walk** *(found 2026-07-16, real-world
   field testing on Pixel 10, v0.8.0; fixed same day, not yet field-verified)* — Chris reported the
   blue current-location marker often sits visibly behind his real position while walking; confirmed
@@ -227,10 +282,11 @@ lint and build are clean.
   rather than assuming it's fixed, given the first theory turned out incomplete.
   **Separate, related question Chris also raised**: should there be a user-toggleable "keep screen
   on" option during recording? Doesn't explain *this* symptom (confirmed reproducible with the
-  screen unlocked), but is still a legitimate separate question for whether the *recorded* track
-  stays accurate on long walks where the screen naturally locks and Android's background location
-  throttling could apply to the underlying GPX/way-matching pipeline, distinct from the live dot's
-  on-screen responsiveness. Worth its own investigation, not conflated with the fix above.
+  screen unlocked). **Answered by a much bigger finding later the same session, see the "Recording
+  silently stops mid-walk" entry above**: a screen-on toggle isn't the right fix — a proper Android
+  foreground service (via `geolocator`'s built-in `foregroundNotificationConfig`) is, and the real
+  risk it addresses is far worse than track staleness — the whole in-progress recording can be lost
+  outright if Android kills the backgrounded app.
 
 - [x] **"Walked" tracking is structurally disconnected from real usage — the core unsurveyed/needs-survey signal never updates** *(found 2026-07-11, fixed same day)* — the amber "needs survey" halo (added 2026-07-01/03, see Phase 2.5/4) is meant to distinguish confirmed-but-unwalked paths from ones already covered, driven by `_walkedWayIds` in `map_screen.dart`, which is populated once from the backend's `GET /api/v1/ways/history`. **Nothing in the app ever called the matching `POST /api/v1/walks`** — `_saveAndUpload` only wrote locally to SQLite and uploaded a raw GPX trace directly to `api.openstreetmap.org`, which has no connection to MOROW's own backend. Net effect: completing a real walk never told MOROW's backend that path is now surveyed, so the halo could never correctly clear. Secondary compounding issue: `_walkedWayIds` was also only ever fetched once at `_initialiseLocation()`, never refreshed on pan/re-fetch. Tertiary, smaller factor (not addressed by this fix): the halo colour (`0xCCFF6F00`) sits close in hue to the `publicFootpath` designation colour (`0xFFFFD700`) at typical zoom, making it easy to miss even when it does render — plus `confirmed` gating means any real unsurveyed path lacking an OSM `designation`/`prow_ref` tag (a known, patchy data-quality gap, see the CHIP108 example below) can never qualify for a halo regardless. **This was the actual reason wider testing had been held back** (Chris, 2026-07-11): GPX recording alone isn't a differentiator — other apps already do that well — MOROW's whole point is the PRoW-specific "what needs a visit" signal, and that loop wasn't wired end-to-end.
 
