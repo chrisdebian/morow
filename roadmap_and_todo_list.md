@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-11  
+\*\*Last updated:\*\* 2026-07-14  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -102,7 +102,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 ## Part 2 — Current Status
 
-**✅ CI fixed 2026-07-07, not yet verified against a real run** — `ci.yml`/`release.yml`/`backend.yml` had never executed once (confirmed via the Actions API: `total_count: 0`), because all three targeted `runs-on: ubuntu-latest` — the GitHub Actions convention, not a Codeberg shared-runner label — so no runner (self-hosted or shared) ever matched. Fixed by switching to `runs-on: codeberg-medium`, routing jobs to Codeberg's own infrastructure per Chris's preference to avoid depending on a laptop-hosted runner. Every merge and release to date had been unverified by lint, tests, or the coverage threshold. See the Critical entry in "CI / build gaps" below for the full diagnosis. Watch the next push to confirm it actually runs — and note `codeberg-medium` is the same tier that OOM'd on PillarPoint's Android build, so that's a real risk worth watching for here too.
+**✅ CI fixed 2026-07-07, genuinely verified working 2026-07-11** — `ci.yml`/`release.yml`/`backend.yml` had never executed once (confirmed via the Actions API: `total_count: 0`), because all three targeted `runs-on: ubuntu-latest` — the GitHub Actions convention, not a Codeberg shared-runner label — so no runner (self-hosted or shared) ever matched. Fixed by switching to `runs-on: codeberg-medium`, routing jobs to Codeberg's own infrastructure per Chris's preference to avoid depending on a laptop-hosted runner. Every merge and release to date had been unverified by lint, tests, or the coverage threshold. See the Critical entry in "CI / build gaps" below for the full diagnosis. **Update 2026-07-11**: a third, unrelated cause (`subosito/flutter-action` not mirrored on Codeberg) had kept the Flutter job failing on every run since; fixed the same day and confirmed via a real successful `ci.yml` run — the first genuine green CI run this project has ever had. `codeberg-medium` is the same tier that OOM'd on PillarPoint's Android build, so that OOM risk is still worth watching for here, but hasn't materialised so far.
 
 **Current Phase: Phase 1 and Phase 2 (including Phase 2.6 backend deployment) complete — Phase
 2.5 (validation and field testing) actively underway**
