@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Live location dot lagging behind actual position during a walk** — Android's fused location provider was defaulting to one update per 5 seconds (`AndroidSettings.intervalDuration`'s unset default), since the app used the generic `LocationSettings` class which has no way to override it. Switched to `AndroidSettings` with a 1-second interval and a 2 m distance filter.
+
 ## [0.8.0] - 2026-07-14
 
 ### Added

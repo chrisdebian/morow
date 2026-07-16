@@ -205,18 +205,26 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
-- [ ] **Live location dot lags behind actual position during a walk** *(found 2026-07-16, real-world
-  field testing on Pixel 10, v0.8.0)* — Chris reported the blue current-location marker often sits
-  visibly behind his real position while walking; confirmed it happens with the screen unlocked too,
-  ruling out screen-lock/background throttling as the (sole) cause. Root cause: `distanceFilter: 5`
-  in `GeolocatorLocationService.getPositionStream()` (`lib/location/location_service.dart`) is a
-  distance-based filter, not time-based — a new fix only arrives once the device has moved 5 m from
-  the last reported point. At normal walking pace (~1.2–1.5 m/s) that's ~3-4 s between updates,
-  during which the dot sits still before jumping forward — exactly the lag described.
-  `MarkerLayer`'s current-position marker (`map_screen.dart`) re-renders directly on every stream
-  event via `setState`, no animation/debounce on the UI side, so the lag is upstream in the fix
-  cadence, not the rendering. **Not yet fixed** — candidate approach: lower `distanceFilter` (e.g.
-  to 2 m) for a more responsive dot, trading a modest increase in GPS update frequency/battery use.
+- [x] **Live location dot lags behind actual position during a walk** *(found 2026-07-16, real-world
+  field testing on Pixel 10, v0.8.0; fixed same day, not yet field-verified)* — Chris reported the
+  blue current-location marker often sits visibly behind his real position while walking; confirmed
+  it happens with the screen unlocked too, ruling out screen-lock/background throttling as the
+  cause. First theory (`distanceFilter: 5` alone, a distance-based filter) was incomplete — Chris
+  pushed back that the dot didn't seem to be updating even after 5 m of movement, which pointed to
+  a second, more dominant throttle: `AndroidSettings.intervalDuration` defaults to **5000ms** when
+  unset (confirmed by reading the `geolocator_android` package source directly), and
+  `GeolocatorLocationService.getPositionStream()` (`lib/location/location_service.dart`) was built
+  from the generic `LocationSettings` class, which has no `intervalDuration` field at all — so
+  Android's fused location provider was capped at one update per 5 seconds regardless of the
+  distance filter. At walking pace that's 6-7.5 m of built-in staleness before the filter's own
+  contribution. `MarkerLayer`'s current-position marker (`map_screen.dart`) re-renders directly on
+  every stream event via `setState`, no animation/debounce on the UI side, so the lag was entirely
+  upstream in the fix cadence, not the rendering. **Fixed**: switched to the Android-specific
+  `AndroidSettings` (falling back to plain `LocationSettings` on non-Android platforms, per
+  geolocator's own recommended pattern) with `intervalDuration: Duration(seconds: 1)` and
+  `distanceFilter: 2`. `flutter analyze --fatal-infos` clean, all 292 tests pass, debug build
+  succeeds. **Not yet confirmed in the field** — Chris flagged this is worth actually testing
+  rather than assuming it's fixed, given the first theory turned out incomplete.
   **Separate, related question Chris also raised**: should there be a user-toggleable "keep screen
   on" option during recording? Doesn't explain *this* symptom (confirmed reproducible with the
   screen unlocked), but is still a legitimate separate question for whether the *recorded* track

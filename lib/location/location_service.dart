@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -54,12 +56,31 @@ class GeolocatorLocationService implements LocationService {
   @override
   Future<void> openSettings() => Geolocator.openAppSettings();
 
+  // AndroidSettings.intervalDuration defaults to 5000ms when unset (see the
+  // geolocator_android source) - the plain LocationSettings this used to
+  // build never overrode that, so updates were throttled to at most once
+  // every 5s on Android regardless of distanceFilter. At walking pace
+  // that's 6-7.5m of built-in staleness on top of the filter itself,
+  // confirmed in the field 2026-07-16 (the dot lagged even with the
+  // screen unlocked). 1s/2m here trades a bit more battery/update volume
+  // for a live dot that actually tracks movement.
+  static LocationSettings _positionStreamSettings() {
+    if (Platform.isAndroid) {
+      return AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 2,
+        intervalDuration: const Duration(seconds: 1),
+      );
+    }
+    return const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 2,
+    );
+  }
+
   @override
   Stream<LatLng> getPositionStream() => Geolocator.getPositionStream(
-    locationSettings: const LocationSettings(
-      accuracy: LocationAccuracy.high,
-      distanceFilter: 5,
-    ),
+    locationSettings: _positionStreamSettings(),
   ).map((p) => LatLng(p.latitude, p.longitude));
 
   @override
