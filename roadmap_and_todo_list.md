@@ -205,6 +205,25 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
+- [ ] **Live location dot lags behind actual position during a walk** *(found 2026-07-16, real-world
+  field testing on Pixel 10, v0.8.0)* — Chris reported the blue current-location marker often sits
+  visibly behind his real position while walking; confirmed it happens with the screen unlocked too,
+  ruling out screen-lock/background throttling as the (sole) cause. Root cause: `distanceFilter: 5`
+  in `GeolocatorLocationService.getPositionStream()` (`lib/location/location_service.dart`) is a
+  distance-based filter, not time-based — a new fix only arrives once the device has moved 5 m from
+  the last reported point. At normal walking pace (~1.2–1.5 m/s) that's ~3-4 s between updates,
+  during which the dot sits still before jumping forward — exactly the lag described.
+  `MarkerLayer`'s current-position marker (`map_screen.dart`) re-renders directly on every stream
+  event via `setState`, no animation/debounce on the UI side, so the lag is upstream in the fix
+  cadence, not the rendering. **Not yet fixed** — candidate approach: lower `distanceFilter` (e.g.
+  to 2 m) for a more responsive dot, trading a modest increase in GPS update frequency/battery use.
+  **Separate, related question Chris also raised**: should there be a user-toggleable "keep screen
+  on" option during recording? Doesn't explain *this* symptom (confirmed reproducible with the
+  screen unlocked), but is still a legitimate separate question for whether the *recorded* track
+  stays accurate on long walks where the screen naturally locks and Android's background location
+  throttling could apply to the underlying GPX/way-matching pipeline, distinct from the live dot's
+  on-screen responsiveness. Worth its own investigation, not conflated with the fix above.
+
 - [x] **"Walked" tracking is structurally disconnected from real usage — the core unsurveyed/needs-survey signal never updates** *(found 2026-07-11, fixed same day)* — the amber "needs survey" halo (added 2026-07-01/03, see Phase 2.5/4) is meant to distinguish confirmed-but-unwalked paths from ones already covered, driven by `_walkedWayIds` in `map_screen.dart`, which is populated once from the backend's `GET /api/v1/ways/history`. **Nothing in the app ever called the matching `POST /api/v1/walks`** — `_saveAndUpload` only wrote locally to SQLite and uploaded a raw GPX trace directly to `api.openstreetmap.org`, which has no connection to MOROW's own backend. Net effect: completing a real walk never told MOROW's backend that path is now surveyed, so the halo could never correctly clear. Secondary compounding issue: `_walkedWayIds` was also only ever fetched once at `_initialiseLocation()`, never refreshed on pan/re-fetch. Tertiary, smaller factor (not addressed by this fix): the halo colour (`0xCCFF6F00`) sits close in hue to the `publicFootpath` designation colour (`0xFFFFD700`) at typical zoom, making it easy to miss even when it does render — plus `confirmed` gating means any real unsurveyed path lacking an OSM `designation`/`prow_ref` tag (a known, patchy data-quality gap, see the CHIP108 example below) can never qualify for a halo regardless. **This was the actual reason wider testing had been held back** (Chris, 2026-07-11): GPX recording alone isn't a differentiator — other apps already do that well — MOROW's whole point is the PRoW-specific "what needs a visit" signal, and that loop wasn't wired end-to-end.
 
   **Fix implemented 2026-07-11:** new `WayMatcher` (`lib/walk/way_matcher.dart`, pure Dart, no I/O) matches a completed walk's GPS trace against nearby ways — a walk segment counts as "on" a way if either endpoint falls within 25 m of any vertex of that way's polyline (vertex proximity, not point-to-segment projection; a deliberate simplification, see the class doc comment). Only `confirmed` ways are matched, consistent with the halo's own confirmed-only gating. `MorowApiService.submitWalk()` (new method on the widened `WalkedWaysRepository` interface) POSTs the matched ways to `/api/v1/walks` after a successful OSM trace upload; on success, matched way IDs are merged into `_walkedWayIds` immediately (no need to wait for the next fetch). `_refetchProwData` now re-fetches `_walkedWayIds` alongside `_prowWays` on every pan-triggered refetch, unioned with the existing set rather than replaced — `fetchWalkedWayIds()` silently returns empty on any transient failure, and there's no "unwalk" operation, so a transient failure should never erase previously known state. Added `ActivityType.backendValue` and `ProwDesignation.osmValue` to map the client's enums onto the exact strings the backend schema expects. All four activity types (walker/cyclist/horseRider/fourByFour) are covered — matching is activity-type-agnostic, matching *any* confirmed way near the trace regardless of the currently selected activity type. 15 new tests added (`way_matcher_test.dart`, plus additions to `morow_api_service_test.dart`, `prow_designation_test.dart`, `activity_profile_screen_test.dart`); coverage 75.9%, all 223 tests pass, `flutter analyze --fatal-infos` clean, debug build succeeds.
