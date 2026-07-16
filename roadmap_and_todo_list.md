@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-14  
+\*\*Last updated:\*\* 2026-07-16  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -300,6 +300,20 @@ lint and build are clean.
         Retry/Dismiss, or when the snackbar's own `closed` future resolves after its 8s
         timeout). 2 new tests added (`map_screen_test.dart`), all 234 tests pass, `flutter
         analyze --fatal-infos` clean, debug build succeeds.
+
+  - [ ] **Follow-up, found 2026-07-16 (Chris, field use on Pixel 10, v0.8.0): the 8-second
+        SnackBar timeout means a missed prompt leaves no visible sign anything's wrong** —
+        confirmed live: fetch failed, the SnackBar showed, timed out unseen, and the map was
+        left showing no PRoW highlights at all with nothing on screen to indicate why (looks
+        identical to "no activity type set", a genuinely different cause — see the
+        `_activityType` gating a few lines below in code). Chris's question: should the
+        prompt stay up until a successful fetch actually completes for the current area,
+        rather than on a fixed timer? **Agreed approach**: replace the `SnackBar` with a
+        `MaterialBanner` (Flutter's purpose-built persistent-until-acted-on widget, unlike
+        `SnackBar` which is designed to auto-dismiss) — keep it visible until a subsequent
+        fetch for the current area actually succeeds, not merely until the user taps
+        Retry/Dismiss, so a retry that fails again re-shows the same persistent state rather
+        than silently clearing. Not yet implemented — logged here for next session.
 
 ### Phase 0 — Remaining Tasks
 
