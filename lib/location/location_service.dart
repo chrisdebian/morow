@@ -64,12 +64,34 @@ class GeolocatorLocationService implements LocationService {
   // confirmed in the field 2026-07-16 (the dot lagged even with the
   // screen unlocked). 1s/2m here trades a bit more battery/update volume
   // for a live dot that actually tracks movement.
+  //
+  // foregroundNotificationConfig runs the location subscription as a
+  // genuine Android foreground service with a persistent notification.
+  // This is the actual fix for a much bigger issue found the same day:
+  // with no foreground service declared anywhere, Android's background
+  // execution limits can kill this app entirely while it's backgrounded
+  // mid-walk (screen locked, phone in a pocket - the normal state for
+  // most of a real walk), silently losing the whole in-progress trace,
+  // since WalkRecorder only holds points in memory until stopWalk()
+  // completes normally. getPositionStream() is only ever called while
+  // actively recording (see MapScreen._toggleRecording), never for a
+  // passive "show my dot" mode, so scoping the foreground service to
+  // this one stream is correct - it shouldn't run at any other time.
   static LocationSettings _positionStreamSettings() {
     if (Platform.isAndroid) {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 2,
         intervalDuration: const Duration(seconds: 1),
+        foregroundNotificationConfig: const ForegroundNotificationConfig(
+          notificationTitle: 'MOROW is recording your walk',
+          notificationText: 'Tap to return to the app',
+          enableWakeLock: true,
+          // Non-dismissible while recording - the whole point of this
+          // config is to survive backgrounding, so an accidentally-swiped
+          // notification shouldn't be able to undermine that.
+          setOngoing: true,
+        ),
       );
     }
     return const LocationSettings(

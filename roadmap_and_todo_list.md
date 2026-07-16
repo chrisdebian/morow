@@ -205,15 +205,16 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
-- [ ] **Recording silently stops mid-walk — likely Android killing the app in the background,
+- [x] **Recording silently stops mid-walk — likely Android killing the app in the background,
   losing the whole in-progress trace** *(found 2026-07-16, Chris field-testing on Pixel 10, v0.8.0
-  — the most severe finding of this session's field test)* — Chris reported his real recording had
-  already stopped by itself partway through a walk, with no error shown; his next tap (intending to
-  stop what he thought was still running) actually started a fresh recording, which he immediately
-  stopped, producing the 0 m/1 s junk entry logged separately below. Root cause, confirmed by
-  reading the code directly: **`AndroidManifest.xml` declares no foreground service at all**, and
-  `WalkRecorder.addPoint()` (`lib/walk/walk_recorder.dart`) only holds points **in memory** — nothing
-  is persisted to disk until `stopWalk()` completes normally and `_saveAndUpload` explicitly calls
+  — the most severe finding of this session's field test; fixed same day, not yet field-verified)* —
+  Chris reported his real recording had already stopped by itself partway through a walk, with no
+  error shown; his next tap (intending to stop what he thought was still running) actually started
+  a fresh recording, which he immediately stopped, producing the 0 m/1 s junk entry logged
+  separately below. Root cause, confirmed by reading the code directly: **`AndroidManifest.xml`
+  declared no foreground service at all**, and `WalkRecorder.addPoint()`
+  (`lib/walk/walk_recorder.dart`) only holds points **in memory** — nothing is persisted to disk
+  until `stopWalk()` completes normally and `_saveAndUpload` explicitly calls
   `_walkRepo.saveWalk(walk)`. Android's background execution limits can and do kill a process with
   no foreground service doing continuous location work once it's been backgrounded a while
   (screen locked, phone in a pocket) — exactly the real-world condition an actual walk sits in most
@@ -223,18 +224,32 @@ lint and build are clean.
   answers Chris's earlier "should there be a keep screen on toggle?" question from the live-dot-lag
   entry below — no, that's the wrong fix.** A screen-on toggle wastes battery on display alone and
   still doesn't guarantee Android won't apply background limits; the correct, Android-idiomatic fix
-  is a genuine foreground service for the *recording* GPS stream specifically. `geolocator` (already
-  a dependency) has this built in for free: `AndroidSettings.foregroundNotificationConfig` runs the
-  location subscription as a foreground service with a persistent notification, no new dependency
-  needed. The position stream is only ever active while `isRecording` is true (started/stopped
-  alongside the record toggle in `map_screen.dart`, not shared with any passive "just show my dot"
-  mode), so the fix scope is clean: add `foregroundNotificationConfig` to the stream's
-  `AndroidSettings` used during recording only. Needs: a notification icon/text, the
-  `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) manifest permissions, and
-  real on-device testing across a genuinely backgrounded long walk to confirm it actually holds.
-  **Not yet fixed** — larger change than the interval fix above (new permissions, notification setup,
-  needs real field verification over a longer walk), logged here rather than rushed through
-  mid-walk.
+  is a genuine foreground service for the *recording* GPS stream specifically.
+  **Fixed**: `GeolocatorLocationService._positionStreamSettings()` (`location_service.dart`) now
+  sets `AndroidSettings.foregroundNotificationConfig` (persistent, non-dismissible notification —
+  `setOngoing: true`, since an accidentally-swiped notification would undermine the whole point —
+  plus `enableWakeLock: true`) on the recording stream specifically; `getPositionStream()` is only
+  ever called while `isRecording` is true (`map_screen.dart`'s `_toggleRecording`), never for a
+  passive "just show my dot" mode, so the foreground service correctly only runs during an actual
+  recording. `geolocator` (already a dependency) provides this built-in — no new package needed,
+  and its own bundled `AndroidManifest.xml` already declares the required
+  `GeolocatorLocationService` with `foregroundServiceType="location"` (confirmed present in the
+  merged manifest output after building). Added `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_LOCATION`, and `POST_NOTIFICATIONS` permissions to the app's own
+  `AndroidManifest.xml`. Notification icon left at geolocator's own default
+  (`ic_launcher`/mipmap) — functional but will render as a plain silhouette rather than a
+  dedicated monochrome icon; minor cosmetic follow-up, not blocking. `POST_NOTIFICATIONS` is a
+  runtime (dangerous) permission on Android 13+ — declaring it in the manifest isn't enough to
+  guarantee the notification actually displays; the foreground-service *protection* itself still
+  applies even without it granted, but the visible notification may not show until the app also
+  requests it at runtime, which isn't wired up yet (no `permission_handler` dependency in this
+  project currently) — worth adding as a fast follow so users actually see why battery is being
+  used. `flutter analyze --fatal-infos` clean, all 292 tests pass, debug build succeeds, merged
+  manifest verified to contain both the new permissions and the geolocator service declaration.
+  **Not yet field-verified** — needs a real walk with the phone genuinely backgrounded for an
+  extended period to confirm the kill no longer happens; this is exactly the kind of fix that's
+  easy to get subtly wrong (wrong stream scoped, notification config rejected silently, etc.), so
+  don't treat this as settled until confirmed on a real walk.
 
 - [ ] **No minimum distance/duration before a walk is saved and upload-attempted** *(found
   2026-07-16, Chris spotted a real example in Walk history: 16 Jul 12:26, "0m 01s", 0 m, 0 pts,
