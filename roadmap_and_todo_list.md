@@ -251,19 +251,19 @@ lint and build are clean.
   easy to get subtly wrong (wrong stream scoped, notification config rejected silently, etc.), so
   don't treat this as settled until confirmed on a real walk.
 
-- [ ] **No minimum distance/duration before a walk is saved and upload-attempted** *(found
+- [x] **No minimum distance/duration before a walk is saved and upload-attempted** *(found
   2026-07-16, Chris spotted a real example in Walk history: 16 Jul 12:26, "0m 01s", 0 m, 0 pts,
-  permanently showing the red "failed to upload" icon)* — `_toggleRecording`/`stopWalk`
-  (`map_screen.dart`/`walk_recorder.dart`) and `_saveAndUpload` unconditionally save and attempt to
+  permanently showing the red "failed to upload" icon; fixed 2026-07-17)* — `_toggleRecording`/`stopWalk`
+  (`map_screen.dart`/`walk_recorder.dart`) and `_saveAndUpload` unconditionally saved and attempted to
   upload every stopped recording, with no threshold at all — a walk started and stopped
-  accidentally within a second, covering 0 m, gets saved as a real walk forever and flagged as a
-  permanent upload failure (there's nothing meaningful to upload, so the OSM trace upload
-  presumably rejects or no-ops on it, and retrying achieves nothing). This clutters walk history
-  with noise entries that read as errors needing action but aren't. **Not yet fixed** — candidate
-  approach: skip save-and-upload entirely below a small threshold (e.g. < 10 m or < 5 s), matching
-  the kind of accidental-tap case this actually is, rather than trying to explain the icon better
-  (see the related, distinct finding below) — a threshold fix removes the confusing case outright
-  instead of just labelling it more clearly.
+  accidentally within a second, covering 0 m, got saved as a real walk forever and flagged as a
+  permanent upload failure. **Fixed**: added `Walk.isNegligible` (true only when both duration <5s
+  *and* distance <10m, so a genuine long stationary pause or a short-but-real distance isn't
+  discarded), checked in `_toggleRecording` before calling `_saveAndUpload` — a negligible walk is
+  now silently discarded instead of saved. 4 new tests in `walk_test.dart`. Also fixed 3 existing
+  `map_screen_test.dart` tests that had been relying on an (unrealistic) instant zero-distance
+  stop-tap to exercise the save/upload path — updated their `getPositionStream()` mocks to emit real
+  movement instead of `Stream.empty()`, which is the more honest test setup regardless of this fix.
 
 - [ ] **Upload-retry icon on Walk history is real but barely discoverable** *(found 2026-07-16,
   same session)* — separate from the missing-threshold issue above: for a *genuine* failed upload

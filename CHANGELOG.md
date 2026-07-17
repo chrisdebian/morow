@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Live location dot lagging behind actual position during a walk** — Android's fused location provider was defaulting to one update per 5 seconds (`AndroidSettings.intervalDuration`'s unset default), since the app used the generic `LocationSettings` class which has no way to override it. Switched to `AndroidSettings` with a 1-second interval and a 2 m distance filter.
 - **Recording could be silently killed mid-walk by Android's background execution limits, losing the whole in-progress trace** — no foreground service was declared anywhere, and recorded points only ever existed in memory until the walk was stopped normally. Walk recording now runs as a proper Android foreground service (via `geolocator`'s built-in `foregroundNotificationConfig`) with a persistent notification, so the app is no longer eligible to be killed by the OS while backgrounded during an active recording.
+- **An accidental start/stop tap created a permanent junk walk entry** — walks were saved and upload-attempted unconditionally, with no minimum threshold, so a walk stopped within a second of starting (covering effectively no distance) showed up in Walk history as a real entry, permanently flagged with a "failed to upload" icon for a trace that was never meant to exist. Walks under both 5 seconds and 10 metres are now discarded silently instead of saved.
 
 ## [0.8.0] - 2026-07-14
 

@@ -465,7 +465,10 @@ void main() {
     ).thenAnswer((_) async => const LatLng(53, -2));
     when(
       () => locationService.getPositionStream(),
-    ).thenAnswer((_) => const Stream.empty());
+    ).thenAnswer(
+      (_) =>
+          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+    );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
@@ -525,7 +528,10 @@ void main() {
     ).thenAnswer((_) async => const LatLng(53, -2));
     when(
       () => locationService.getPositionStream(),
-    ).thenAnswer((_) => const Stream.empty());
+    ).thenAnswer(
+      (_) =>
+          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+    );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
@@ -563,7 +569,10 @@ void main() {
     ).thenAnswer((_) async => const LatLng(53, -2));
     when(
       () => locationService.getPositionStream(),
-    ).thenAnswer((_) => const Stream.empty());
+    ).thenAnswer(
+      (_) =>
+          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+    );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();

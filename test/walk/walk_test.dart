@@ -157,4 +157,33 @@ void main() {
       );
     });
   });
+
+  group('Walk.isNegligible', () {
+    test('true for a zero-distance, sub-5s walk', () {
+      final w = _walk(endedAt: DateTime(2026, 1, 1, 0, 0, 1));
+      expect(w.isNegligible, isTrue);
+    });
+
+    test('false when duration is 5s or more, even with no distance', () {
+      final w = _walk(endedAt: DateTime(2026, 1, 1, 0, 0, 5));
+      expect(w.isNegligible, isFalse);
+    });
+
+    test('false when distance is 10m or more, even if brief', () {
+      final w = _walk(
+        points: [_point(51.5, -0.1), _point(51.514, -0.1)],
+        endedAt: DateTime(2026, 1, 1, 0, 0, 1),
+      );
+      expect(w.distanceMetres, greaterThan(10));
+      expect(w.isNegligible, isFalse);
+    });
+
+    test('false for a genuine walk (real distance and duration)', () {
+      final w = _walk(
+        points: [_point(51.5, -0.1), _point(51.514, -0.1)],
+        endedAt: DateTime(2026, 1, 1, 0, 30),
+      );
+      expect(w.isNegligible, isFalse);
+    });
+  });
 }

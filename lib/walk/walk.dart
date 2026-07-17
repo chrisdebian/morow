@@ -85,6 +85,13 @@ class Walk {
   /// Rarity multiplier is added in Phase 3 once backend data is available.
   int get score => Scoring.basePoints(distanceMetres);
 
+  /// True for walks too short to be real — an accidental start/stop tap
+  /// rather than an intentional recording. Both distance and duration must
+  /// be negligible; a long stationary pause or a short-but-real distance
+  /// shouldn't be discarded just because one of the two looks small.
+  bool get isNegligible =>
+      duration < const Duration(seconds: 5) && distanceMetres < 10;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'activity_type': activityType.prefsValue,

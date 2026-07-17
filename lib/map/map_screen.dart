@@ -383,7 +383,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _recordingTimer?.cancel();
       _recordingTimer = null;
       final completed = _walkRecorder.stopWalk();
-      unawaited(_saveAndUpload(completed));
+      if (!completed.isNegligible) {
+        unawaited(_saveAndUpload(completed));
+      }
       setState(() {});
     } else {
       final actType = _activityType;
