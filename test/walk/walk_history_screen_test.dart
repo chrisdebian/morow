@@ -225,6 +225,68 @@ void main() {
       },
     );
 
+    testWidgets('shows a visible "Tap to retry" label for a pending walk', (
+      tester,
+    ) async {
+      final uploader = _MockOsmTraceUploader();
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+
+      await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tap to retry'), findsOneWidget);
+    });
+
+    testWidgets('does not show "Tap to retry" label when no traceUploader', (
+      tester,
+    ) async {
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tap to retry'), findsNothing);
+    });
+
+    testWidgets(
+      'shows a spinner and "Retrying…" while the retry is in flight, '
+      'and ignores a second tap until it completes',
+      (tester) async {
+        final uploader = _MockOsmTraceUploader();
+        final walk = _walk();
+        final uploadCompleter = Completer<bool>();
+        when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
+        when(
+          () => repo.updateUploadStatus(any(), any()),
+        ).thenAnswer((_) async {});
+        when(
+          () => uploader.uploadTrace(any()),
+        ).thenAnswer((_) => uploadCompleter.future);
+
+        await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Tap to retry'));
+        await tester.pump();
+
+        expect(find.text('Retrying…'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        // A tap while retrying should not start a second concurrent upload.
+        await tester.tap(find.text('Retrying…'));
+        await tester.pump();
+        verify(() => uploader.uploadTrace(walk)).called(1);
+
+        uploadCompleter.complete(true);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Retrying…'), findsNothing);
+        verify(
+          () => repo.updateUploadStatus(walk.id, UploadStatus.uploaded),
+        ).called(1);
+      },
+    );
+
     testWidgets('uploaded walk icon is never tappable', (tester) async {
       final uploader = _MockOsmTraceUploader();
       when(() => repo.listWalks()).thenAnswer(

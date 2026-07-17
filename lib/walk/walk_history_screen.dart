@@ -25,6 +25,7 @@ class WalkHistoryScreen extends StatefulWidget {
 
 class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
   late Future<List<Walk>> _walksFuture;
+  final _retryingWalkIds = <String>{};
 
   @override
   void initState() {
@@ -34,17 +35,22 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
 
   Future<void> _retry(Walk walk) async {
     final uploader = widget.traceUploader;
-    if (uploader == null) return;
+    if (uploader == null || _retryingWalkIds.contains(walk.id)) return;
 
-    final success = await uploader.uploadTrace(walk);
-    await widget.walkRepository.updateUploadStatus(
-      walk.id,
-      success ? UploadStatus.uploaded : UploadStatus.failed,
-    );
-    if (mounted) {
-      setState(() {
-        _walksFuture = widget.walkRepository.listWalks();
-      });
+    setState(() => _retryingWalkIds.add(walk.id));
+    try {
+      final success = await uploader.uploadTrace(walk);
+      await widget.walkRepository.updateUploadStatus(
+        walk.id,
+        success ? UploadStatus.uploaded : UploadStatus.failed,
+      );
+      if (mounted) {
+        setState(() {
+          _walksFuture = widget.walkRepository.listWalks();
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _retryingWalkIds.remove(walk.id));
     }
   }
 
@@ -66,6 +72,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, index) => _WalkTile(
               walk: walks[index],
+              isRetrying: _retryingWalkIds.contains(walks[index].id),
               onRetry: widget.traceUploader != null
                   ? () => unawaited(_retry(walks[index]))
                   : null,
@@ -114,7 +121,7 @@ String formatWalkDistance(double metres) {
 }
 
 class _WalkTile extends StatelessWidget {
-  const _WalkTile({required this.walk, this.onRetry});
+  const _WalkTile({required this.walk, this.onRetry, this.isRetrying = false});
 
   final Walk walk;
 
@@ -122,6 +129,10 @@ class _WalkTile extends StatelessWidget {
   /// [UploadStatus.pending] or [UploadStatus.failed]. `null` disables the
   /// tap affordance (e.g. no uploader available).
   final VoidCallback? onRetry;
+
+  /// True while a retry triggered from this tile is in flight — shows a
+  /// small spinner instead of the icon and disables further taps.
+  final bool isRetrying;
 
   static (IconData, Color?) _uploadIcon(
     UploadStatus status,
@@ -162,11 +173,36 @@ class _WalkTile extends StatelessWidget {
               Tooltip(
                 message: 'Not yet uploaded — tap to retry',
                 child: InkWell(
-                  onTap: onRetry,
+                  onTap: isRetrying ? null : onRetry,
                   borderRadius: BorderRadius.circular(12),
                   child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(uploadIcon, size: 16, color: uploadColor),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isRetrying)
+                          SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: uploadColor,
+                            ),
+                          )
+                        else
+                          Icon(uploadIcon, size: 16, color: uploadColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          isRetrying ? 'Retrying…' : 'Tap to retry',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: uploadColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )

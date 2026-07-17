@@ -265,15 +265,18 @@ lint and build are clean.
   stop-tap to exercise the save/upload path — updated their `getPositionStream()` mocks to emit real
   movement instead of `Stream.empty()`, which is the more honest test setup regardless of this fix.
 
-- [ ] **Upload-retry icon on Walk history is real but barely discoverable** *(found 2026-07-16,
-  same session)* — separate from the missing-threshold issue above: for a *genuine* failed upload
-  on a real walk, the red `cloud_off` icon (`walk_history_screen.dart`) already is tappable
-  (`InkWell` wired to `_retry`, which re-runs the upload and refreshes the list on completion — the
-  icon does turn green on success) but has no visible label, only a `Tooltip` that needs a
-  long-press to reveal on Android, and no in-progress feedback (no spinner) while the retry runs.
-  A typical user has no way to discover tapping it does anything. **Not yet fixed** — candidate
-  approach: a small visible "Not uploaded — tap to retry" text label instead of relying on the
-  hidden tooltip, plus a brief loading state during the retry itself.
+- [x] **Upload-retry icon on Walk history is real but barely discoverable** *(found 2026-07-16,
+  same session; fixed 2026-07-17)* — separate from the missing-threshold issue above: for a
+  *genuine* failed upload on a real walk, the red `cloud_off` icon (`walk_history_screen.dart`)
+  already was tappable (`InkWell` wired to `_retry`, which re-runs the upload and refreshes the
+  list on completion) but had no visible label, only a `Tooltip` that needs a long-press to reveal
+  on Android, and no in-progress feedback while the retry ran. **Fixed**: added a visible
+  "Tap to retry" text label beside the icon, and a spinner + "Retrying…" state while `_retry` is in
+  flight (tracked via a `_retryingWalkIds` set on the parent state). A second tap while a retry is
+  already running for that walk is now ignored (`onTap: null` while retrying) rather than firing a
+  second concurrent upload — this was a latent gap in the original implementation too, not just a
+  discoverability issue. 3 new widget tests, including one that taps twice and asserts
+  `uploadTrace` was only called once.
 
 - [x] **Live location dot lags behind actual position during a walk** *(found 2026-07-16, real-world
   field testing on Pixel 10, v0.8.0; fixed same day, not yet field-verified)* — Chris reported the
