@@ -35,7 +35,7 @@ jobs:
       - name: Set up Flutter
         run: |
           FLUTTER_VERSION=$(cat .flutter-version)
-          curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
+          curl -fsSL --connect-timeout 30 --retry 3 --retry-connrefused "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
           tar -xf /tmp/flutter.tar.xz -C "$HOME"
           echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
 
