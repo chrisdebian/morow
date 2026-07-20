@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-16  
+\*\*Last updated:\*\* 2026-07-20  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -250,6 +250,23 @@ lint and build are clean.
   extended period to confirm the kill no longer happens; this is exactly the kind of fix that's
   easy to get subtly wrong (wrong stream scoped, notification config rejected silently, etc.), so
   don't treat this as settled until confirmed on a real walk.
+
+- **OAuth redirect-scheme collision between release and debug builds on the same device** *(found
+  2026-07-20, while attempting the field-verification walk above)* — installing the debug build
+  alongside the existing release build (both coexist by design — separate applicationId, `.debug`
+  suffix) and signing in to OSM triggered Android's "Open with MOROW / MOROW Debug" disambiguation
+  dialog instead of returning cleanly to the app. Root cause: `AndroidManifest.xml`'s OAuth callback
+  intent-filter (`com.linusu.flutter_web_auth_2.CallbackActivity`) declares a hardcoded literal
+  scheme (`org.morow.morow`) rather than one derived from the build variant's actual applicationId,
+  so release and debug both register as handlers for the identical callback URI. First login
+  attempt was lost in the chooser; workaround used to unblock the field test was temporarily
+  uninstalling the release build (confirmed with Chris first, since it wipes local data) so only
+  MOROW Debug claims the scheme — the retry then completed cleanly. **Not fixed** — the real fix
+  needs the debug build to register its own distinct OAuth redirect URI, which also requires
+  registering that extra redirect URI on the OSM OAuth application itself
+  (`OsmAuthService.clientId`), not just an Android manifest change. Low real-world impact (only
+  affects developer machines running both builds side by side, never end users), but a genuine bug
+  worth fixing next MOROW session.
 
 - [x] **No minimum distance/duration before a walk is saved and upload-attempted** *(found
   2026-07-16, Chris spotted a real example in Walk history: 16 Jul 12:26, "0m 01s", 0 m, 0 pts,
