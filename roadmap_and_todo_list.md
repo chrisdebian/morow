@@ -1561,6 +1561,7 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Auto-show "What's New" after an update** *(noted 2026-07-21)* — no changelog screen exists; Settings only shows a static version number via `PackageInfo.fromPlatform()` (`settings_screen.dart`), no history, and `_showAboutDialog` (`map_screen.dart:454-477`) is a static app blurb with no changelog content. Cross-project convention item (PillarPoint's CLAUDE.md already lists "changelog screen" among the things to check against MOROW/TrailDigi before implementing). Store the last-seen version in `shared_preferences` (already used elsewhere for one-off explainer flags, e.g. `council_gap_layer_explained`), compare on launch, show a changelog dialog once per update.
 - **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
 - **Parish volunteer path group support** *(noted 2026-07-03, from Wiltshire Council's "Footpath
   toolkit" PDF)* — a genuinely different persona from MOROW's current individual-walker focus.
