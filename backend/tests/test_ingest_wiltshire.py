@@ -55,6 +55,7 @@ def test_normalise_maps_fields_correctly() -> None:
     assert row["prow_ref"] == "CHIP116"
     assert row["designation"] == "public_footpath"
     assert row["geometry_json"] == [[[-2.10, 51.46], [-2.11, 51.47]]]
+    assert row["licence"] == "OGL-3.0"
 
 
 def test_normalise_skips_features_with_no_geometry() -> None:

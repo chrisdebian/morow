@@ -65,6 +65,7 @@ def test_normalise_maps_fields_correctly() -> None:
     assert row["source_id"] == "0000/1/1"
     assert row["prow_ref"] == "0000/1"
     assert row["designation"] == "public_footpath"
+    assert row["licence"] == "OGL-3.0"
     assert row["attribution"] == "Contains OS data © Crown Copyright 2026"
     assert len(row["geometry_json"]) == 2
 

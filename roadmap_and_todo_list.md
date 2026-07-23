@@ -1245,6 +1245,19 @@ recruitment itself.*
         by chance during a field walk. See that project's roadmap Part 11 for the fuller note —
         kept there since it's really a PRoW Open Data feature that happens to depend on MOROW's own
         ingestion table, not a MOROW feature itself.
+      - [x] **Mandatory `licence` column added to `council_ways` (2026-07-23), migration `0003`.**
+        Found while scoping the PRoW Open Data MapRoulette work: the table already carried a
+        free-text `attribution` string per row, but nothing recorded which licence a council's data
+        is actually under as *structured* data — attribution text and licence identifier answer
+        different questions (attribution is often mandated verbatim by the council, e.g.
+        Shropshire's "Contains OS data © Crown Copyright 2026"; the licence is what actually
+        permits use at all). Given this whole project's premise is open-council-data-only, that
+        constraint needed to be enforced by the schema, not just remembered. Added `licence text
+        NOT NULL CHECK (licence <> '')`, backfilled existing Wiltshire rows with `'OGL-3.0'`, and
+        both ingestion scripts (`ingest_wiltshire.py`, `ingest_shropshire.py`) now set it
+        explicitly (`OGL-3.0` for both — Wiltshire direct, Shropshire via a derived-data exemption,
+        see [[project_prow_open_data]]). Two new test assertions added, full 76-test backend suite
+        and ruff both clean. Verified against the local dev database.
 - [x] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12, implemented same
       day)* — an in-app
       page listing which UK councils have released their Rights of Way data under an

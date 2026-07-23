@@ -30,6 +30,7 @@ FEATURE_SERVER_URL = (
     "OpenData/PublicRightsofWay/FeatureServer/0/query"
 )
 COUNCIL_NAME = "Wiltshire"
+LICENCE = "OGL-3.0"
 ATTRIBUTION = "Data provided by Wiltshire Council under the Open Government Licence v3.0"
 PAGE_SIZE = 2000
 
@@ -110,6 +111,7 @@ def normalise(feature: dict) -> dict | None:
         "bbox_min_lat": min_lat,
         "bbox_max_lon": max_lon,
         "bbox_max_lat": max_lat,
+        "licence": LICENCE,
         "attribution": ATTRIBUTION,
     }
 
@@ -141,8 +143,8 @@ async def ingest() -> None:
                     INSERT INTO council_ways
                         (council, source_id, prow_ref, designation, geometry_json,
                          bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
-                         attribution)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                         licence, attribution)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                     ON CONFLICT (council, source_id) DO UPDATE SET
                         prow_ref = EXCLUDED.prow_ref,
                         designation = EXCLUDED.designation,
@@ -151,6 +153,7 @@ async def ingest() -> None:
                         bbox_min_lat = EXCLUDED.bbox_min_lat,
                         bbox_max_lon = EXCLUDED.bbox_max_lon,
                         bbox_max_lat = EXCLUDED.bbox_max_lat,
+                        licence = EXCLUDED.licence,
                         ingested_at = now()
                     """,
                     row["council"],
@@ -162,6 +165,7 @@ async def ingest() -> None:
                     row["bbox_min_lat"],
                     row["bbox_max_lon"],
                     row["bbox_max_lat"],
+                    row["licence"],
                     row["attribution"],
                 )
 
