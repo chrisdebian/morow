@@ -246,10 +246,47 @@ lint and build are clean.
   project currently) — worth adding as a fast follow so users actually see why battery is being
   used. `flutter analyze --fatal-infos` clean, all 292 tests pass, debug build succeeds, merged
   manifest verified to contain both the new permissions and the geolocator service declaration.
-  **Not yet field-verified** — needs a real walk with the phone genuinely backgrounded for an
-  extended period to confirm the kill no longer happens; this is exactly the kind of fix that's
-  easy to get subtly wrong (wrong stream scoped, notification config rejected silently, etc.), so
-  don't treat this as settled until confirmed on a real walk.
+  **Field-verified 2026-07-23, 11-minute real walk, Pixel 10.** Partially confirmed, one part
+  fixed, one new and more serious bug found:
+  - **The app itself survived the whole walk, backgrounded** — no silent kill, no lost app state.
+    The foreground-service fix does what it was built to do.
+  - **But live tracking itself froze early and never recovered, for the rest of the walk and
+    afterwards.** Screenshots taken at 00:47, 02:11, 11:53, and 11:57 elapsed all showed
+    **"0 m" distance** despite Chris having genuinely walked throughout; the recorded trail on the
+    map stopped growing after the first ~1-2 minutes and never extended further; the live position
+    dot then jumped between a couple of stale positions rather than tracking smoothly, needing a
+    manual "centre on me" tap; and **the dot was still frozen at the walk's stop point even later,
+    back home, a mile away, with the app in the foreground** — ruling out "still catching up" as an
+    explanation.
+  - **Root cause investigated, not just observed.** `MapScreen._toggleRecording()`
+    (`lib/map/map_screen.dart`) subscribes to the location stream with a bare `.listen((pos) {
+    ... })` — **no `onError` handler, and no staleness watchdog anywhere** (nothing compares
+    "time since last point received" against elapsed recording time). If the underlying Android
+    location stream silently stops emitting mid-walk — a known category of behaviour in the
+    `geolocator` plugin around certain power-saving/location-provider transitions — the
+    `StreamSubscription` object stays technically "alive" forever, `addPoint()` simply never gets
+    called again, and nothing in the app notices or attempts to recover. This fits every symptom
+    observed: frozen trail, distance stuck at 0 m, the occasional stale jump (a late platform event
+    trickling through), and the dot never recovering even well after the walk ended. Device logcat
+    from the walk window had already rotated out by the time this was checked (release build, very
+    little Dart-side logging survives) — this is a strong, code-confirmed hypothesis, not something
+    verified against a captured exception; worth adding real diagnostic logging around the stream
+    subscription before the next field test to nail this down for certain.
+  - **Consequence found the same session**: the walk wouldn't upload afterwards ("suggesting a
+    retry"). Very likely a symptom of the same root cause rather than a separate bug — a walk
+    recorded as ~0 m of real distance is a degenerate GPX trace, plausibly rejected or stuck by
+    whatever's on the other end of the upload. Not yet confirmed by reading the upload path itself;
+    next session should check `_saveAndUpload`/`_maybeShowLicenceNoticeAndUpload` against a walk in
+    this exact state before assuming the upload code itself is at fault.
+  - **One genuinely good result, a real control test**: Chris separately started and immediately
+    stopped a walk to check the negligible-walk discard (`Walk.isNegligible`, fixed 2026-07-17) —
+    it correctly did **not** get saved, exactly as expected. That fix holds.
+  - **Not yet fixed**: the frozen-tracking bug itself. Next steps, in order: (1) add explicit
+    `onError` handling to the `.listen()` call so a stream error is at least visible/logged rather
+    than silently swallowed, (2) add a staleness watchdog (e.g. a periodic check comparing last
+    point timestamp against now, surfacing a warning or attempting to restart the subscription if
+    it's gone quiet for too long), (3) once instrumented, repeat the field test to catch the actual
+    error/condition live rather than reasoning from symptoms alone.
 
 - **OAuth redirect-scheme collision between release and debug builds on the same device** *(found
   2026-07-20, while attempting the field-verification walk above)* — installing the debug build
