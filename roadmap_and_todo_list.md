@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-20  
+\*\*Last updated:\*\* 2026-07-23  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
 > **Note on phase numbers:** Phase numbers are sequence markers, not fixed milestones. New phases
@@ -266,7 +266,24 @@ lint and build are clean.
   registering that extra redirect URI on the OSM OAuth application itself
   (`OsmAuthService.clientId`), not just an Android manifest change. Low real-world impact (only
   affects developer machines running both builds side by side, never end users), but a genuine bug
-  worth fixing next MOROW session.
+  worth fixing next MOROW session. **Recurred 2026-07-23** (field-test walk prep, Pixel 10) —
+  same disambiguation dialog, same workaround (uninstalled the debug build via
+  `adb uninstall org.morow.morow.debug`), confirming it's still unfixed. Still not worth fixing
+  properly given it's developer-machine-only.
+
+- [x] **OSM sign-in never returned to the app when Firefox is the device's default browser** *(found
+  2026-07-23, field-test walk prep, Pixel 10; fixed same day)* — separate bug from the
+  release/debug collision above, hit immediately after resolving it. `OsmAuthService.login()`
+  called `FlutterWebAuth2.authenticate()` with no `options`, so it opened whatever the OS default
+  browser was; on this device that's Firefox, and (per `flutter_web_auth_2`'s own Android source)
+  the plugin defaults to a newer `AuthTabIntent` API that always resolves to the OS default browser
+  unless told otherwise, so the OAuth callback never made it back to the app — the auth page just
+  sat there after tapping Authorize. Identical root cause to a bug already found and fixed in
+  PillarPoint's T:UK sign-in (`tuk_auth_service.dart`, 2026-07-22, see
+  [[project_pillarpoint_status]]). **Fixed**: added the same `customTabsPackageOrder` (Chrome,
+  Chrome Beta/Dev, Edge, Firefox, Samsung Internet — in that preference order) to
+  `OsmAuthService.login()`'s `FlutterWebAuth2Options`. `flutter analyze` clean on the changed file,
+  verified end-to-end on the Pixel 10: sign-in now opens Chrome and returns to the app cleanly.
 
 - [x] **No minimum distance/duration before a walk is saved and upload-attempted** *(found
   2026-07-16, Chris spotted a real example in Walk history: 16 Jul 12:26, "0m 01s", 0 m, 0 pts,

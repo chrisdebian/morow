@@ -25,6 +25,19 @@ class OsmAuthService {
   static const _scopes = 'read_prefs write_gpx';
   static const _storageKey = 'osm_access_token';
 
+  // Without this, flutter_web_auth_2 opens whatever the OS default browser
+  // is, and on devices where that's Firefox the callback never returns to
+  // the app (same bug PillarPoint hit with T:UK sign-in — see
+  // tuk_auth_service.dart). Preferring Chrome/Edge avoids it.
+  static const _customTabsPackageOrder = [
+    'com.android.chrome',
+    'com.chrome.beta',
+    'com.chrome.dev',
+    'com.microsoft.emmx',
+    'org.mozilla.firefox',
+    'com.sec.android.app.sbrowser',
+  ];
+
   final FlutterSecureStorage _storage;
 
   /// Returns true if an access token is stored on this device.
@@ -55,6 +68,9 @@ class OsmAuthService {
     final result = await FlutterWebAuth2.authenticate(
       url: authUri.toString(),
       callbackUrlScheme: 'org.morow.morow',
+      options: const FlutterWebAuth2Options(
+        customTabsPackageOrder: _customTabsPackageOrder,
+      ),
     );
 
     final code = Uri.parse(result).queryParameters['code'];
