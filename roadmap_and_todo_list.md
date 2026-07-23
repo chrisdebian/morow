@@ -570,6 +570,18 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       OSM Traces API upload → OSM import. Directly validates the project's core "give back to
       OSM" mission (Part 1 Philosophy), not just the code path in isolation.
 - [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
+- [ ] **Tapping a walk in history should show its GPS trace on the map** *(noted 2026-07-23, Chris,
+      while reviewing the field-test findings above)* — checked the code: this genuinely doesn't
+      exist yet. `_WalkTile` in `walk_history_screen.dart` has no tap handler on the tile itself
+      (only the retry icon does anything), and `MapScreen` has no support for rendering a specific
+      past walk's saved points — even though `Walk.points` is already persisted locally via
+      `SqliteWalkRepository`, so the data itself is there, just not surfaced. Real use case beyond
+      general usefulness: this would have made today's tracking-freeze bug much faster to diagnose
+      — being able to tap the walk straight after finishing and see exactly where the trace stopped
+      would have shown the problem immediately, without needing screenshots and `adb`-pulled
+      device screencaps. Not yet scoped in detail (e.g. navigate to MapScreen with a
+      `PolylineLayer` for the selected walk vs. a dedicated read-only detail view) — worth a
+      proper design pass next time this phase is picked up, not a quick bolt-on.
 - [x] **Upload queue and status indicator** — all 5 steps complete; history shows cloud icons per walk (✔ 2026-06-01)
       state (Queued / Uploading / Complete / Failed). *(Correction, 2026-07-07: the line above
       originally said "retry automatically on reconnect" — that's not what Step 4 actually
