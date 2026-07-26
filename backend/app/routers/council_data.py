@@ -31,7 +31,7 @@ async def get_council_ways(
     """
     if min_lon > max_lon or min_lat > max_lat:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="min_lon/min_lat must not exceed max_lon/max_lat",
         )
 

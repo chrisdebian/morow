@@ -26,7 +26,7 @@ def _parse_period(period: str | None) -> tuple[datetime, datetime, str]:
             year, month = parsed.year, parsed.month
         except ValueError:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="period must be YYYY-MM (e.g. '2026-06')",
             )
 
