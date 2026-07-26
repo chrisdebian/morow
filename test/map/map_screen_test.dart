@@ -63,6 +63,12 @@ void main() {
       () => walkRepository.updateUploadStatus(any(), any()),
     ).thenAnswer((_) async {});
     when(
+      () => walkRepository.loadWalkedWayIds(),
+    ).thenAnswer((_) async => {});
+    when(
+      () => walkRepository.addWalkedWayIds(any()),
+    ).thenAnswer((_) async {});
+    when(
       () => traceUploader.uploadTrace(any()),
     ).thenAnswer((_) async => true);
     walkedWaysRepository = MockWalkedWaysRepository();
@@ -85,6 +91,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const LatLng(0, 0));
     registerFallbackValue(UploadStatus.pending);
+    registerFallbackValue(<int>{});
     registerFallbackValue(
       Walk(
         id: '',

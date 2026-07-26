@@ -24,6 +24,7 @@ BackupService _fakeBackupService() => _MockBackupService();
 void main() {
   setUpAll(() {
     registerFallbackValue(<Walk>[]);
+    registerFallbackValue(<int>{});
   });
 
   testWidgets('App shows loading indicator on startup', (tester) async {
@@ -138,7 +139,7 @@ void main() {
         );
         when(
           backup.readBackupFromConfiguredFolder,
-        ).thenAnswer((_) async => [foundWalk]);
+        ).thenAnswer((_) async => (walks: [foundWalk], walkedWayIds: <int>{}));
 
         await tester.pumpWidget(appWithAuth(backup));
         await pumpUntilDialogAppears(tester);
@@ -164,8 +165,12 @@ void main() {
       );
       when(
         backup.readBackupFromConfiguredFolder,
-      ).thenAnswer((_) async => [foundWalk]);
-      when(() => backup.restoreWalks([foundWalk])).thenAnswer((_) async => 1);
+      ).thenAnswer((_) async => (walks: [foundWalk], walkedWayIds: <int>{}));
+      when(
+        () => backup.restoreWalks([
+          foundWalk,
+        ], walkedWayIds: any(named: 'walkedWayIds')),
+      ).thenAnswer((_) async => 1);
 
       await tester.pumpWidget(appWithAuth(backup));
       await pumpUntilDialogAppears(tester);
@@ -173,7 +178,11 @@ void main() {
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
 
-      verify(() => backup.restoreWalks([foundWalk])).called(1);
+      verify(
+        () => backup.restoreWalks([
+          foundWalk,
+        ], walkedWayIds: any(named: 'walkedWayIds')),
+      ).called(1);
       expect(find.byType(ActivityProfileScreen), findsOneWidget);
     });
 
@@ -193,7 +202,7 @@ void main() {
       );
       when(
         backup.readBackupFromConfiguredFolder,
-      ).thenAnswer((_) async => [foundWalk]);
+      ).thenAnswer((_) async => (walks: [foundWalk], walkedWayIds: <int>{}));
 
       await tester.pumpWidget(appWithAuth(backup));
       await pumpUntilDialogAppears(tester);

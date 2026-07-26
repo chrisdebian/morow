@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Walked-ways record is now offline-durable and included in the local backup** — which OSM ways a user has confirmed as walked was previously only known via a live network call to MOROW's backend (`fetchWalkedWayIds`), with no local persistence at all: a user with no signal saw a blank overlay until connectivity returned, and a fresh install had nothing to show until the network round-trip succeeded. Walked ways are now recorded locally the moment a walk uploads (regardless of whether the backend submission itself succeeds), the map screen seeds its "already walked" overlay from this local record before any network fetch completes, and the SAF backup file now includes it alongside walk history — so it survives a phone change or reinstall the same way walk history already did. Backup schema bumped to 2; older schema-1 backups still restore cleanly (walked ways just default to empty for those).
+
 ### Fixed
 
 - **OSM sign-in never returned to the app on devices where Firefox is the default browser** — `FlutterWebAuth2.authenticate()` had no `customTabsPackageOrder` set, so it opened whatever the OS default browser was; on Firefox the OAuth callback never handed control back to MOROW. Set an explicit browser preference order favouring Chrome/Edge (same fix already shipped in PillarPoint's T:UK sign-in).

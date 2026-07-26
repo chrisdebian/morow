@@ -157,11 +157,22 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _maybeRefetchProwData();
     });
     WidgetsBinding.instance.addObserver(this);
+    // Seed from the local, offline-durable record immediately, ahead of
+    // the network-dependent _refetchProwData fetch — a user opening the
+    // app with no signal should still see everywhere they've confirmed as
+    // walked, not a blank overlay until connectivity returns.
+    unawaited(_loadLocalWalkedWayIds());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowAccessDisclaimer());
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads());
     });
+  }
+
+  Future<void> _loadLocalWalkedWayIds() async {
+    final ids = await _walkRepo.loadWalkedWayIds();
+    if (!mounted || ids.isEmpty) return;
+    setState(() => _walkedWayIds = {..._walkedWayIds, ...ids});
   }
 
   @override
@@ -513,18 +524,27 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
     if (!success) return;
 
-    // Tell MOROW's own backend which confirmed ways this walk covered, so
-    // the "needs survey" halo can clear for them. This is separate from
-    // the OSM trace upload above, which OSM's servers have no connection
-    // to MOROW's own way-tracking data.
     final matches = WayMatcher.match(walk.points, _prowWays);
     if (matches.isEmpty) return;
-    final submitted = await _walkedWaysRepo.submitWalk(walk, matches);
-    if (submitted && mounted) {
-      setState(() {
-        _walkedWayIds = {..._walkedWayIds, for (final m in matches) m.osmWayId};
-      });
+    final wayIds = {for (final m in matches) m.osmWayId};
+
+    // Record locally first, unconditionally — the user genuinely walked
+    // these ways regardless of whether the network submission below
+    // succeeds, and this is the offline-durable "not done yet" record (see
+    // WalkRepository.addWalkedWayIds). Backend submission failing (e.g. no
+    // signal in the field, the normal case for PRoW walking) must not lose
+    // this locally.
+    await _walkRepo.addWalkedWayIds(wayIds);
+    if (mounted) {
+      setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
     }
+
+    // Tell MOROW's own backend which confirmed ways this walk covered, so
+    // the "needs survey" halo can clear for them, and so it's visible from
+    // any other device logged into the same OSM account. This is separate
+    // from the OSM trace upload above, which OSM's servers have no
+    // connection to MOROW's own way-tracking data.
+    await _walkedWaysRepo.submitWalk(walk, matches);
   }
 
   Future<void> _retryPendingUploads() async {

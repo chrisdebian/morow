@@ -31,7 +31,10 @@ class BackupService {
 
   static const _folderUriKey = 'backup_folder_uri';
   static const backupFileName = 'morow_backup.json';
-  static const _schemaVersion = 1;
+  // Bumped to 2 to add walked_way_ids -- the "which ways have I not done
+  // yet" record. Schema 1 backups simply have no such key; _decodeBackup
+  // defaults it to empty, so old backups still restore cleanly.
+  static const _schemaVersion = 2;
 
   final WalkRepository _walkRepository;
   final BackupStorage _storage;
@@ -74,13 +77,19 @@ class BackupService {
   /// from a folder being picked but containing no backup file, which the
   /// caller must handle differently in the UI (one is "nothing happened",
   /// the other is "we looked, and there's genuinely nothing there").
-  Future<({bool pickedFolder, List<Walk>? walks})>
+  Future<({bool pickedFolder, List<Walk>? walks, Set<int> walkedWayIds})>
   pickFolderAndCheckForBackup() async {
     final uri = await _storage.pickFolder();
-    if (uri == null) return (pickedFolder: false, walks: null);
+    if (uri == null) {
+      return (pickedFolder: false, walks: null, walkedWayIds: <int>{});
+    }
     await _persistFolderUri(uri);
-    final walks = await readBackupFrom(uri);
-    return (pickedFolder: true, walks: walks);
+    final backup = await readBackupFrom(uri);
+    return (
+      pickedFolder: true,
+      walks: backup?.walks,
+      walkedWayIds: backup?.walkedWayIds ?? <int>{},
+    );
   }
 
   /// Forgets the configured folder (does not delete the backup file itself —
@@ -90,21 +99,31 @@ class BackupService {
     await prefs.remove(_folderUriKey);
   }
 
-  Uint8List _encodeBackup(List<Walk> walks) {
+  Uint8List _encodeBackup(List<Walk> walks, Set<int> walkedWayIds) {
     final json = jsonEncode({
       'schema': _schemaVersion,
       'exported_at': DateTime.now().toIso8601String(),
       'walks': walks.map((w) => w.toJson()).toList(),
+      'walked_way_ids': walkedWayIds.toList(),
     });
     return Uint8List.fromList(utf8.encode(json));
   }
 
-  List<Walk> _decodeBackup(Uint8List bytes) {
+  /// Decodes a backup file. `walkedWayIds` defaults to empty for schema-1
+  /// backups (written before this field existed) rather than erroring —
+  /// see the `_schemaVersion` doc comment.
+  ({List<Walk> walks, Set<int> walkedWayIds}) _decodeBackup(
+    Uint8List bytes,
+  ) {
     final decoded = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
     final walksJson = decoded['walks'] as List<dynamic>;
-    return walksJson
+    final walks = walksJson
         .map((w) => Walk.fromJson(w as Map<String, dynamic>))
         .toList();
+    final walkedWayIdsJson = decoded['walked_way_ids'] as List<dynamic>?;
+    final walkedWayIds =
+        walkedWayIdsJson?.map((id) => id as int).toSet() ?? <int>{};
+    return (walks: walks, walkedWayIds: walkedWayIds);
   }
 
   /// Writes a fresh backup snapshot to the configured folder. Silently does
@@ -114,7 +133,12 @@ class BackupService {
     final uri = await _storedFolderUri();
     if (uri == null) return;
     final walks = await _walkRepository.listWalks();
-    await _storage.writeFile(uri, backupFileName, _encodeBackup(walks));
+    final walkedWayIds = await _walkRepository.loadWalkedWayIds();
+    await _storage.writeFile(
+      uri,
+      backupFileName,
+      _encodeBackup(walks, walkedWayIds),
+    );
   }
 
   /// Reads whatever backup exists in [folderUri], regardless of whether it's
@@ -122,7 +146,9 @@ class BackupService {
   /// where the user has just picked a folder fresh (e.g. after a reinstall)
   /// rather than relying on a persisted grant. Returns null if no backup
   /// file exists there.
-  Future<List<Walk>?> readBackupFrom(String folderUri) async {
+  Future<({List<Walk> walks, Set<int> walkedWayIds})?> readBackupFrom(
+    String folderUri,
+  ) async {
     final bytes = await _storage.readFile(folderUri, backupFileName);
     if (bytes == null) return null;
     return _decodeBackup(bytes);
@@ -133,7 +159,8 @@ class BackupService {
   /// silent restore-check (see [shouldCheckForRestorableBackup]). Returns
   /// null if no folder is configured at all, or if it is but has no backup
   /// file in it.
-  Future<List<Walk>?> readBackupFromConfiguredFolder() async {
+  Future<({List<Walk> walks, Set<int> walkedWayIds})?>
+  readBackupFromConfiguredFolder() async {
     final uri = await _storedFolderUri();
     if (uri == null) return null;
     return readBackupFrom(uri);
@@ -150,11 +177,19 @@ class BackupService {
     return walks.isEmpty;
   }
 
-  /// Restores [walks] into the local database. Skips any walk whose id
-  /// already exists locally rather than erroring, so this is safe to call
-  /// more than once (matches PillarPoint's full-backup restore precedent).
-  /// Returns the number of walks actually restored.
-  Future<int> restoreWalks(List<Walk> walks) async {
+  /// Restores [walks] into the local database, and [walkedWayIds] into the
+  /// local walked-ways record. Skips any walk whose id already exists
+  /// locally rather than erroring, so this is safe to call more than once
+  /// (matches PillarPoint's full-backup restore precedent) — and recording
+  /// an already-known way ID is a no-op by design (see
+  /// [WalkRepository.addWalkedWayIds]), so no existence check is needed for
+  /// those. Returns the number of walks actually restored (walked-way count
+  /// isn't returned — there's no equivalent "already had this" distinction
+  /// worth surfacing to the user for silent, best-effort data).
+  Future<int> restoreWalks(
+    List<Walk> walks, {
+    Set<int> walkedWayIds = const {},
+  }) async {
     final existingIds = (await _walkRepository.listWalks())
         .map((w) => w.id)
         .toSet();
@@ -164,6 +199,7 @@ class BackupService {
       await _walkRepository.saveWalk(walk);
       restored++;
     }
+    await _walkRepository.addWalkedWayIds(walkedWayIds);
     return restored;
   }
 }

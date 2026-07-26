@@ -8,6 +8,17 @@ abstract interface class WalkRepository {
   Future<void> saveWalk(Walk walk);
   Future<List<Walk>> listWalks();
   Future<void> updateUploadStatus(String walkId, UploadStatus status);
+
+  /// Every OSM way ID confirmed as walked, persisted locally. This is the
+  /// offline-durable record of "which ways have I not done yet" — unlike
+  /// `WalkedWaysRepository.fetchWalkedWayIds`, which requires the backend
+  /// and a network connection, this never depends on either.
+  Future<Set<int>> loadWalkedWayIds();
+
+  /// Records [osmWayIds] as walked. Idempotent — re-recording an already
+  /// known way ID is a safe no-op, since there's no "unwalk" operation and
+  /// callers (e.g. a retried backup restore) may pass overlapping sets.
+  Future<void> addWalkedWayIds(Iterable<int> osmWayIds);
 }
 
 class SqliteWalkRepository implements WalkRepository {
@@ -28,7 +39,7 @@ class SqliteWalkRepository implements WalkRepository {
     _db = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         singleInstance: false,
         onCreate: (db, _) => _createSchema(db),
         onUpgrade: (db, oldVersion, _) async {
@@ -37,6 +48,9 @@ class SqliteWalkRepository implements WalkRepository {
               'ALTER TABLE walks ADD COLUMN upload_status TEXT NOT NULL'
               " DEFAULT 'pending'",
             );
+          }
+          if (oldVersion < 3) {
+            await _createWalkedWaysTable(db);
           }
         },
       ),
@@ -62,6 +76,15 @@ class SqliteWalkRepository implements WalkRepository {
       ' lon REAL NOT NULL,'
       ' recorded_at INTEGER NOT NULL,'
       ' FOREIGN KEY(walk_id) REFERENCES walks(id))',
+    );
+    await _createWalkedWaysTable(db);
+  }
+
+  Future<void> _createWalkedWaysTable(Database db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS walked_ways('
+      ' osm_way_id INTEGER PRIMARY KEY,'
+      ' recorded_at INTEGER NOT NULL)',
     );
   }
 
@@ -146,5 +169,28 @@ class SqliteWalkRepository implements WalkRepository {
       where: 'id = ?',
       whereArgs: [walkId],
     );
+  }
+
+  @override
+  Future<Set<int>> loadWalkedWayIds() async {
+    final db = await _getDb();
+    final rows = await db.query('walked_ways', columns: ['osm_way_id']);
+    return rows.map((row) => row['osm_way_id']! as int).toSet();
+  }
+
+  @override
+  Future<void> addWalkedWayIds(Iterable<int> osmWayIds) async {
+    if (osmWayIds.isEmpty) return;
+    final db = await _getDb();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final batch = db.batch();
+    for (final wayId in osmWayIds) {
+      batch.insert(
+        'walked_ways',
+        {'osm_way_id': wayId, 'recorded_at': now},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 }

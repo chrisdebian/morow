@@ -31,6 +31,7 @@ void main() {
       buildSignature: '',
     );
     registerFallbackValue(<Walk>[]);
+    registerFallbackValue(<int>{});
   });
 
   group('SettingsScreen', () {
@@ -204,7 +205,7 @@ void main() {
         final backupService = _MockBackupService();
         when(backupService.isConfigured).thenAnswer((_) async => false);
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async => (pickedFolder: true, walks: null),
+          (_) async => (pickedFolder: true, walks: null, walkedWayIds: <int>{}),
         );
 
         await tester.pumpWidget(
@@ -230,7 +231,8 @@ void main() {
         final backupService = _MockBackupService();
         when(backupService.isConfigured).thenAnswer((_) async => false);
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async => (pickedFolder: false, walks: null),
+          (_) async =>
+              (pickedFolder: false, walks: null, walkedWayIds: <int>{}),
         );
 
         await tester.pumpWidget(
@@ -260,10 +262,13 @@ void main() {
           startedAt: DateTime(2026, 5, 28),
         );
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async => (pickedFolder: true, walks: [foundWalk]),
+          (_) async =>
+              (pickedFolder: true, walks: [foundWalk], walkedWayIds: <int>{}),
         );
         when(
-          () => backupService.restoreWalks([foundWalk]),
+          () => backupService.restoreWalks([
+            foundWalk,
+          ], walkedWayIds: any(named: 'walkedWayIds')),
         ).thenAnswer((_) async => 1);
 
         await tester.pumpWidget(
@@ -281,7 +286,11 @@ void main() {
         await tester.tap(find.text('Restore'));
         await tester.pumpAndSettle();
 
-        verify(() => backupService.restoreWalks([foundWalk])).called(1);
+        verify(
+          () => backupService.restoreWalks([
+            foundWalk,
+          ], walkedWayIds: any(named: 'walkedWayIds')),
+        ).called(1);
         expect(find.text('Restored 1 walk'), findsOneWidget);
       },
     );
@@ -298,7 +307,8 @@ void main() {
           startedAt: DateTime(2026, 5, 28),
         );
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async => (pickedFolder: true, walks: [foundWalk]),
+          (_) async =>
+              (pickedFolder: true, walks: [foundWalk], walkedWayIds: <int>{}),
         );
 
         await tester.pumpWidget(

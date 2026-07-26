@@ -129,7 +129,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _backupBusy = true);
-    final restoredCount = await _backupService.restoreWalks(walks);
+    final restoredCount = await _backupService.restoreWalks(
+      walks,
+      walkedWayIds: result.walkedWayIds,
+    );
     if (!mounted) return;
     setState(() => _backupBusy = false);
     ScaffoldMessenger.of(context).showSnackBar(

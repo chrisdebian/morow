@@ -633,6 +633,24 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
         hook, `_StartupRouter` cold-start check. 30 new tests across
         `test/backup/backup_service_test.dart`, `test/settings/settings_screen_test.dart`,
         `test/widget_test.dart`. (✔ 2026-07-14)
+      - [x] **Walked-ways record extended to be offline-durable and included in this backup**
+        *(raised by Chris, 2026-07-26 — many users will set objectives like "walk every PRoW in
+        my local area" and actively want to track what's not done yet, so this needed to survive
+        offline use and a phone change, not just live behind a network call)*. Previously,
+        "which ways have I walked" existed only as an in-memory `Set<int>` in `MapScreen`,
+        refilled each cold start via a live call to `WalkedWaysRepository.fetchWalkedWayIds()` —
+        a user with no signal in the field saw a blank overlay, and nothing local backed it up.
+        Added a new local `walked_ways` SQLite table (`WalkRepository.loadWalkedWayIds()` /
+        `.addWalkedWayIds()`, idempotent insert-or-ignore, schema bumped to v3); `MapScreen` now
+        seeds its overlay from this local record before any network fetch, and records newly
+        matched ways locally the moment a walk finishes uploading — unconditionally, regardless
+        of whether the backend submission itself succeeds, so a failed network call in the field
+        never loses locally-confirmed progress. `BackupService`'s backup file now includes
+        `walked_way_ids` alongside walk history (schema bumped to 2; old schema-1 backups still
+        restore fine, defaulting to an empty set). 9 new/updated tests across
+        `test/walk/walk_repository_test.dart` and `test/backup/backup_service_test.dart`; existing
+        `map_screen_test.dart`/`settings_screen_test.dart`/`widget_test.dart` mocks updated for the
+        two changed method signatures. (✔ 2026-07-26)
 - [x] **OSM source tagging for MOROW contributions** — `morow` added to `tags` field on every
       GPS trace upload (commit ed359cf); activity type retained as second tag.
       Phase 4 changeset contributions should also include `created_by=MOROW` in changeset

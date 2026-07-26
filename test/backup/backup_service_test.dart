@@ -31,6 +31,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_walk());
     registerFallbackValue(Uint8List(0));
+    registerFallbackValue(<int>{});
   });
 
   setUp(() {
@@ -133,6 +134,9 @@ void main() {
         );
         when(() => walkRepository.listWalks()).thenAnswer((_) async => [walk]);
         when(
+          () => walkRepository.loadWalkedWayIds(),
+        ).thenAnswer((_) async => {111, 222});
+        when(
           () => storage.writeFile(
             'content://tree/abc',
             BackupService.backupFileName,
@@ -154,9 +158,10 @@ void main() {
         final decoded =
             jsonDecode(utf8.decode(captured)) as Map<String, dynamic>;
         final walks = decoded['walks'] as List<dynamic>;
-        expect(decoded['schema'], 1);
+        expect(decoded['schema'], 2);
         expect(walks, hasLength(1));
         expect((walks.single as Map<String, dynamic>)['id'], '1');
+        expect(decoded['walked_way_ids'], unorderedEquals([111, 222]));
       },
     );
   });
@@ -180,9 +185,10 @@ void main() {
         final bytes = Uint8List.fromList(
           utf8.encode(
             jsonEncode({
-              'schema': 1,
+              'schema': 2,
               'exported_at': '2026-07-14T12:00:00.000',
               'walks': [_walk().toJson()],
+              'walked_way_ids': <int>[],
             }),
           ),
         );
@@ -193,10 +199,59 @@ void main() {
           ),
         ).thenAnswer((_) async => bytes);
 
-        final walks = await service.readBackupFrom('content://tree/xyz');
+        final backup = await service.readBackupFrom('content://tree/xyz');
 
-        expect(walks, hasLength(1));
-        expect(walks!.single.id, '1');
+        expect(backup!.walks, hasLength(1));
+        expect(backup.walks.single.id, '1');
+      },
+    );
+
+    test('decodes walked_way_ids alongside walks', () async {
+      final bytes = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'schema': 2,
+            'walks': <dynamic>[],
+            'walked_way_ids': [111, 222, 333],
+          }),
+        ),
+      );
+      when(
+        () => storage.readFile(
+          'content://tree/xyz',
+          BackupService.backupFileName,
+        ),
+      ).thenAnswer((_) async => bytes);
+
+      final backup = await service.readBackupFrom('content://tree/xyz');
+
+      expect(backup!.walkedWayIds, {111, 222, 333});
+    });
+
+    test(
+      'defaults walked_way_ids to empty for a schema-1 backup written '
+      'before that field existed — old backups still restore cleanly',
+      () async {
+        final bytes = Uint8List.fromList(
+          utf8.encode(
+            jsonEncode({
+              'schema': 1,
+              'walks': [_walk().toJson()],
+              // deliberately no 'walked_way_ids' key
+            }),
+          ),
+        );
+        when(
+          () => storage.readFile(
+            'content://tree/xyz',
+            BackupService.backupFileName,
+          ),
+        ).thenAnswer((_) async => bytes);
+
+        final backup = await service.readBackupFrom('content://tree/xyz');
+
+        expect(backup!.walks, hasLength(1));
+        expect(backup.walkedWayIds, isEmpty);
       },
     );
   });
@@ -219,8 +274,9 @@ void main() {
         final bytes = Uint8List.fromList(
           utf8.encode(
             jsonEncode({
-              'schema': 1,
+              'schema': 2,
               'walks': [_walk().toJson()],
+              'walked_way_ids': <int>[],
             }),
           ),
         );
@@ -231,9 +287,9 @@ void main() {
           ),
         ).thenAnswer((_) async => bytes);
 
-        final walks = await service.readBackupFromConfiguredFolder();
+        final backup = await service.readBackupFromConfiguredFolder();
 
-        expect(walks, hasLength(1));
+        expect(backup!.walks, hasLength(1));
       },
     );
   });
@@ -318,6 +374,12 @@ void main() {
   });
 
   group('restoreWalks', () {
+    setUp(() {
+      when(
+        () => walkRepository.addWalkedWayIds(any()),
+      ).thenAnswer((_) async {});
+    });
+
     test('saves every walk when the local database is empty', () async {
       when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
       when(() => walkRepository.saveWalk(any())).thenAnswer((_) async {});
@@ -350,5 +412,29 @@ void main() {
         expect((saved.single as Walk).id, '2');
       },
     );
+
+    test(
+      'passes walkedWayIds through to WalkRepository.addWalkedWayIds, '
+      'unconditionally (no existence check — recording an already-known '
+      'way id is a no-op by design)',
+      () async {
+        when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
+        when(() => walkRepository.saveWalk(any())).thenAnswer((_) async {});
+
+        await service.restoreWalks([], walkedWayIds: {111, 222});
+
+        verify(
+          () => walkRepository.addWalkedWayIds({111, 222}),
+        ).called(1);
+      },
+    );
+
+    test('defaults walkedWayIds to empty when not provided', () async {
+      when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
+
+      await service.restoreWalks([]);
+
+      verify(() => walkRepository.addWalkedWayIds(<int>{})).called(1);
+    });
   });
 }

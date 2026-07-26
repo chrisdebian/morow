@@ -148,7 +148,8 @@ class _StartupRouterState extends State<_StartupRouter> {
   }
 
   Future<void> _offerRestoreIfBackupExists() async {
-    final walks = await widget.backupService.readBackupFromConfiguredFolder();
+    final backup = await widget.backupService.readBackupFromConfiguredFolder();
+    final walks = backup?.walks;
     if (walks == null || walks.isEmpty || !mounted) return;
 
     final restore = await showDialog<bool>(
@@ -174,7 +175,10 @@ class _StartupRouterState extends State<_StartupRouter> {
       ),
     );
     if (restore == true) {
-      await widget.backupService.restoreWalks(walks);
+      await widget.backupService.restoreWalks(
+        walks,
+        walkedWayIds: backup!.walkedWayIds,
+      );
     }
   }
 

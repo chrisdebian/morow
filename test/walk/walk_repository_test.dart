@@ -164,6 +164,35 @@ void main() {
     }
   });
 
+  group('walked ways (local, offline-durable record)', () {
+    test('loadWalkedWayIds returns empty set when none recorded', () async {
+      final repo = _repo();
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+    });
+
+    test('addWalkedWayIds persists ids for later loadWalkedWayIds', () async {
+      final repo = _repo();
+      await repo.addWalkedWayIds([111, 222, 333]);
+
+      expect(await repo.loadWalkedWayIds(), {111, 222, 333});
+    });
+
+    test('addWalkedWayIds is idempotent — re-adding is a safe no-op', () async {
+      final repo = _repo();
+      await repo.addWalkedWayIds([111]);
+      await repo.addWalkedWayIds([111, 222]);
+
+      expect(await repo.loadWalkedWayIds(), {111, 222});
+    });
+
+    test('addWalkedWayIds does nothing given an empty iterable', () async {
+      final repo = _repo();
+      await repo.addWalkedWayIds([]);
+
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+    });
+  });
+
   test('all activity types round-trip correctly', () async {
     final repo = _repo();
     for (final type in ActivityType.values) {
