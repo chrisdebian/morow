@@ -127,6 +127,28 @@ flutter test                    # all tests must pass
 flutter build apk --debug       # Android debug APK
 ```
 
+### Backend (optional, for full-stack development)
+
+The app works standalone against the live backend at `https://morow.2e0fru.uk` — most
+contributors changing app-side code won't need to run a backend at all. Run one locally
+only if you're changing backend endpoints or the database schema.
+
+Prerequisites: Python 3.12+, PostgreSQL (a `docker-compose.dev.yml` is provided for a
+disposable local instance — no separate Postgres install needed).
+
+```bash
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+docker compose -f docker-compose.dev.yml up -d
+cp .env.example .env             # then edit DATABASE_URL to match docker-compose.dev.yml
+.venv/bin/alembic upgrade head
+.venv/bin/uvicorn app.main:app --reload
+```
+
+See `backend/.env.example` for all required environment variables (database URL, OSM OAuth
+credentials, JWT secret). Full architecture, data model, and API reference:
+[`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 ### Code quality
 
 All four checks must pass before committing:
