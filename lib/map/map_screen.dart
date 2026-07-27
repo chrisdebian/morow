@@ -27,6 +27,28 @@ import 'package:morow/walk/walked_ways_repository.dart';
 import 'package:morow/walk/way_matcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Pure decision logic for the GPS staleness watchdog - no I/O, no wall-clock
+/// reads of its own, testable without waiting in real time.
+///
+/// Returns true when the stream has gone quiet for at least [staleThreshold]
+/// (or never started, if [lastPointTimestamp] is null while recording) and no
+/// restart has been attempted within the last [staleThreshold] either, so a
+/// still-stalled stream doesn't trigger a fresh attempt on every tick.
+bool shouldRestartGpsSubscription({
+  required DateTime now,
+  required DateTime? lastPointTimestamp,
+  required DateTime? lastRestartAttempt,
+  required Duration staleThreshold,
+}) {
+  if (lastPointTimestamp == null) return false;
+  if (now.difference(lastPointTimestamp) < staleThreshold) return false;
+  if (lastRestartAttempt != null &&
+      now.difference(lastRestartAttempt) < staleThreshold) {
+    return false;
+  }
+  return true;
+}
+
 class MapScreen extends StatefulWidget {
   const MapScreen({
     super.key,
@@ -120,6 +142,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Timer? _recordingTimer;
   Timer? _refetchDebounce;
   bool _prowFetchErrorShowing = false;
+
+  // How long the GPS stream can go quiet mid-walk before it's treated as
+  // stalled rather than just between fixes - well above normal update
+  // intervals, so this only fires on a genuine silent stream stop.
+  static const _gpsStaleThreshold = Duration(seconds: 30);
+  DateTime? _lastGpsRestartAttempt;
 
   LocationPermissionStatus? _permissionStatus;
   ActivityType? _activityType;
@@ -403,7 +431,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       if (actType == null) return;
       _walkRecorder.startWalk(actType);
       _followingPosition = true;
-      _gpsSubscription = widget.locationService.getPositionStream().listen((
+      _lastGpsRestartAttempt = null;
+      _subscribeToGps();
+      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        _checkGpsStaleness();
+        if (_walkRecorder.isRecording && mounted) setState(() {});
+      });
+      setState(() {});
+    }
+  }
+
+  void _subscribeToGps() {
+    _gpsSubscription?.cancel().ignore();
+    _gpsSubscription = widget.locationService.getPositionStream().listen(
+      (
         pos,
       ) {
         _walkRecorder.addPoint(pos);
@@ -412,11 +453,41 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           _mapController.move(pos, _mapController.camera.zoom);
         }
         if (mounted) setState(() {});
-      });
-      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (_walkRecorder.isRecording && mounted) setState(() {});
-      });
-      setState(() {});
+      },
+      onError: (Object e, StackTrace st) {
+        debugPrint('MapScreen: GPS position stream error: $e\n$st');
+      },
+    );
+  }
+
+  /// Detects a GPS stream that has silently stopped emitting mid-walk (a
+  /// known `geolocator` behaviour around some power-saving/location-provider
+  /// transitions - the subscription itself stays "alive" but nothing further
+  /// arrives). Re-subscribing is a safe, bounded recovery action; throttled
+  /// to once per [_gpsStaleThreshold] so a still-stalled stream doesn't
+  /// trigger a fresh restart attempt on every 1-second tick.
+  void _checkGpsStaleness() {
+    if (!_walkRecorder.isRecording) return;
+
+    final now = DateTime.now();
+    if (!shouldRestartGpsSubscription(
+      now: now,
+      lastPointTimestamp: _walkRecorder.lastPointTimestamp,
+      lastRestartAttempt: _lastGpsRestartAttempt,
+      staleThreshold: _gpsStaleThreshold,
+    )) {
+      return;
+    }
+
+    debugPrint('MapScreen: GPS stream stale, restarting subscription');
+    _lastGpsRestartAttempt = now;
+    _subscribeToGps();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('GPS signal lost — trying to reconnect...'),
+        ),
+      );
     }
   }
 

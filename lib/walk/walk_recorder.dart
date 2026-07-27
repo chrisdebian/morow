@@ -16,6 +16,14 @@ class WalkRecorder {
 
   bool get isRecording => _startedAt != null;
 
+  /// Timestamp of the most recently recorded point, or the walk's start time
+  /// if no point has arrived yet. Null when not recording. Used to detect a
+  /// GPS stream that has silently stopped emitting mid-walk.
+  DateTime? get lastPointTimestamp {
+    if (_startedAt == null) return null;
+    return _points.isEmpty ? _startedAt : _points.last.timestamp;
+  }
+
   /// Live snapshot of the current walk, or null when not recording.
   Walk? get currentWalk {
     if (_startedAt == null) return null;

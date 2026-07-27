@@ -282,12 +282,18 @@ lint and build are clean.
   - **One genuinely good result, a real control test**: Chris separately started and immediately
     stopped a walk to check the negligible-walk discard (`Walk.isNegligible`, fixed 2026-07-17) —
     it correctly did **not** get saved, exactly as expected. That fix holds.
-  - **Not yet fixed**: the frozen-tracking bug itself. Next steps, in order: (1) add explicit
-    `onError` handling to the `.listen()` call so a stream error is at least visible/logged rather
-    than silently swallowed, (2) add a staleness watchdog (e.g. a periodic check comparing last
-    point timestamp against now, surfacing a warning or attempting to restart the subscription if
-    it's gone quiet for too long), (3) once instrumented, repeat the field test to catch the actual
-    error/condition live rather than reasoning from symptoms alone.
+  - **Steps 1 and 2 done 2026-07-27 (code-only — Chris couldn't field-test this session).**
+    `MapScreen._subscribeToGps()` now passes an `onError` handler that logs via `debugPrint`
+    instead of silently swallowing stream errors. A staleness watchdog piggybacks on the existing
+    1-second recording timer: `shouldRestartGpsSubscription()` (a pure, wall-clock-free function
+    in `map_screen.dart`, fully unit-tested without any real-time waiting) compares
+    `WalkRecorder.lastPointTimestamp` (new getter, falls back to the walk's start time before the
+    first point arrives) against now: 30+ seconds of silence triggers a re-subscribe plus a
+    "GPS signal lost — trying to reconnect..." SnackBar, throttled to once per 30s so a
+    still-stalled stream doesn't retry every tick. All 4 mandatory checks pass (318 tests, debug
+    build). **Step 3 (repeat the field test) still outstanding** — next real walk should confirm
+    this actually resolves the freeze seen 2026-07-23, not just that it compiles and unit-tests
+    cleanly.
 
 - **OAuth redirect-scheme collision between release and debug builds on the same device** *(found
   2026-07-20, while attempting the field-verification walk above)* — installing the debug build

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Live tracking could freeze mid-walk with no recovery** — the GPS position stream was subscribed with no `onError` handler and no staleness detection, so if the underlying Android location stream silently stopped emitting (a known `geolocator` behaviour around some power-saving/location-provider transitions), the app never noticed: distance stayed frozen, the trail stopped growing, and the position dot never recovered even well after the walk ended. Stream errors are now logged instead of silently swallowed, and a watchdog detects 30+ seconds of silence during an active recording, automatically re-subscribes, and shows a "GPS signal lost — trying to reconnect..." message. Code-complete and unit-tested; awaiting the next field walk to confirm it resolves the freeze seen on 2026-07-23.
+
 ### Added
 
 - **Walked-ways record is now offline-durable and included in the local backup** — which OSM ways a user has confirmed as walked was previously only known via a live network call to MOROW's backend (`fetchWalkedWayIds`), with no local persistence at all: a user with no signal saw a blank overlay until connectivity returned, and a fresh install had nothing to show until the network round-trip succeeded. Walked ways are now recorded locally the moment a walk uploads (regardless of whether the backend submission itself succeeds), the map screen seeds its "already walked" overlay from this local record before any network fetch completes, and the SAF backup file now includes it alongside walk history — so it survives a phone change or reinstall the same way walk history already did. Backup schema bumped to 2; older schema-1 backups still restore cleanly (walked ways just default to empty for those).

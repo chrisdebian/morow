@@ -77,4 +77,34 @@ void main() {
     expect(snapshot.points, hasLength(1));
     expect(recorder.currentWalk!.points, hasLength(2));
   });
+
+  test('lastPointTimestamp is null when not recording', () {
+    expect(recorder.lastPointTimestamp, isNull);
+  });
+
+  test('lastPointTimestamp falls back to start time with no points yet', () {
+    recorder.startWalk(ActivityType.walker);
+    expect(recorder.lastPointTimestamp, recorder.currentWalk!.startedAt);
+  });
+
+  test('lastPointTimestamp tracks the most recently added point', () async {
+    recorder.startWalk(ActivityType.walker);
+    final startedAt = recorder.lastPointTimestamp;
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    recorder.addPoint(const LatLng(51.5, -0.1));
+    final afterFirstPoint = recorder.lastPointTimestamp;
+    expect(afterFirstPoint!.isAfter(startedAt!), isTrue);
+
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    recorder.addPoint(const LatLng(51.51, -0.11));
+    expect(recorder.lastPointTimestamp!.isAfter(afterFirstPoint), isTrue);
+  });
+
+  test('lastPointTimestamp is null again after stopWalk', () {
+    recorder
+      ..startWalk(ActivityType.walker)
+      ..addPoint(const LatLng(51.5, -0.1))
+      ..stopWalk();
+    expect(recorder.lastPointTimestamp, isNull);
+  });
 }

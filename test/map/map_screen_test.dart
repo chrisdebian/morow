@@ -716,6 +716,25 @@ void main() {
 
       expect(centerOf(tester), const LatLng(53.9, -2.9));
     });
+
+    testWidgets(
+      'a GPS stream error while recording does not crash the app',
+      (tester) async {
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('record_fab')));
+        await tester.pump();
+
+        positionController.addError(Exception('platform location error'));
+        await tester.pump();
+
+        // The app is still up and still recording - the error was handled,
+        // not left to propagate as an uncaught stream error.
+        expect(tester.takeException(), isNull);
+        expect(find.text('Recording'), findsOneWidget);
+      },
+    );
   });
 
   group('re-fetches PRoW data on significant map movement', () {
