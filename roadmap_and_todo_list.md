@@ -5,7 +5,11 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-07-26 (starlette deprecation-warning fix + README backend
+\*\*Last updated:\*\* 2026-07-28 (**v0.8.1 released** — GPS-freeze recovery, offline-durable
+walked-ways record, OAuth Chrome/Edge preference, junk-walk discard, upload-retry discoverability,
+1s-interval location fix; `release.yml` succeeded quickly this time, no manual fallback needed;
+North Somerset ingestion + starlette rename were backend-only, correctly left out of the
+CHANGELOG). Earlier: 2026-07-26 (starlette deprecation-warning fix + README backend
 documentation, both committed and pushed to `main`)  
 **Language:** British English throughout. This document serves as the basis for any future translations.
 
