@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-07-28
+
 ### Fixed
 
 - **Live tracking could freeze mid-walk with no recovery** — the GPS position stream was subscribed with no `onError` handler and no staleness detection, so if the underlying Android location stream silently stopped emitting (a known `geolocator` behaviour around some power-saving/location-provider transitions), the app never noticed: distance stayed frozen, the trail stopped growing, and the position dot never recovered even well after the walk ended. Stream errors are now logged instead of silently swallowed, and a watchdog detects 30+ seconds of silence during an active recording, automatically re-subscribes, and shows a "GPS signal lost — trying to reconnect..." message. Code-complete and unit-tested; awaiting the next field walk to confirm it resolves the freeze seen on 2026-07-23.
