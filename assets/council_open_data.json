@@ -584,8 +584,8 @@
   {
     "name": "Nottinghamshire",
     "type": "CTY",
-    "isOpen": true,
-    "statusNote": "Data available under an open licence"
+    "isOpen": false,
+    "statusNote": "Status unclear — disputed between two sources, not confirmed open"
   },
   {
     "name": "Oldham",
