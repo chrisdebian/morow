@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-07-30
+
 ### Fixed
 - Council data screen no longer shows Nottinghamshire as an open-licence PRoW data source — the council's own team confirmed their data is derived from Ordnance Survey products and is not available for reuse under OGL, contradicting a third-party listing this had been sourced from
 
