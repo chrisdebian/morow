@@ -299,7 +299,7 @@ lint and build are clean.
     this actually resolves the freeze seen 2026-07-23, not just that it compiles and unit-tests
     cleanly.
 
-- **OAuth redirect-scheme collision between release and debug builds on the same device** *(found
+- [x] **OAuth redirect-scheme collision between release and debug builds on the same device** *(found
   2026-07-20, while attempting the field-verification walk above)* — installing the debug build
   alongside the existing release build (both coexist by design — separate applicationId, `.debug`
   suffix) and signing in to OSM triggered Android's "Open with MOROW / MOROW Debug" disambiguation
@@ -309,15 +309,22 @@ lint and build are clean.
   so release and debug both register as handlers for the identical callback URI. First login
   attempt was lost in the chooser; workaround used to unblock the field test was temporarily
   uninstalling the release build (confirmed with Chris first, since it wipes local data) so only
-  MOROW Debug claims the scheme — the retry then completed cleanly. **Not fixed** — the real fix
-  needs the debug build to register its own distinct OAuth redirect URI, which also requires
-  registering that extra redirect URI on the OSM OAuth application itself
-  (`OsmAuthService.clientId`), not just an Android manifest change. Low real-world impact (only
-  affects developer machines running both builds side by side, never end users), but a genuine bug
-  worth fixing next MOROW session. **Recurred 2026-07-23** (field-test walk prep, Pixel 10) —
-  same disambiguation dialog, same workaround (uninstalled the debug build via
-  `adb uninstall org.morow.morow.debug`), confirming it's still unfixed. Still not worth fixing
-  properly given it's developer-machine-only.
+  MOROW Debug claims the scheme — the retry then completed cleanly. **Recurred 2026-07-23**
+  (field-test walk prep, Pixel 10) — same disambiguation dialog, same workaround (uninstalled the
+  debug build via `adb uninstall org.morow.morow.debug`), confirming it was still unfixed at that
+  point. **Fixed 2026-08-01** — `AndroidManifest.xml`'s callback intent-filter now uses the
+  `${applicationId}` manifest placeholder instead of a hardcoded literal scheme, and
+  `OsmAuthService.redirectUriFor(packageName)` derives the redirect URI/callback scheme at runtime
+  via `package_info_plus` (`PackageInfo.fromPlatform().packageName`) instead of a hardcoded
+  constant, so release and debug builds now register genuinely distinct callback schemes. Verified
+  by building the debug APK and inspecting the merged manifest
+  (`build/app/intermediates/packaged_manifests/debug/processDebugManifestForPackage/AndroidManifest.xml`)
+  — `${applicationId}` correctly resolved to `org.morow.morow.debug`. Two new unit tests added for
+  `redirectUriFor`; all 320 tests pass. **Still needs a manual step before a debug-build sign-in
+  will fully work end-to-end**: the debug redirect URI (`org.morow.morow.debug://oauth-callback`)
+  must be registered as an additional redirect URI on the MOROW OSM OAuth application itself
+  (openstreetmap.org → My Account → OAuth 2 Applications), or the debug build's token exchange will
+  be rejected as an unregistered `redirect_uri` — not something code alone can do.
 
 - [x] **OSM sign-in never returned to the app when Firefox is the device's default browser** *(found
   2026-07-23, field-test walk prep, Pixel 10; fixed same day)* — separate bug from the

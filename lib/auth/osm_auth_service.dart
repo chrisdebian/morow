@@ -5,11 +5,21 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 
 /// Handles OSM OAuth 2.0 PKCE authentication and secure token storage.
 ///
 /// Registered at https://www.openstreetmap.org/oauth2/applications as "MOROW",
-/// with redirect URI `org.morow.morow://oauth-callback`.
+/// with redirect URI `org.morow.morow://oauth-callback`. The redirect scheme
+/// is derived from the running app's own package name at runtime (not a
+/// hardcoded literal) so debug builds (`org.morow.morow.debug`, via
+/// `applicationIdSuffix`) get their own distinct callback scheme instead of
+/// colliding with the release build's — see AndroidManifest.xml's matching
+/// `android:scheme="${applicationId}"`. **The debug redirect URI
+/// (`org.morow.morow.debug://oauth-callback`) must also be registered on the
+/// OSM OAuth application itself** (osm.org/oauth2/applications) or the debug
+/// build's token exchange will be rejected as an unregistered redirect_uri —
+/// a manual step, not something this code can do.
 class OsmAuthService {
   OsmAuthService({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
@@ -18,7 +28,13 @@ class OsmAuthService {
   /// This is a public PKCE client identifier, not a secret — safe to commit.
   static const clientId = 'O4-5BM2C7wwT4Q4MaQHEEeiLidElICSF12b1Pis7qZo';
 
-  static const _redirectUri = 'org.morow.morow://oauth-callback';
+  /// Builds the OAuth redirect URI for a given Android package name, so
+  /// release and debug builds (different applicationId) each get their own
+  /// distinct callback scheme. Pure and unit-testable without a platform
+  /// channel.
+  static String redirectUriFor(String packageName) =>
+      '$packageName://oauth-callback';
+
   static const _authorizationEndpoint =
       'https://www.openstreetmap.org/oauth2/authorize';
   static const _tokenEndpoint = 'https://www.openstreetmap.org/oauth2/token';
@@ -51,6 +67,9 @@ class OsmAuthService {
 
   /// Opens the OSM OAuth 2.0 browser flow and stores the resulting token.
   Future<void> login() async {
+    final packageName = (await PackageInfo.fromPlatform()).packageName;
+    final redirectUri = redirectUriFor(packageName);
+
     final verifier = _codeVerifier();
     final challenge = _codeChallenge(verifier);
 
@@ -58,7 +77,7 @@ class OsmAuthService {
       queryParameters: {
         'response_type': 'code',
         'client_id': clientId,
-        'redirect_uri': _redirectUri,
+        'redirect_uri': redirectUri,
         'scope': _scopes,
         'code_challenge': challenge,
         'code_challenge_method': 'S256',
@@ -67,7 +86,7 @@ class OsmAuthService {
 
     final result = await FlutterWebAuth2.authenticate(
       url: authUri.toString(),
-      callbackUrlScheme: 'org.morow.morow',
+      callbackUrlScheme: packageName,
       options: const FlutterWebAuth2Options(
         customTabsPackageOrder: _customTabsPackageOrder,
       ),
@@ -76,19 +95,23 @@ class OsmAuthService {
     final code = Uri.parse(result).queryParameters['code'];
     if (code == null) throw Exception('No authorisation code in callback URL');
 
-    await _exchangeCode(code, verifier);
+    await _exchangeCode(code, verifier, redirectUri);
   }
 
   /// Deletes the stored access token, effectively signing the user out.
   Future<void> logout() => _storage.delete(key: _storageKey);
 
-  Future<void> _exchangeCode(String code, String verifier) async {
+  Future<void> _exchangeCode(
+    String code,
+    String verifier,
+    String redirectUri,
+  ) async {
     final response = await http.post(
       Uri.parse(_tokenEndpoint),
       body: {
         'grant_type': 'authorization_code',
         'client_id': clientId,
-        'redirect_uri': _redirectUri,
+        'redirect_uri': redirectUri,
         'code': code,
         'code_verifier': verifier,
       },

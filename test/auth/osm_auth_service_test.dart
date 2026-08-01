@@ -14,6 +14,22 @@ void main() {
     service = OsmAuthService(storage: storage);
   });
 
+  group('OsmAuthService.redirectUriFor', () {
+    test('derives the redirect URI from the given package name', () {
+      expect(
+        OsmAuthService.redirectUriFor('org.morow.morow'),
+        'org.morow.morow://oauth-callback',
+      );
+    });
+
+    test('release and debug package names give distinct redirect URIs', () {
+      final release = OsmAuthService.redirectUriFor('org.morow.morow');
+      final debug = OsmAuthService.redirectUriFor('org.morow.morow.debug');
+      expect(release, isNot(equals(debug)));
+      expect(debug, 'org.morow.morow.debug://oauth-callback');
+    });
+  });
+
   group('OsmAuthService', () {
     test('isLoggedIn is false when no token is stored', () async {
       when(

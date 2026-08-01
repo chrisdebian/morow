@@ -34,7 +34,15 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Handles the OAuth 2.0 redirect from the browser back into MOROW -->
+        <!-- Handles the OAuth 2.0 redirect from the browser back into MOROW.
+             Scheme uses the applicationId manifest placeholder (resolved
+             per build variant, e.g. org.morow.morow.debug for debug builds
+             via applicationIdSuffix) rather than a hardcoded literal, so
+             release and debug builds installed side by side on the same
+             device each register their own distinct callback scheme
+             instead of colliding; must match OsmAuthService.redirectUriFor()
+             on the Dart side, and the debug scheme must also be registered
+             as a redirect URI on the OSM OAuth application itself. -->
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
             android:exported="true">
@@ -42,7 +50,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="org.morow.morow" />
+                <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
