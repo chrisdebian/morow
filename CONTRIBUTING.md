@@ -34,6 +34,21 @@ flutter build apk --debug
 
 All four must pass before opening a pull request.
 
+## Testing on a real device
+
+The bare `flutter build apk --debug` above defaults to `http://10.0.2.2:8000` (the Android
+emulator's own loopback alias) for the backend URL — meaningless on a real phone, and it fails
+silently with no indication why. For a debug build to install and test on a real device, use:
+
+```bash
+./scripts/build_debug_device.sh
+```
+
+This bakes in the production backend (`https://morow.2e0fru.uk`) via `--dart-define`. To point at
+a local backend instead (e.g. testing `docker-compose.dev.yml`), set `MOROW_API_BASE_URL` before
+calling the script, or pass `--dart-define=MOROW_API_BASE_URL=...` to a plain `flutter build apk
+--debug` directly.
+
 ## Tests
 
 - All new logic must have corresponding unit tests

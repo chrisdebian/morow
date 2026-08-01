@@ -124,8 +124,12 @@ git clone https://codeberg.org/morow/morow.git
 cd morow
 flutter pub get
 flutter test                    # all tests must pass
-flutter build apk --debug       # Android debug APK
+flutter build apk --debug       # Android debug APK (emulator only, see below)
 ```
+
+The bare `flutter build apk --debug` above points at the Android emulator's own loopback address
+by default — it won't reach any backend from a real phone. To build and install a debug APK on a
+real device, use `./scripts/build_debug_device.sh` instead, which bakes in the live backend URL.
 
 ### Backend (optional, for full-stack development)
 
