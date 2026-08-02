@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- WALK RECORDING COULD SILENTLY NEVER TRACK A SINGLE GPS POINT — `enableWakeLock: true` on the recording position stream requires the `WAKE_LOCK` manifest permission, which was never declared. Without it, acquiring the wake lock threw a `SecurityException` that killed the entire position-update event channel before it ever opened, so the blue dot never moved and the walk was saved as zero length, with no visible error. Confirmed on-device via logcat and fixed by adding the missing permission.
+
 ## [0.8.2] - 2026-07-30
 
 ### Fixed

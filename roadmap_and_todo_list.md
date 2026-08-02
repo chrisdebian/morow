@@ -5,7 +5,8 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-01 (confirmed **v0.8.2** is the current published release — Nottinghamshire
+\*\*Last updated:\*\* 2026-08-02 (fixed a real WAKE_LOCK crash found during Chris's field-test walk —
+see Technical Debt/Fixed section below. Not yet released.) Earlier, 2026-08-01: confirmed **v0.8.2** is the current published release — Nottinghamshire
 PRoW data marked unconfirmed rather than open-licence, the only unreleased commit since v0.8.1;
 published on Codeberg 2026-07-30, APK asset confirmed present. This header had gone stale, still
 citing v0.8.1 as latest). Earlier: 2026-07-28 (**v0.8.1 released** — GPS-freeze recovery, offline-durable
@@ -323,11 +324,27 @@ lint and build are clean.
   by building the debug APK and inspecting the merged manifest
   (`build/app/intermediates/packaged_manifests/debug/processDebugManifestForPackage/AndroidManifest.xml`)
   — `${applicationId}` correctly resolved to `org.morow.morow.debug`. Two new unit tests added for
-  `redirectUriFor`; all 320 tests pass. **Still needs a manual step before a debug-build sign-in
-  will fully work end-to-end**: the debug redirect URI (`org.morow.morow.debug://oauth-callback`)
-  must be registered as an additional redirect URI on the MOROW OSM OAuth application itself
-  (openstreetmap.org → My Account → OAuth 2 Applications), or the debug build's token exchange will
-  be rejected as an unregistered `redirect_uri` — not something code alone can do.
+  `redirectUriFor`; all 320 tests pass. **Manual step done 2026-08-02**: `org.morow.morow.debug://oauth-callback`
+  added as an additional redirect URI on the MOROW OSM OAuth application (alongside the existing
+  release URI, not replacing it) — debug-build sign-in should now work end-to-end.
+
+- [x] **Walk recording could silently never track a single GPS point** *(found 2026-08-02, real
+  field-test walk on the Pixel 10, debug build)* — Chris walked a few hundred metres: the blue
+  location dot never moved from the start, no distance was recorded, and the walk was saved as
+  zero length once stopped, with no error shown. Confirmed via a fresh on-device logcat capture
+  while re-triggering recording (not assumed): `FlutterGeolocator`/`EventChannel` threw
+  `java.lang.SecurityException: Neither user ... nor current process has
+  android.permission.WAKE_LOCK` the moment the position-update event channel tried to open, so the
+  channel never opened at all — `getPositionStream()` never emitted a single point, `WalkRecorder`
+  never received a point, and the GPS staleness watchdog (added 2026-07-27) never fired either,
+  since its own retry attempt ~30s later hit the identical crash and failed identically. Root
+  cause: `_positionStreamSettings()`'s `ForegroundNotificationConfig(enableWakeLock: true)` (added
+  in the foreground-service fix, `a3f3f53`, 2026-07-16) requires the `android.permission.WAKE_LOCK`
+  manifest permission, which was never declared. Fixed by adding the missing
+  `<uses-permission android:name="android.permission.WAKE_LOCK" />` — a normal, install-time
+  permission, no runtime prompt needed. **Not yet re-field-tested** — Chris confirmed he won't be
+  able to retest with a walk the same day; next real walk should confirm this resolves it, not
+  just that the manifest change is theoretically correct.
 
 - [x] **OSM sign-in never returned to the app when Firefox is the device's default browser** *(found
   2026-07-23, field-test walk prep, Pixel 10; fixed same day)* — separate bug from the

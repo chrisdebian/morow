@@ -8,6 +8,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Required by geolocator's ForegroundNotificationConfig(enableWakeLock: true) -
+         without this, acquiring the wake lock throws a SecurityException and the
+         entire position-update event channel fails to open (confirmed via on-device
+         logcat 2026-08-02: "Neither user ... nor current process has
+         android.permission.WAKE_LOCK"), so recording silently never receives a
+         single GPS point. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
