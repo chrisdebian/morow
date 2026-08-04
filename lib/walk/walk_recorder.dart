@@ -45,11 +45,15 @@ class WalkRecorder {
   }
 
   /// Appends a GPS position to the current walk. Ignored when not recording.
-  void addPoint(LatLng position) {
-    if (!isRecording) return;
-    _points.add(
-      WalkPoint(position: position, timestamp: DateTime.now()),
-    );
+  ///
+  /// Returns the created point so the caller can persist it incrementally
+  /// (see `MapScreen._subscribeToGps`) — this class deliberately holds no
+  /// I/O dependencies itself, so it can't save the point on its own.
+  WalkPoint? addPoint(LatLng position) {
+    if (!isRecording) return null;
+    final point = WalkPoint(position: position, timestamp: DateTime.now());
+    _points.add(point);
+    return point;
   }
 
   /// Finalises the walk and returns it. Throws if not recording.

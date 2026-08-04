@@ -422,14 +422,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _recordingTimer?.cancel();
       _recordingTimer = null;
       final completed = _walkRecorder.stopWalk();
-      if (!completed.isNegligible) {
-        unawaited(_saveAndUpload(completed));
+      if (completed.isNegligible) {
+        // Undo the incremental rows written for this walk while it was
+        // recording (see the start branch below) - matches the pre-existing
+        // "don't save an accidental start/stop tap" behaviour.
+        unawaited(_walkRepo.deleteWalk(completed.id));
+      } else {
+        unawaited(_finishAndUpload(completed));
       }
       setState(() {});
     } else {
       final actType = _activityType;
       if (actType == null) return;
       _walkRecorder.startWalk(actType);
+      // Persisted immediately, not just at stopWalk() - so a process kill
+      // mid-walk (Android LOW_MEMORY, crash, etc.) loses at most the points
+      // since the last GPS fix, not the whole walk. See WalkRepository docs.
+      unawaited(_walkRepo.startWalk(_walkRecorder.currentWalk!));
       _followingPosition = true;
       _lastGpsRestartAttempt = null;
       _subscribeToGps();
@@ -447,7 +456,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       (
         pos,
       ) {
-        _walkRecorder.addPoint(pos);
+        final point = _walkRecorder.addPoint(pos);
+        final walkId = _walkRecorder.currentWalk?.id;
+        if (point != null && walkId != null) {
+          unawaited(_walkRepo.appendPoint(walkId, point));
+        }
         _currentPosition = pos;
         if (_followingPosition) {
           _mapController.move(pos, _mapController.camera.zoom);
@@ -491,8 +504,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _saveAndUpload(Walk walk) async {
-    await _walkRepo.saveWalk(walk);
+  Future<void> _finishAndUpload(Walk walk) async {
+    // Points are already persisted incrementally (see _subscribeToGps and
+    // the start branch of _toggleRecording) - only the walk's own row needs
+    // closing out here, not a full saveWalk.
+    await _walkRepo.finishWalk(
+      walk.id,
+      endedAt: walk.endedAt!,
+      distanceMetres: walk.distanceMetres,
+    );
     await _maybeShowLicenceNoticeAndUpload(walk);
   }
 
@@ -619,11 +639,35 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _retryPendingUploads() async {
+    await _recoverInterruptedWalks();
     final walks = await _walkRepo.listWalks();
     for (final walk in walks) {
       if (walk.uploadStatus == UploadStatus.pending ||
           walk.uploadStatus == UploadStatus.failed) {
         await _uploadWalk(walk);
+      }
+    }
+  }
+
+  /// Closes out any walk left with `endedAt` unset - the app process was
+  /// killed mid-recording (see WalkRepository.startWalk docs) before a
+  /// normal stop could run. Runs ahead of the pending-upload retry above so
+  /// a recovered walk with real points is picked up and uploaded exactly
+  /// like any other unsynced walk, rather than being silently stuck
+  /// "in progress" forever.
+  Future<void> _recoverInterruptedWalks() async {
+    final walks = await _walkRepo.listWalks();
+    for (final walk in walks) {
+      if (walk.endedAt != null) continue;
+      if (walk.points.isEmpty) {
+        // Killed before a single GPS fix landed - nothing worth keeping.
+        await _walkRepo.deleteWalk(walk.id);
+      } else {
+        await _walkRepo.finishWalk(
+          walk.id,
+          endedAt: walk.points.last.timestamp,
+          distanceMetres: walk.distanceMetres,
+        );
       }
     }
   }

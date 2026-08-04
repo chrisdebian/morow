@@ -63,6 +63,22 @@ void main() {
       () => walkRepository.updateUploadStatus(any(), any()),
     ).thenAnswer((_) async {});
     when(
+      () => walkRepository.startWalk(any()),
+    ).thenAnswer((_) async {});
+    when(
+      () => walkRepository.appendPoint(any(), any()),
+    ).thenAnswer((_) async {});
+    when(
+      () => walkRepository.finishWalk(
+        any(),
+        endedAt: any(named: 'endedAt'),
+        distanceMetres: any(named: 'distanceMetres'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => walkRepository.deleteWalk(any()),
+    ).thenAnswer((_) async {});
+    when(
       () => walkRepository.loadWalkedWayIds(),
     ).thenAnswer((_) async => {});
     when(
@@ -98,6 +114,9 @@ void main() {
         activityType: ActivityType.walker,
         startedAt: DateTime(2026),
       ),
+    );
+    registerFallbackValue(
+      WalkPoint(position: const LatLng(0, 0), timestamp: DateTime(2026)),
     );
     PackageInfo.setMockInitialValues(
       appName: 'MOROW',
@@ -715,6 +734,85 @@ void main() {
       await tester.pump();
 
       expect(centerOf(tester), const LatLng(53.9, -2.9));
+    });
+
+    testWidgets('recording start persists the walk immediately', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      verify(() => walkRepository.startWalk(any())).called(1);
+    });
+
+    testWidgets('each GPS fix while recording is appended incrementally', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      positionController.add(const LatLng(53.5, -2.5));
+      await tester.pump();
+      positionController.add(const LatLng(53.51, -2.51));
+      await tester.pump();
+
+      verify(() => walkRepository.appendPoint(any(), any())).called(2);
+    });
+
+    testWidgets('stopping a negligible walk deletes it, not finishWalk', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      verify(() => walkRepository.deleteWalk(any())).called(1);
+      verifyNever(
+        () => walkRepository.finishWalk(
+          any(),
+          endedAt: any(named: 'endedAt'),
+          distanceMetres: any(named: 'distanceMetres'),
+        ),
+      );
+    });
+
+    testWidgets('stopping a real walk finishes it rather than a bulk save', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      // ~1.5km apart - comfortably past the 10m negligible-walk threshold
+      // regardless of how little wall-clock time the test itself takes.
+      positionController.add(const LatLng(53.5, -2.5));
+      await tester.pump();
+      positionController.add(const LatLng(53.51, -2.51));
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+
+      verify(
+        () => walkRepository.finishWalk(
+          any(),
+          endedAt: any(named: 'endedAt'),
+          distanceMetres: any(named: 'distanceMetres'),
+        ),
+      ).called(1);
+      verifyNever(() => walkRepository.deleteWalk(any()));
     });
 
     testWidgets(
@@ -1451,6 +1549,70 @@ void main() {
           .widgetList<PolylineLayer<Object>>(find.byType(PolylineLayer<Object>))
           .last;
       expect(gapLayer.polylines, isEmpty);
+    });
+  });
+
+  group('recovers an interrupted walk left by a process kill', () {
+    // Covers the 2026-08-04 field-test bug: a process killed mid-walk (e.g.
+    // Android LOW_MEMORY) used to lose the whole walk, since points only
+    // lived in memory. Now they're persisted incrementally, so an orphaned
+    // walk (endedAt still unset) can be recovered on the next launch.
+    testWidgets(
+      'an orphaned walk with points is finished using its last point time',
+      (tester) async {
+        final lastFix = DateTime(2026, 5, 28, 10, 20);
+        final orphan = Walk(
+          id: 'orphan',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 5, 28, 10),
+          points: [
+            WalkPoint(position: const LatLng(51.5, -0.1), timestamp: lastFix),
+          ],
+        );
+        when(
+          () => walkRepository.listWalks(),
+        ).thenAnswer((_) async => [orphan]);
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => walkRepository.finishWalk(
+            'orphan',
+            endedAt: lastFix,
+            distanceMetres: any(named: 'distanceMetres'),
+          ),
+        ).called(1);
+      },
+    );
+
+    testWidgets('an orphaned walk with no points is deleted, not finished', (
+      tester,
+    ) async {
+      final orphan = Walk(
+        id: 'orphan-empty',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 5, 28, 10),
+      );
+      when(() => walkRepository.listWalks()).thenAnswer((_) async => [orphan]);
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      verify(() => walkRepository.deleteWalk('orphan-empty')).called(1);
+      verifyNever(
+        () => walkRepository.finishWalk(
+          any(),
+          endedAt: any(named: 'endedAt'),
+          distanceMetres: any(named: 'distanceMetres'),
+        ),
+      );
     });
   });
 }

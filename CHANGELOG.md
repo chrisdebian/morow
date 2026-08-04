@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A WALK COULD BE LOST ENTIRELY MID-RECORDING WITH NO TRACE — track points were held only in memory for the whole walk and written to the database in a single bulk save once the user tapped Stop. If the app process was killed at any point before that (confirmed via `dumpsys activity exit-info` on a real 50-minute field test: Android killed the process for `LOW_MEMORY` mid-walk), every point recorded so far was lost with nothing saved. Points are now persisted incrementally as each GPS fix arrives, so at most the points since the last fix are lost. An interrupted walk found on the next app launch is automatically recovered (finished using its last recorded point) and picked up by the existing pending-upload retry, rather than being stuck "in progress" forever or silently discarded. FIELD-TEST BUG, code-complete; awaiting the next real walk to confirm.
+
 ## [0.8.3] - 2026-08-03
 
 ### Fixed

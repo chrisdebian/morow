@@ -39,8 +39,18 @@ void main() {
     expect(recorder.currentWalk!.points, hasLength(2));
   });
 
+  test('addPoint returns the created point so callers can persist it', () {
+    recorder.startWalk(ActivityType.walker);
+    final point = recorder.addPoint(const LatLng(51.5, -0.1));
+    expect(point, isNotNull);
+    expect(point!.position.latitude, 51.5);
+    expect(point.position.longitude, -0.1);
+    expect(point, same(recorder.currentWalk!.points.single));
+  });
+
   test('addPoint is ignored when not recording', () {
-    recorder.addPoint(const LatLng(51.5, -0.1));
+    final point = recorder.addPoint(const LatLng(51.5, -0.1));
+    expect(point, isNull);
     expect(recorder.isRecording, isFalse);
     expect(recorder.currentWalk, isNull);
   });

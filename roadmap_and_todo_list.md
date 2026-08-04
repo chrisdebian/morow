@@ -5,8 +5,10 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-02 (fixed a real WAKE_LOCK crash found during Chris's field-test walk —
-see Technical Debt/Fixed section below. Not yet released.) Earlier, 2026-08-01: confirmed **v0.8.2** is the current published release — Nottinghamshire
+\*\*Last updated:\*\* 2026-08-04 (fixed a real mid-walk data-loss bug found during Chris's 50-minute
+field-test walk — walk points now persisted incrementally instead of only at stop; see Technical
+Debt/Fixed section below. Not yet released.) Earlier, 2026-08-03: WAKE_LOCK crash fix
+field-confirmed on a short walk; v0.8.3 released same day. Earlier, 2026-08-01: confirmed **v0.8.2** is the current published release — Nottinghamshire
 PRoW data marked unconfirmed rather than open-licence, the only unreleased commit since v0.8.1;
 published on Codeberg 2026-07-30, APK asset confirmed present. This header had gone stale, still
 citing v0.8.1 as latest). Earlier: 2026-07-28 (**v0.8.1 released** — GPS-freeze recovery, offline-durable
@@ -344,7 +346,43 @@ lint and build are clean.
   `<uses-permission android:name="android.permission.WAKE_LOCK" />` — a normal, install-time
   permission, no runtime prompt needed. **Not yet re-field-tested** — Chris confirmed he won't be
   able to retest with a walk the same day; next real walk should confirm this resolves it, not
-  just that the manifest change is theoretically correct.
+  just that the manifest change is theoretically correct. **Field-confirmed 2026-08-03** on a short
+  walk (better location refresh, track captured and uploaded).
+
+- [x] **A walk could be lost entirely mid-recording, with no trace at all** *(found 2026-08-04, real
+  50-minute field-test walk on the Pixel 10, debug build, testing the WAKE_LOCK fix above)* —
+  recording started fine, but by the end the app had silently stopped, with no GPX trace at all,
+  not even a partial one. Confirmed via a live device check straight after (`adb shell dumpsys
+  activity exit-info org.morow.morow.debug`, not guessed): Android killed the process for
+  `LOW_MEMORY` mid-walk, at a point where it was classed as `importance=400` (cached/empty) rather
+  than a protected foreground service. Root cause traced in `lib/walk/walk_recorder.dart`:
+  `WalkRecorder._points` was a plain in-memory list with **zero persistence** until a normal
+  `stopWalk()` completed — `map_screen.dart`'s `_toggleRecording()` only ever called
+  `WalkRepository.saveWalk()` (one bulk insert) on the stop branch, so any process death before
+  that point lost the whole walk, with nothing partial recoverable. This is a different, deeper bug
+  than the WAKE_LOCK fix above (which only fixed the channel never opening at all) — it was
+  correctly predicted as a risk in `location_service.dart`'s own comments from the 2026-07-16 fix,
+  but never actually addressed until now.
+
+  **Fixed**: `WalkRepository` gained `startWalk`/`appendPoint`/`finishWalk`/`deleteWalk` alongside
+  the existing bulk `saveWalk` (still used by backup restore) — the `walk_points` SQLite table
+  already had exactly the right per-point shape, it was just never written to incrementally.
+  `_toggleRecording()`'s start branch now persists the walk row the instant recording begins;
+  `_subscribeToGps()` persists each point as it arrives (`WalkRecorder.addPoint` now returns the
+  created point rather than being `void`, so the caller can save the same point without a second
+  `DateTime.now()` call drifting from the one actually stored in memory); the stop branch either
+  deletes the walk (negligible accidental tap, matching prior behaviour) or finalises it
+  (`finishWalk`) instead of a full `saveWalk`, since points are already on disk. An orphaned walk
+  found on next launch (`endedAt` still unset) is recovered in `_recoverInterruptedWalks()` — closed
+  out using its last real point's timestamp if it has any points, deleted if it was killed before a
+  single GPS fix landed — and then flows straight into the existing pending-upload retry, so a
+  recovered walk is treated exactly like any other unsynced walk rather than needing new recovery
+  UI. New/updated tests in `walk_repository_test.dart`, `walk_recorder_test.dart`, and
+  `map_screen_test.dart` (incremental persistence calls, negligible-vs-real stop branch, both
+  orphan-recovery cases). **Not yet field-tested** — code-complete, `flutter analyze`/`flutter
+  test`/`flutter build apk --debug` all clean, but this needs a real walk (ideally one long enough
+  to risk another LOW_MEMORY kill) to confirm it actually survives a process death, not just that
+  it's theoretically correct.
 
 - [x] **OSM sign-in never returned to the app when Firefox is the device's default browser** *(found
   2026-07-23, field-test walk prep, Pixel 10; fixed same day)* — separate bug from the

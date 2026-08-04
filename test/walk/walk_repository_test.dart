@@ -193,6 +193,66 @@ void main() {
     });
   });
 
+  group('incremental recording persistence', () {
+    Walk inProgressWalk({String id = '1'}) => Walk(
+      id: id,
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026, 5, 28, 10),
+    );
+
+    test('startWalk persists metadata with no ended_at yet', () async {
+      final repo = _repo();
+      await repo.startWalk(inProgressWalk());
+
+      final result = await repo.listWalks();
+      expect(result, hasLength(1));
+      expect(result.first.id, '1');
+      expect(result.first.endedAt, isNull);
+      expect(result.first.points, isEmpty);
+    });
+
+    test('appendPoint adds a single point to an in-progress walk', () async {
+      final repo = _repo();
+      await repo.startWalk(inProgressWalk());
+      await repo.appendPoint('1', _point(51.5, -0.1));
+      await repo.appendPoint('1', _point(51.51, -0.11));
+
+      final result = await repo.listWalks();
+      expect(result.first.points, hasLength(2));
+    });
+
+    test('finishWalk sets ended_at on an in-progress walk', () async {
+      final repo = _repo();
+      await repo.startWalk(inProgressWalk());
+      await repo.appendPoint('1', _point(51.5, -0.1));
+      final endedAt = DateTime(2026, 5, 28, 10, 45);
+      await repo.finishWalk('1', endedAt: endedAt, distanceMetres: 42);
+
+      final result = await repo.listWalks();
+      expect(result.first.endedAt, endedAt);
+    });
+
+    test('deleteWalk removes the walk and its points', () async {
+      final repo = _repo();
+      await repo.startWalk(inProgressWalk());
+      await repo.appendPoint('1', _point(51.5, -0.1));
+      await repo.deleteWalk('1');
+
+      expect(await repo.listWalks(), isEmpty);
+    });
+
+    test(
+      'deleteWalk on a walk with no points is a safe no-op-like call',
+      () async {
+        final repo = _repo();
+        await repo.startWalk(inProgressWalk());
+        await repo.deleteWalk('1');
+
+        expect(await repo.listWalks(), isEmpty);
+      },
+    );
+  });
+
   test('all activity types round-trip correctly', () async {
     final repo = _repo();
     for (final type in ActivityType.values) {

@@ -9,6 +9,34 @@ abstract interface class WalkRepository {
   Future<List<Walk>> listWalks();
   Future<void> updateUploadStatus(String walkId, UploadStatus status);
 
+  /// Persists a walk's metadata the moment recording starts, with no points
+  /// yet and `endedAt` left unset. Together with [appendPoint] and
+  /// [finishWalk], this lets an in-progress walk survive the app process
+  /// being killed mid-walk (e.g. by Android under memory pressure) — the
+  /// previous design held every point in memory until a normal stop
+  /// completed, so a kill at any point lost the walk entirely, with no
+  /// partial trace. See roadmap Technical Debt / 2026-08-04 field test.
+  Future<void> startWalk(Walk walk);
+
+  /// Appends a single point to [walkId] as it arrives, rather than waiting
+  /// for the walk to finish. Safe to call frequently (one call per GPS fix).
+  Future<void> appendPoint(String walkId, WalkPoint point);
+
+  /// Marks [walkId] as finished, recording [endedAt] and the final
+  /// [distanceMetres] — the points themselves are already persisted via
+  /// prior [appendPoint] calls, so this only updates the `walks` row.
+  Future<void> finishWalk(
+    String walkId, {
+    required DateTime endedAt,
+    required double distanceMetres,
+  });
+
+  /// Removes a walk and its points entirely — used both for a negligible
+  /// walk (accidental start/stop tap, matching the pre-existing "don't save
+  /// negligible walks" behaviour) and for an orphaned walk recovered on
+  /// launch with no points at all (killed before a single GPS fix arrived).
+  Future<void> deleteWalk(String walkId);
+
   /// Every OSM way ID confirmed as walked, persisted locally. This is the
   /// offline-durable record of "which ways have I not done yet" — unlike
   /// `WalkedWaysRepository.fetchWalkedWayIds`, which requires the backend
@@ -108,6 +136,61 @@ class SqliteWalkRepository implements WalkRepository {
           'recorded_at': point.timestamp.millisecondsSinceEpoch,
         });
       }
+    });
+  }
+
+  @override
+  Future<void> startWalk(Walk walk) async {
+    final db = await _getDb();
+    await db.insert('walks', {
+      'id': walk.id,
+      'activity_type': walk.activityType.prefsValue,
+      'started_at': walk.startedAt.millisecondsSinceEpoch,
+      'ended_at': null,
+      'distance_metres': 0.0,
+      'upload_status': walk.uploadStatus.name,
+    });
+  }
+
+  @override
+  Future<void> appendPoint(String walkId, WalkPoint point) async {
+    final db = await _getDb();
+    await db.insert('walk_points', {
+      'walk_id': walkId,
+      'lat': point.position.latitude,
+      'lon': point.position.longitude,
+      'recorded_at': point.timestamp.millisecondsSinceEpoch,
+    });
+  }
+
+  @override
+  Future<void> finishWalk(
+    String walkId, {
+    required DateTime endedAt,
+    required double distanceMetres,
+  }) async {
+    final db = await _getDb();
+    await db.update(
+      'walks',
+      {
+        'ended_at': endedAt.millisecondsSinceEpoch,
+        'distance_metres': distanceMetres,
+      },
+      where: 'id = ?',
+      whereArgs: [walkId],
+    );
+  }
+
+  @override
+  Future<void> deleteWalk(String walkId) async {
+    final db = await _getDb();
+    await db.transaction((txn) async {
+      await txn.delete(
+        'walk_points',
+        where: 'walk_id = ?',
+        whereArgs: [walkId],
+      );
+      await txn.delete('walks', where: 'id = ?', whereArgs: [walkId]);
     });
   }
 
