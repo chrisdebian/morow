@@ -1734,6 +1734,13 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **"Record my drive" — casual background track recording while driving** *(noted 2026-08-06,
+  Chris's own idea, self-sent email)* — a different persona from MOROW's current walking/PRoW
+  focus: some users may just want a quick way to record a drive and contribute the general track
+  back to OSM, without any of the walking-specific gamification/scoring/condition-report
+  machinery. Would need its own simple start/stop UI, probably a much lighter GPX-upload-only
+  path than the full walk-tracking flow. Not scoped or prioritised yet — capturing the idea before
+  it's lost, same as the other Parking Lot entries.
 - **Auto-show "What's New" after an update** *(noted 2026-07-21)* — no changelog screen exists; Settings only shows a static version number via `PackageInfo.fromPlatform()` (`settings_screen.dart`), no history, and `_showAboutDialog` (`map_screen.dart:454-477`) is a static app blurb with no changelog content. Cross-project convention item (PillarPoint's CLAUDE.md already lists "changelog screen" among the things to check against MOROW/TrailDigi before implementing). Store the last-seen version in `shared_preferences` (already used elsewhere for one-off explainer flags, e.g. `council_gap_layer_explained`), compare on launch, show a changelog dialog once per update.
 - **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
 - **Ko-fi text should name the project, not say "this project"** *(noted 2026-07-24)* — Ko-fi/monetisation is still deferred (see Current Status), so there's no code to fix yet. Style note for when it's built: TrailDigi's About dialog originally said "Support this project on Ko-fi" and was changed to name the app explicitly ("Support TrailDigi on Ko-fi"); MOROW should follow the same pattern (all-caps per branding, e.g. "SUPPORT MOROW ON KO-FI") rather than generic phrasing.
@@ -1925,6 +1932,28 @@ In-code TODO/FIXME/HACK/WORKAROUND markers identified during a scan on 2026-05-2
 Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 **No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
+
+### Open bugs (found 2026-08-06, real-world field test of the not-yet-released incremental-persistence fix)
+
+- [ ] **`_retryPendingUploads()` never retries a walk stuck at `UploadStatus.uploading`** —
+  `lib/map/map_screen.dart:641`, the retry condition only checks `pending`/`failed`. If the app
+  process is killed while `_uploadWalk()`'s network call is genuinely in flight, the walk's status
+  is left at `uploading` forever; no future launch ever revisits it, unlike `pending`/`failed`
+  walks which do get retried. Found via a real debug-build field test on Chris's Pixel 10
+  (2026-08-06, ~09:12-10:58 BST road drive, `activity_type=fourByFour`, 121km, 5,085 points):
+  `walks.upload_status` was still `uploading` in the on-device database hours later, despite 3
+  separate OSM "GPX Import success" emails confirming the trace data did reach OSM. Fix: add
+  `UploadStatus.uploading` to the retry condition alongside `pending`/`failed`.
+- [ ] **Silent auto-stop on relaunch after a killed session has no user-facing message** —
+  `_recoverInterruptedWalks()` (`lib/map/map_screen.dart:658`) correctly finalises an
+  interrupted walk using its last recorded point (no data loss — this is the already-committed,
+  not-yet-released incremental-persistence fix working as designed), but does so silently. Chris
+  confirmed on today's field test: he never stopped recording himself; the app had already ended
+  the walk and reverted to the normal map screen with no indication anything had happened. Since a
+  killed process genuinely can't resume live GPS tracking, silently finalising is the right
+  *technical* choice, but the user has no way to know their walk ended early and needs to
+  manually start a new one to keep tracking. Worth a snackbar/dialog on relaunch when a recovered
+  walk is found, not just a code fix.
 
 ### CI / build gaps (identified 2026-06-27)
 
