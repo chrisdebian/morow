@@ -1954,6 +1954,28 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   *technical* choice, but the user has no way to know their walk ended early and needs to
   manually start a new one to keep tracking. Worth a snackbar/dialog on relaunch when a recovered
   walk is found, not just a code fix.
+- [ ] **Walk History screen title never adapts to activity type** — `lib/walk/walk_history_screen.dart:60`,
+  `AppBar(title: const Text('Walk history'))` is a hardcoded literal. Chris flagged this 2026-08-07
+  after a screenshot showed the list mixing `Walker` and `4×4 / Byway` entries under one "Walk
+  history" header. Since a single list can (and does) contain both activity types together, the
+  honest fix isn't picking "Walk"/"Drive" dynamically — that'd be ambiguous for a mixed list — it's
+  renaming the title to something activity-agnostic, e.g. "Activity history".
+- [ ] **Some walks get uploaded to OSM twice — real concurrency bug, root-caused 2026-08-07.**
+  Chris reported (self-sent email, 2026-08-07 08:44 UTC) that some tracks were being sent twice,
+  "this shouldn't be possible" — confirmed plausible: 5 separate "GPX Import success" emails
+  arrived that morning against only one new walk in the on-device history. Root cause: **two
+  independent, uncoordinated upload-retry paths exist for the same walk, with no locking between
+  them.** `MapScreen._retryPendingUploads()` (`lib/map/map_screen.dart:196,216`) fires
+  automatically on *every* app resume (not just once) plus cold start; separately,
+  `WalkHistoryScreen` has its own manual retry-tap handler (`lib/walk/walk_history_screen.dart:36-55`)
+  guarded only by its own local `_retryingWalkIds` set. Each guards against re-firing *itself*, but
+  neither knows about the other — if a `pending` walk's upload is triggered from one path while the
+  app is backgrounded/foregrounded (triggering the other path) before the first attempt's status
+  update lands, both call `uploader.uploadTrace(walk)` concurrently, each succeeding independently.
+  MOROW's own local `walks` table only ever reflects the last status write, so the UI shows a single
+  row and gives no visible sign this happened — matching Chris's exact "shouldn't be possible"
+  reaction. Needs a proper fix (e.g. a walk-level in-flight lock shared across both call sites, or
+  routing all uploads through one owner), not a quick patch to either screen individually.
 
 ### CI / build gaps (identified 2026-06-27)
 
