@@ -1196,6 +1196,33 @@ void main() {
     verifyNever(() => traceUploader.uploadTrace(uploadedWalk));
   });
 
+  testWidgets(
+    'retries a walk stuck at uploading (killed mid-upload previously)',
+    (tester) async {
+      // Not the app's own transient in-flight state (that's guarded by
+      // UploadCoordinator) - this represents a walk left at `uploading`
+      // by a genuinely killed prior session, which should not be stuck
+      // forever. See roadmap 2026-08-07 field-test findings.
+      final stuckWalk = Walk(
+        id: 'stuck-uploading-1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+        uploadStatus: UploadStatus.uploading,
+      );
+      when(
+        () => walkRepository.listWalks(),
+      ).thenAnswer((_) async => [stuckWalk]);
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      verify(() => traceUploader.uploadTrace(stuckWalk)).called(1);
+    },
+  );
+
   testWidgets('retries pending walks when the app resumes', (tester) async {
     final pendingWalk = Walk(
       id: 'pending-1',
@@ -1614,5 +1641,65 @@ void main() {
         ),
       );
     });
+
+    testWidgets(
+      'shows a SnackBar telling the user their recording ended early',
+      (tester) async {
+        // Covers the other half of the 2026-08-06/07 field-test finding:
+        // recovery itself was already correct (no data loss), but happened
+        // silently - the user had no way to know their walk had ended and
+        // needed restarting manually.
+        final orphan = Walk(
+          id: 'orphan',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 5, 28, 10),
+          points: [
+            WalkPoint(
+              position: const LatLng(51.5, -0.1),
+              timestamp: DateTime(2026, 5, 28, 10, 20),
+            ),
+          ],
+        );
+        when(
+          () => walkRepository.listWalks(),
+        ).thenAnswer((_) async => [orphan]);
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('ended unexpectedly and was saved'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'does not show the recovery SnackBar for an empty deleted orphan',
+      (tester) async {
+        final orphan = Walk(
+          id: 'orphan-empty',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 5, 28, 10),
+        );
+        when(
+          () => walkRepository.listWalks(),
+        ).thenAnswer((_) async => [orphan]);
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('ended unexpectedly and was saved'),
+          findsNothing,
+        );
+      },
+    );
   });
 }

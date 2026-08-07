@@ -19,6 +19,7 @@ import 'package:morow/prow/prow_service.dart';
 import 'package:morow/settings/settings_screen.dart';
 import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
+import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
@@ -60,6 +61,7 @@ class MapScreen extends StatefulWidget {
     this.councilWayRepository,
     this.councilGapLayerEnabled = false,
     this.backupService,
+    this.uploadCoordinator,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
@@ -68,6 +70,11 @@ class MapScreen extends StatefulWidget {
   final OsmTraceUploader? traceUploader;
   final WalkedWaysRepository? walkedWaysRepository;
   final CouncilWayRepository? councilWayRepository;
+
+  /// Shared with the `WalkHistoryScreen` this widget navigates to, so the
+  /// automatic on-resume retry here and the manual retry-tap there can't
+  /// upload the same walk concurrently. See `UploadCoordinator`'s own docs.
+  final UploadCoordinator? uploadCoordinator;
 
   /// Passed straight through to the Settings screen it navigates to —
   /// injectable so tests don't hit real SAF platform channels via a default
@@ -137,6 +144,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   late final OsmTraceUploader _traceUploader;
   late final WalkedWaysRepository _walkedWaysRepo;
   late final CouncilWayRepository _councilWayRepo;
+  late final UploadCoordinator _uploadCoordinator;
   StreamSubscription<LatLng>? _gpsSubscription;
   StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
@@ -178,6 +186,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         OsmApiTraceUploader(authService: OsmAuthService());
     _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
     _councilWayRepo = widget.councilWayRepository ?? CouncilWayApiService();
+    _uploadCoordinator = widget.uploadCoordinator ?? UploadCoordinator();
     _mapEventSubscription = _mapController.mapEventStream.listen((event) {
       if (event.source != MapEventSource.mapController) {
         _followingPosition = false;
@@ -606,44 +615,57 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     await _uploadWalk(walk);
   }
 
+  /// No-ops (returns immediately) if [walk] already has an upload in flight
+  /// from another trigger path (the automatic on-resume retry below, or
+  /// `WalkHistoryScreen`'s manual retry-tap) - see `UploadCoordinator`.
   Future<void> _uploadWalk(Walk walk) async {
-    await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
-    final success = await _traceUploader.uploadTrace(walk);
-    await _walkRepo.updateUploadStatus(
-      walk.id,
-      success ? UploadStatus.uploaded : UploadStatus.failed,
-    );
-    if (!success) return;
+    if (!_uploadCoordinator.tryAcquire(walk.id)) return;
+    try {
+      await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
+      final success = await _traceUploader.uploadTrace(walk);
+      await _walkRepo.updateUploadStatus(
+        walk.id,
+        success ? UploadStatus.uploaded : UploadStatus.failed,
+      );
+      if (!success) return;
 
-    final matches = WayMatcher.match(walk.points, _prowWays);
-    if (matches.isEmpty) return;
-    final wayIds = {for (final m in matches) m.osmWayId};
+      final matches = WayMatcher.match(walk.points, _prowWays);
+      if (matches.isEmpty) return;
+      final wayIds = {for (final m in matches) m.osmWayId};
 
-    // Record locally first, unconditionally — the user genuinely walked
-    // these ways regardless of whether the network submission below
-    // succeeds, and this is the offline-durable "not done yet" record (see
-    // WalkRepository.addWalkedWayIds). Backend submission failing (e.g. no
-    // signal in the field, the normal case for PRoW walking) must not lose
-    // this locally.
-    await _walkRepo.addWalkedWayIds(wayIds);
-    if (mounted) {
-      setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
+      // Record locally first, unconditionally — the user genuinely walked
+      // these ways regardless of whether the network submission below
+      // succeeds, and this is the offline-durable "not done yet" record (see
+      // WalkRepository.addWalkedWayIds). Backend submission failing (e.g. no
+      // signal in the field, the normal case for PRoW walking) must not lose
+      // this locally.
+      await _walkRepo.addWalkedWayIds(wayIds);
+      if (mounted) {
+        setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
+      }
+
+      // Tell MOROW's own backend which confirmed ways this walk covered, so
+      // the "needs survey" halo can clear for them, and so it's visible from
+      // any other device logged into the same OSM account. This is separate
+      // from the OSM trace upload above, which OSM's servers have no
+      // connection to MOROW's own way-tracking data.
+      await _walkedWaysRepo.submitWalk(walk, matches);
+    } finally {
+      _uploadCoordinator.release(walk.id);
     }
-
-    // Tell MOROW's own backend which confirmed ways this walk covered, so
-    // the "needs survey" halo can clear for them, and so it's visible from
-    // any other device logged into the same OSM account. This is separate
-    // from the OSM trace upload above, which OSM's servers have no
-    // connection to MOROW's own way-tracking data.
-    await _walkedWaysRepo.submitWalk(walk, matches);
   }
 
   Future<void> _retryPendingUploads() async {
     await _recoverInterruptedWalks();
     final walks = await _walkRepo.listWalks();
     for (final walk in walks) {
+      // uploading is included so a walk left stuck mid-upload by a prior
+      // killed session gets retried too - safe now that _uploadWalk itself
+      // guards against a genuinely-still-in-flight upload via the
+      // coordinator, rather than trusting the persisted status alone.
       if (walk.uploadStatus == UploadStatus.pending ||
-          walk.uploadStatus == UploadStatus.failed) {
+          walk.uploadStatus == UploadStatus.failed ||
+          walk.uploadStatus == UploadStatus.uploading) {
         await _uploadWalk(walk);
       }
     }
@@ -655,8 +677,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// a recovered walk with real points is picked up and uploaded exactly
   /// like any other unsynced walk, rather than being silently stuck
   /// "in progress" forever.
+  ///
+  /// A killed process genuinely can't resume live GPS tracking, so closing
+  /// the walk out here is the right technical call - but doing it silently
+  /// left the user with no way to know their recording had ended early and
+  /// needed restarting manually. Shows a SnackBar when this actually
+  /// happens (never on the common no-op case). See roadmap 2026-08-07
+  /// field-test findings.
   Future<void> _recoverInterruptedWalks() async {
     final walks = await _walkRepo.listWalks();
+    var recoveredCount = 0;
     for (final walk in walks) {
       if (walk.endedAt != null) continue;
       if (walk.points.isEmpty) {
@@ -668,7 +698,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           endedAt: walk.points.last.timestamp,
           distanceMetres: walk.distanceMetres,
         );
+        recoveredCount++;
       }
+    }
+
+    if (recoveredCount > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            recoveredCount == 1
+                ? 'Your last recording ended unexpectedly and was saved '
+                      'automatically — start a new one to keep tracking.'
+                : '$recoveredCount recordings ended unexpectedly and were '
+                      'saved automatically — start a new one to keep tracking.',
+          ),
+          duration: const Duration(seconds: 8),
+        ),
+      );
     }
   }
 
@@ -729,12 +775,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
           IconButton(
             icon: const Icon(Icons.history),
-            tooltip: 'Walk history',
+            tooltip: 'Activity history',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => WalkHistoryScreen(
                   walkRepository: _walkRepo,
                   traceUploader: _traceUploader,
+                  uploadCoordinator: _uploadCoordinator,
                 ),
               ),
             ),

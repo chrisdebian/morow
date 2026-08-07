@@ -1935,16 +1935,17 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### Open bugs (found 2026-08-06, real-world field test of the not-yet-released incremental-persistence fix)
 
-- [ ] **`_retryPendingUploads()` never retries a walk stuck at `UploadStatus.uploading`** —
+- [x] **`_retryPendingUploads()` never retries a walk stuck at `UploadStatus.uploading`** —
   `lib/map/map_screen.dart:641`, the retry condition only checks `pending`/`failed`. If the app
   process is killed while `_uploadWalk()`'s network call is genuinely in flight, the walk's status
   is left at `uploading` forever; no future launch ever revisits it, unlike `pending`/`failed`
   walks which do get retried. Found via a real debug-build field test on Chris's Pixel 10
   (2026-08-06, ~09:12-10:58 BST road drive, `activity_type=fourByFour`, 121km, 5,085 points):
   `walks.upload_status` was still `uploading` in the on-device database hours later, despite 3
-  separate OSM "GPX Import success" emails confirming the trace data did reach OSM. Fix: add
-  `UploadStatus.uploading` to the retry condition alongside `pending`/`failed`.
-- [ ] **Silent auto-stop on relaunch after a killed session has no user-facing message** —
+  separate OSM "GPX Import success" emails confirming the trace data did reach OSM. **Done
+  2026-08-07**: added `UploadStatus.uploading` to the retry condition — see the concurrency-bug
+  entry below for why this was fixed together with that bug, not in isolation.
+- [x] **Silent auto-stop on relaunch after a killed session has no user-facing message** —
   `_recoverInterruptedWalks()` (`lib/map/map_screen.dart:658`) correctly finalises an
   interrupted walk using its last recorded point (no data loss — this is the already-committed,
   not-yet-released incremental-persistence fix working as designed), but does so silently. Chris
@@ -1952,15 +1953,18 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   the walk and reverted to the normal map screen with no indication anything had happened. Since a
   killed process genuinely can't resume live GPS tracking, silently finalising is the right
   *technical* choice, but the user has no way to know their walk ended early and needs to
-  manually start a new one to keep tracking. Worth a snackbar/dialog on relaunch when a recovered
-  walk is found, not just a code fix.
-- [ ] **Walk History screen title never adapts to activity type** — `lib/walk/walk_history_screen.dart:60`,
+  manually start a new one to keep tracking. **Done 2026-08-07**: `_recoverInterruptedWalks()` now
+  counts genuine recoveries (walks with points, not the empty-orphan-delete case) and shows a
+  SnackBar when `recoveredCount > 0`. 2 new widget tests cover both the shown and not-shown cases.
+- [x] **Walk History screen title never adapts to activity type** — `lib/walk/walk_history_screen.dart:60`,
   `AppBar(title: const Text('Walk history'))` is a hardcoded literal. Chris flagged this 2026-08-07
   after a screenshot showed the list mixing `Walker` and `4×4 / Byway` entries under one "Walk
   history" header. Since a single list can (and does) contain both activity types together, the
   honest fix isn't picking "Walk"/"Drive" dynamically — that'd be ambiguous for a mixed list — it's
-  renaming the title to something activity-agnostic, e.g. "Activity history".
-- [ ] **Some walks get uploaded to OSM twice — real concurrency bug, root-caused 2026-08-07.**
+  renaming the title to something activity-agnostic, e.g. "Activity history". **Done 2026-08-07**:
+  renamed to "Activity history" (the AppBar title and the map screen's icon tooltip, for
+  consistency between the two).
+- [x] **Some walks get uploaded to OSM twice — real concurrency bug, root-caused 2026-08-07.**
   Chris reported (self-sent email, 2026-08-07 08:44 UTC) that some tracks were being sent twice,
   "this shouldn't be possible" — confirmed plausible: 5 separate "GPX Import success" emails
   arrived that morning against only one new walk in the on-device history. Root cause: **two
@@ -1974,8 +1978,23 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   update lands, both call `uploader.uploadTrace(walk)` concurrently, each succeeding independently.
   MOROW's own local `walks` table only ever reflects the last status write, so the UI shows a single
   row and gives no visible sign this happened — matching Chris's exact "shouldn't be possible"
-  reaction. Needs a proper fix (e.g. a walk-level in-flight lock shared across both call sites, or
-  routing all uploads through one owner), not a quick patch to either screen individually.
+  reaction. **Done 2026-08-07**: added `lib/walk/upload_coordinator.dart` — a small, no-I/O
+  `UploadCoordinator` class holding an in-memory set of walk IDs with an upload currently in
+  flight. `tryAcquire`/`release` are synchronous (no `await` between check and set), so they can't
+  race with themselves even under interleaved async callers. One instance is created in `MapScreen`
+  and passed down to `WalkHistoryScreen` (now a required constructor parameter, not optional) so
+  both retry paths share the same lock. `_uploadWalk()` acquires before doing any work and releases
+  in a `finally`; `WalkHistoryScreen._retry()` does the same alongside its existing
+  `_retryingWalkIds` UI-state guard (kept separately, since it drives the "Retrying…" spinner text,
+  which the coordinator has no way to signal on its own). This is also *why* the `uploading`-retry
+  fix above was safe to add: without the coordinator, retrying `uploading` walks on every resume
+  would have made the race worse, not fixed it — now `_uploadWalk` just no-ops if the walk already
+  has a real upload in flight, regardless of which path triggered it.
+
+  Full verification: `dart format` (0 changed), `flutter analyze --fatal-infos` (no issues),
+  `flutter test` (340 passed, including a new `upload_coordinator_test.dart` unit test suite and 2
+  new widget tests for the stuck-uploading retry), coverage 80.8% (threshold 70%), `flutter build
+  apk --debug` succeeded.
 
 ### CI / build gaps (identified 2026-06-27)
 

@@ -2,17 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
+import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 
 class WalkHistoryScreen extends StatefulWidget {
   const WalkHistoryScreen({
     required this.walkRepository,
+    required this.uploadCoordinator,
     this.traceUploader,
     super.key,
   });
 
   final WalkRepository walkRepository;
+
+  /// Shared with the `MapScreen` this widget is pushed from, so a manual
+  /// retry tap here can't race with the automatic on-resume retry there
+  /// uploading the same walk concurrently. See `UploadCoordinator`'s docs.
+  final UploadCoordinator uploadCoordinator;
 
   /// When provided, pending/failed walks' upload-status icon becomes
   /// tappable to retry the upload immediately, rather than waiting for the
@@ -36,6 +43,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
   Future<void> _retry(Walk walk) async {
     final uploader = widget.traceUploader;
     if (uploader == null || _retryingWalkIds.contains(walk.id)) return;
+    if (!widget.uploadCoordinator.tryAcquire(walk.id)) return;
 
     setState(() => _retryingWalkIds.add(walk.id));
     try {
@@ -50,6 +58,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
         });
       }
     } finally {
+      widget.uploadCoordinator.release(walk.id);
       if (mounted) setState(() => _retryingWalkIds.remove(walk.id));
     }
   }
@@ -57,7 +66,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Walk history')),
+      appBar: AppBar(title: const Text('Activity history')),
       body: FutureBuilder<List<Walk>>(
         future: _walksFuture,
         builder: (context, snapshot) {

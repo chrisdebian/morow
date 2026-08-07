@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
+import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_repository.dart';
@@ -13,13 +14,17 @@ class _MockWalkRepository extends Mock implements WalkRepository {}
 
 class _MockOsmTraceUploader extends Mock implements OsmTraceUploader {}
 
-Widget _wrap(WalkRepository repo, {OsmTraceUploader? traceUploader}) =>
-    MaterialApp(
-      home: WalkHistoryScreen(
-        walkRepository: repo,
-        traceUploader: traceUploader,
-      ),
-    );
+Widget _wrap(
+  WalkRepository repo, {
+  OsmTraceUploader? traceUploader,
+  UploadCoordinator? uploadCoordinator,
+}) => MaterialApp(
+  home: WalkHistoryScreen(
+    walkRepository: repo,
+    traceUploader: traceUploader,
+    uploadCoordinator: uploadCoordinator ?? UploadCoordinator(),
+  ),
+);
 
 Walk _walk({
   String id = '1',
