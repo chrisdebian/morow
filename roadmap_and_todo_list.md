@@ -1993,7 +1993,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
   Full verification: `dart format` (0 changed), `flutter analyze --fatal-infos` (no issues),
   `flutter test` (340 passed, including a new `upload_coordinator_test.dart` unit test suite and 2
-  new widget tests for the stuck-uploading retry), coverage 80.8% (threshold 70%), `flutter build
+  new widget tests for the stuck-uploading retry), coverage 80.8% (threshold 75%), `flutter build
   apk --debug` succeeded.
 
 ### CI / build gaps (identified 2026-06-27)
