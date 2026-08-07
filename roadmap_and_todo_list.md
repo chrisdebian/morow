@@ -5,9 +5,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-04 (fixed a real mid-walk data-loss bug found during Chris's 50-minute
-field-test walk — walk points now persisted incrementally instead of only at stop; see Technical
-Debt/Fixed section below. Not yet released.) Earlier, 2026-08-03: WAKE_LOCK crash fix
+\*\*Last updated:\*\* 2026-08-07 (v0.8.4 released — the incremental-persistence fix, field-confirmed
+over a real ~121km drive, plus all 4 bugs that drive surfaced: stuck-at-uploading status, silent
+auto-stop, Activity History title, and a real double-upload-to-OSM concurrency bug. Coverage
+threshold raised 70%→75%.) Earlier, 2026-08-04: fixed a real mid-walk data-loss bug found during
+Chris's 50-minute field-test walk — walk points now persisted incrementally instead of only at
+stop; see Technical Debt/Fixed section below. Earlier, 2026-08-03: WAKE_LOCK crash fix
 field-confirmed on a short walk; v0.8.3 released same day. Earlier, 2026-08-01: confirmed **v0.8.2** is the current published release — Nottinghamshire
 PRoW data marked unconfirmed rather than open-licence, the only unreleased commit since v0.8.1;
 published on Codeberg 2026-07-30, APK asset confirmed present. This header had gone stale, still
