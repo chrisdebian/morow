@@ -55,7 +55,7 @@ flutter analyze --fatal-infos
 flutter test
 flutter build apk --debug
 
-# Run tests with coverage and check 70% threshold:
+# Run tests with coverage and check 75% threshold:
 flutter test --coverage
 python3 -c "
 lf=lh=0
@@ -65,7 +65,7 @@ for l in open('coverage/lcov.info'):
 pct=lh/lf*100
 print(f'{lh}/{lf} ({pct:.1f}%)')
 import sys
-sys.exit(0 if pct >= 70 else 1)
+sys.exit(0 if pct >= 75 else 1)
 "
 ```
 
