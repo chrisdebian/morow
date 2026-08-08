@@ -5,7 +5,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-07 (v0.8.4 released — the incremental-persistence fix, field-confirmed
+\*\*Last updated:\*\* 2026-08-08 (v0.8.4 field-tested on an 80-minute drive with the debug build —
+3 real bugs found and fixed same day: OSM trace description always said "walk" regardless of
+activity type, the one-time ODbL licence notice had the same hardcoded-"walk" bug, and dismissing
+the "couldn't load path data" SnackBar didn't stop it reappearing on the next failed refetch a
+minute later.) Earlier, 2026-08-07 (v0.8.4 released — the
+incremental-persistence fix, field-confirmed
 over a real ~121km drive, plus all 4 bugs that drive surfaced: stuck-at-uploading status, silent
 auto-stop, Activity History title, and a real double-upload-to-OSM concurrency bug. Coverage
 threshold raised 70%→75%.) Earlier, 2026-08-04: fixed a real mid-walk data-loss bug found during
