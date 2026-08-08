@@ -18,9 +18,12 @@ http.StreamedResponse _response(int statusCode) => http.StreamedResponse(
   statusCode,
 );
 
-Walk _walk({int pointCount = 2}) => Walk(
+Walk _walk({
+  int pointCount = 2,
+  ActivityType activityType = ActivityType.walker,
+}) => Walk(
   id: '1',
-  activityType: ActivityType.walker,
+  activityType: activityType,
   startedAt: DateTime.utc(2026, 5, 28, 10),
   endedAt: DateTime.utc(2026, 5, 28, 11),
   points: List.generate(
@@ -122,6 +125,24 @@ void main() {
     expect(request.fields['description'], contains('2026'));
     expect(request.fields['description'], contains('MOROW walk'));
   });
+
+  test(
+    'description uses the walk activity type, not always "walk"',
+    () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(
+        () => client.send(any()),
+      ).thenAnswer((_) async => _response(200));
+
+      await uploader.uploadTrace(
+        _walk(activityType: ActivityType.fourByFour),
+      );
+
+      final captured = verify(() => client.send(captureAny())).captured;
+      final request = captured.first as http.MultipartRequest;
+      expect(request.fields['description'], contains('MOROW drive'));
+    },
+  );
 
   test('tags field includes morow attribution and activity type', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');

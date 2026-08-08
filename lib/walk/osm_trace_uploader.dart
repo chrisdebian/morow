@@ -53,6 +53,7 @@ class OsmApiTraceUploader implements OsmTraceUploader {
     final d = walk.startedAt.toLocal();
     final month = d.month.toString().padLeft(2, '0');
     final day = d.day.toString().padLeft(2, '0');
-    return 'MOROW walk ${d.year}-$month-$day';
+    final verb = walk.activityType.recordingVerb;
+    return 'MOROW $verb ${d.year}-$month-$day';
   }
 }

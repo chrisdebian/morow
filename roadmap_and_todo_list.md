@@ -1999,6 +1999,19 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   new widget tests for the stuck-uploading retry), coverage 80.8% (threshold 75%), `flutter build
   apk --debug` succeeded.
 
+### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
+
+- [x] **OSM trace description always says "MOROW walk", regardless of activity type** — Chris
+  drove in `fourByFour` mode and screenshotted his OSM "My GPS Traces" page: the tags were correct
+  (`morow,fourByFour`), but the description text underneath each trace read "MOROW walk
+  2026-08-08". Root cause: `OsmApiTraceUploader._description()` (`lib/walk/osm_trace_uploader.dart:52-57`)
+  hardcoded the literal word "walk" rather than reading `walk.activityType`, even though the tags
+  field two lines below it already correctly used `walk.activityType.prefsValue`. **Done
+  2026-08-08**: description now uses `walk.activityType.recordingVerb` (the same getter already
+  used for in-app button text, e.g. "Start drive"), so a 4×4 trace reads "MOROW drive 2026-08-08".
+  New test confirms a `fourByFour` walk's description contains "MOROW drive", not "MOROW walk".
+  `dart format`/`flutter analyze --fatal-infos`/`flutter test` all clean.
+
 ### CI / build gaps (identified 2026-06-27)
 
 - [x] **2026-07-18: run #163 hung ~71 minutes then failed — transient network timeout, not a code
