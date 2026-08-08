@@ -2012,6 +2012,40 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   New test confirms a `fourByFour` walk's description contains "MOROW drive", not "MOROW walk".
   `dart format`/`flutter analyze --fatal-infos`/`flutter test` all clean.
 
+### Open bugs (found 2026-08-08, v0.8.4 debug-build field test — 80-minute drive)
+
+- [x] **The one-time ODbL/OSM licence notice always said "walk" too** — same class of bug as the
+  trace-description fix above, different location: `MapScreen._maybeShowLicenceNoticeAndUpload()`
+  (`lib/map/map_screen.dart:597`), title hardcoded `'Your walk contributes to OpenStreetMap'`. Not
+  caught by that earlier fix since it's a separate string. Surfaced this session because the debug
+  build (`org.morow.morow.debug`) has its own fresh `SharedPreferences` — a different app ID means
+  separate storage from the release build, so the once-per-install notice fired again on a fresh
+  install rather than staying suppressed the way it does on Chris's long-lived release install.
+  **Fixed same session**: title now interpolates `walk.activityType.recordingVerb`, matching the
+  trace-description fix. New test confirms a `fourByFour` walk shows "Your drive contributes to
+  OpenStreetMap", not "walk".
+- [x] **Dismissing the "couldn't load path data" SnackBar didn't stop it reappearing** — Chris
+  drove ~80 minutes, pressed the X on the fetch-error SnackBar, and it kept coming back. Root
+  cause: `_showProwFetchError()`'s existing anti-stacking guard (`_prowFetchErrorShowing`) only
+  prevents a *second* SnackBar while one is already visible — it says nothing about a *future*
+  failed fetch after the user has explicitly closed the current one. `_refetchThresholdMetres` is
+  1000m, easily crossed every minute or so while driving, so each subsequent failed refetch
+  (network still down, or OSM/Overpass still busy) re-armed and re-showed the identical message
+  the user had just dismissed — reading as the Dismiss button not working. **Fixed**: new
+  `_prowFetchErrorDismissedUntil` cooldown (2 minutes), set on explicit Dismiss, cleared on a
+  successful fetch or an explicit Retry tap — so it only suppresses repeats of the *same* ongoing
+  failure, not a genuinely new failure after connectivity returns. 2 new tests: dismiss suppresses
+  the next failed refetch; a later success clears the suppression so a fresh failure shows again.
+  `dart format`/`flutter analyze --fatal-infos`/`flutter test` (344 passed, 3 new) all clean,
+  coverage 80.9%, debug build succeeds.
+- **Field test otherwise clean**: pulled the on-device debug-build database directly (`run-as`,
+  debug builds allow it, unlike the release build tested earlier the same day) — one walk record,
+  `activity_type=fourByFour`, 65.5km, 3233 GPS points over ~72 minutes (~1 point/1.3s, matching the
+  1s/2m stream settings), `upload_status=uploaded`. No data loss, upload succeeded. Logcat itself
+  was unusable for this field test — the buffer had rotated past the drive window by the time it
+  was checked hours later, crowded out by ordinary system noise; both bugs above were root-caused
+  from Chris's description + direct code tracing instead, not from logs.
+
 ### CI / build gaps (identified 2026-06-27)
 
 - [x] **2026-07-18: run #163 hung ~71 minutes then failed — transient network timeout, not a code

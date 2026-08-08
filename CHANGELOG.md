@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - OSM TRACES WERE ALWAYS DESCRIBED AS "MOROW WALK" EVEN WHEN RECORDED AS A DRIVE — the trace description sent to OpenStreetMap on upload hardcoded "walk" regardless of the recording's actual activity type. The OSM tags themselves were always correct (e.g. `morow,fourByFour`), but the human-readable description text wasn't. Now uses the activity's own recording verb (walk/cycle/ride/drive), matching the tags.
+- THE "CONTRIBUTES TO OPENSTREETMAP" NOTICE ALWAYS SAID "WALK" TOO — same issue as above but in the one-time licence notice shown after your first upload. Now uses the activity's own recording verb, e.g. "Your drive contributes to OpenStreetMap".
+- DISMISSING THE "COULDN'T LOAD PATH DATA" MESSAGE DIDN'T STOP IT COMING BACK — tapping the X only closed that one instance; moving another ~1km with the underlying fetch still failing (easily every minute or so while driving) brought the identical message straight back, making the dismiss button feel broken. It now stays dismissed for a couple of minutes, or until a fetch actually succeeds again.
 
 ## [0.8.4] - 2026-08-07
 

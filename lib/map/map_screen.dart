@@ -151,6 +151,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Timer? _refetchDebounce;
   bool _prowFetchErrorShowing = false;
 
+  // Set when the user explicitly dismisses the fetch-error snackbar (the X
+  // button, not Retry) - without this, moving another _refetchThresholdMetres
+  // (easily every minute or so while driving/cycling) re-triggers the exact
+  // same "couldn't load path data" message the user just closed, which reads
+  // as the dismiss button not working at all. Cleared on a successful fetch
+  // or an explicit Retry tap, so this only suppresses repeats of the same
+  // ongoing failure, not future genuine reports once connectivity returns.
+  DateTime? _prowFetchErrorDismissedUntil;
+  static const _prowFetchErrorDismissDuration = Duration(minutes: 2);
+
   // How long the GPS stream can go quiet mid-walk before it's treated as
   // stalled rather than just between fixes - well above normal update
   // intervals, so this only fires on a genuine silent stream stop.
@@ -258,6 +268,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _showProwFetchError(() => unawaited(_refetchProwData(center)));
       return;
     }
+    _prowFetchErrorDismissedUntil = null;
     setState(() {
       _prowWays = ways;
       // Union, not replace: fetchWalkedWayIds() silently returns an empty
@@ -288,6 +299,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // underlying fetch keeps failing, which otherwise makes the message
     // feel like it never goes away.
     if (_prowFetchErrorShowing) return;
+    final dismissedUntil = _prowFetchErrorDismissedUntil;
+    if (dismissedUntil != null && DateTime.now().isBefore(dismissedUntil)) {
+      return;
+    }
     _prowFetchErrorShowing = true;
 
     final messenger = ScaffoldMessenger.of(context);
@@ -312,6 +327,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 // immediately can show its own error rather than being
                 // silently suppressed by the still-closing old one.
                 _prowFetchErrorShowing = false;
+                _prowFetchErrorDismissedUntil = null;
                 messenger.hideCurrentSnackBar();
                 onRetry();
               },
@@ -322,6 +338,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               tooltip: 'Dismiss',
               onPressed: () {
                 _prowFetchErrorShowing = false;
+                _prowFetchErrorDismissedUntil = DateTime.now().add(
+                  _prowFetchErrorDismissDuration,
+                );
                 messenger.hideCurrentSnackBar();
               },
             ),
@@ -594,7 +613,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          title: const Text('Your walk contributes to OpenStreetMap'),
+          title: Text(
+            'Your ${walk.activityType.recordingVerb} contributes to '
+            'OpenStreetMap',
+          ),
           content: const Text(
             'Your GPS trace is uploaded to OpenStreetMap under the '
             'Open Database Licence (ODbL) — the same terms as any '

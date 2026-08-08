@@ -509,6 +509,41 @@ void main() {
     expect(find.text('Got it'), findsOneWidget);
   });
 
+  testWidgets('ODbL notice uses the activity verb, not always "walk"', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'activity_type': 'fourByFour',
+      'access_disclaimer_shown': true,
+    });
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.granted);
+    when(
+      () => locationService.getCurrentLocation(),
+    ).thenAnswer((_) async => const LatLng(53, -2));
+    when(
+      () => locationService.getPositionStream(),
+    ).thenAnswer(
+      (_) =>
+          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+    );
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('record_fab')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('record_fab')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Your drive contributes to OpenStreetMap'),
+      findsOneWidget,
+    );
+    expect(find.text('Your walk contributes to OpenStreetMap'), findsNothing);
+  });
+
   testWidgets('does not show ODbL notice when already acknowledged', (
     tester,
   ) async {
@@ -1099,6 +1134,106 @@ void main() {
         await tester.pump(const Duration(milliseconds: 900));
         await tester.pump();
 
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'dismissing the error SnackBar suppresses it on the next failed '
+      'refetch, not just the current one',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        when(
+          () => prowRepository.fetchNearby(any()),
+        ).thenAnswer((_) async => null);
+        when(
+          () => walkedWaysRepository.fetchWalkedWayIds(),
+        ).thenAnswer((_) async => {});
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+        await tester.tap(find.byTooltip('Dismiss'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining("Couldn't load path data"), findsNothing);
+
+        // A further move-triggered refetch, still failing, is exactly the
+        // "driving past the threshold again a minute later" case the fix
+        // targets - it must not re-show the message the user just closed.
+        controllerOf(tester).move(const LatLng(53.02, -1.97), 16);
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump();
+
+        expect(find.textContaining("Couldn't load path data"), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a successful fetch clears the dismiss suppression for future failures',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        const surveyed = ProwWay(
+          osmId: 1,
+          designation: ProwDesignation.publicFootpath,
+          points: [LatLng(53, -2), LatLng(53.01, -2)],
+        );
+        var callCount = 0;
+        when(() => prowRepository.fetchNearby(any())).thenAnswer((_) async {
+          callCount++;
+          // Fails first, succeeds second (after Retry), fails third (a
+          // later, independent failure after connectivity briefly returned).
+          return callCount == 2 ? [surveyed] : null;
+        });
+        when(
+          () => walkedWaysRepository.fetchWalkedWayIds(),
+        ).thenAnswer((_) async => {});
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+        await tester.tap(find.byTooltip('Dismiss'));
+        await tester.pumpAndSettle();
+
+        // Retry explicitly clears the suppression too (callCount==2 → success).
+        // Simulate the same effect via a successful move-triggered refetch
+        // instead, to isolate testing the success-clears-suppression path
+        // specifically (not the Retry-clears-it path, already covered above).
+        controllerOf(tester).move(const LatLng(53.02, -1.97), 16);
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump();
+        expect(find.textContaining("Couldn't load path data"), findsNothing);
+
+        // A further failure after the earlier success must show again - the
+        // dismiss suppression should not persist forever.
+        controllerOf(tester).move(const LatLng(53.04, -1.94), 16);
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump();
         expect(find.textContaining("Couldn't load path data"), findsOneWidget);
       },
     );
