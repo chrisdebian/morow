@@ -47,11 +47,29 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
 
     setState(() => _retryingWalkIds.add(walk.id));
     try {
-      final success = await uploader.uploadTrace(walk);
-      await widget.walkRepository.updateUploadStatus(
-        walk.id,
-        success ? UploadStatus.uploaded : UploadStatus.failed,
-      );
+      // See MapScreen._uploadWalk for why this check comes first: a
+      // non-null osmTraceId is proof OSM already accepted this walk's
+      // trace in a prior attempt, even if the local status is still stuck
+      // showing something else — re-uploading would create a duplicate.
+      if (walk.osmTraceId != null) {
+        await widget.walkRepository.markUploaded(
+          walk.id,
+          osmTraceId: walk.osmTraceId!,
+        );
+      } else {
+        final traceId = await uploader.uploadTrace(walk);
+        if (traceId != null) {
+          await widget.walkRepository.markUploaded(
+            walk.id,
+            osmTraceId: traceId,
+          );
+        } else {
+          await widget.walkRepository.updateUploadStatus(
+            walk.id,
+            UploadStatus.failed,
+          );
+        }
+      }
       if (mounted) {
         setState(() {
           _walksFuture = widget.walkRepository.listWalks();

@@ -179,8 +179,11 @@ void main() {
           () => repo.updateUploadStatus(any(), any()),
         ).thenAnswer((_) async {});
         when(
+          () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
+        ).thenAnswer((_) async {});
+        when(
           () => uploader.uploadTrace(any()),
-        ).thenAnswer((_) async => true);
+        ).thenAnswer((_) async => 12345);
 
         await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
         await tester.pumpAndSettle();
@@ -190,7 +193,7 @@ void main() {
 
         verify(() => uploader.uploadTrace(walk)).called(1);
         verify(
-          () => repo.updateUploadStatus(walk.id, UploadStatus.uploaded),
+          () => repo.markUploaded(walk.id, osmTraceId: 12345),
         ).called(1);
       },
     );
@@ -216,7 +219,7 @@ void main() {
         ).thenAnswer((_) async {});
         when(
           () => uploader.uploadTrace(any()),
-        ).thenAnswer((_) async => false);
+        ).thenAnswer((_) async => null);
 
         await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
         await tester.pumpAndSettle();
@@ -259,10 +262,13 @@ void main() {
       (tester) async {
         final uploader = _MockOsmTraceUploader();
         final walk = _walk();
-        final uploadCompleter = Completer<bool>();
+        final uploadCompleter = Completer<int?>();
         when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
         when(
           () => repo.updateUploadStatus(any(), any()),
+        ).thenAnswer((_) async {});
+        when(
+          () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
         ).thenAnswer((_) async {});
         when(
           () => uploader.uploadTrace(any()),
@@ -282,12 +288,12 @@ void main() {
         await tester.pump();
         verify(() => uploader.uploadTrace(walk)).called(1);
 
-        uploadCompleter.complete(true);
+        uploadCompleter.complete(12345);
         await tester.pumpAndSettle();
 
         expect(find.text('Retrying…'), findsNothing);
         verify(
-          () => repo.updateUploadStatus(walk.id, UploadStatus.uploaded),
+          () => repo.markUploaded(walk.id, osmTraceId: 12345),
         ).called(1);
       },
     );

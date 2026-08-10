@@ -63,6 +63,12 @@ void main() {
       () => walkRepository.updateUploadStatus(any(), any()),
     ).thenAnswer((_) async {});
     when(
+      () => walkRepository.markUploaded(
+        any(),
+        osmTraceId: any(named: 'osmTraceId'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
       () => walkRepository.startWalk(any()),
     ).thenAnswer((_) async {});
     when(
@@ -86,7 +92,7 @@ void main() {
     ).thenAnswer((_) async {});
     when(
       () => traceUploader.uploadTrace(any()),
-    ).thenAnswer((_) async => true);
+    ).thenAnswer((_) async => 12345);
     walkedWaysRepository = MockWalkedWaysRepository();
     when(
       () => walkedWaysRepository.fetchWalkedWayIds(),
@@ -602,16 +608,19 @@ void main() {
     await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pumpAndSettle();
 
+    // The final 'uploaded' transition now happens via markUploaded (which
+    // also records the OSM trace ID atomically), not updateUploadStatus —
+    // see roadmap 2026-08-10 field finding.
     final captured = verify(
       () => walkRepository.updateUploadStatus(any(), captureAny()),
     ).captured;
-    expect(
-      captured,
-      containsAllInOrder([UploadStatus.uploading, UploadStatus.uploaded]),
-    );
+    expect(captured, [UploadStatus.uploading]);
+    verify(
+      () => walkRepository.markUploaded(any(), osmTraceId: 12345),
+    ).called(1);
   });
 
-  testWidgets('sets upload status to failed when upload returns false', (
+  testWidgets('sets upload status to failed when upload returns null', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -621,7 +630,7 @@ void main() {
     });
     when(
       () => traceUploader.uploadTrace(any()),
-    ).thenAnswer((_) async => false);
+    ).thenAnswer((_) async => null);
     when(
       () => locationService.requestPermission(),
     ).thenAnswer((_) async => LocationPermissionStatus.granted);
@@ -649,6 +658,12 @@ void main() {
     expect(
       captured,
       containsAllInOrder([UploadStatus.uploading, UploadStatus.failed]),
+    );
+    verifyNever(
+      () => walkRepository.markUploaded(
+        any(),
+        osmTraceId: any(named: 'osmTraceId'),
+      ),
     );
   });
 
@@ -1355,6 +1370,42 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(() => traceUploader.uploadTrace(stuckWalk)).called(1);
+    },
+  );
+
+  testWidgets(
+    'self-heals a walk stuck at uploading that already has an osmTraceId, '
+    'without re-uploading it',
+    (tester) async {
+      // Distinct from the case above: this walk's upload genuinely already
+      // succeeded (osmTraceId is proof OSM accepted it) — only the local
+      // status write got interrupted before recording that. Re-uploading
+      // here would create the exact duplicate trace this fix exists to
+      // prevent. See roadmap 2026-08-10 field finding.
+      final stuckButUploadedWalk = Walk(
+        id: 'stuck-but-uploaded-1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+        uploadStatus: UploadStatus.uploading,
+        osmTraceId: 999,
+      );
+      when(
+        () => walkRepository.listWalks(),
+      ).thenAnswer((_) async => [stuckButUploadedWalk]);
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => traceUploader.uploadTrace(stuckButUploadedWalk));
+      verify(
+        () => walkRepository.markUploaded(
+          'stuck-but-uploaded-1',
+          osmTraceId: 999,
+        ),
+      ).called(1);
     },
   );
 

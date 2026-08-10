@@ -32,6 +32,7 @@ class Walk {
     required this.startedAt,
     this.endedAt,
     this.uploadStatus = UploadStatus.pending,
+    this.osmTraceId,
     List<WalkPoint>? points,
   }) : points = points ?? const [];
 
@@ -52,6 +53,7 @@ class Walk {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(json['ended_at'] as int),
     uploadStatus: UploadStatus.values.byName(json['upload_status'] as String),
+    osmTraceId: json['osm_trace_id'] as int?,
     points: (json['points'] as List<dynamic>)
         .map((p) => WalkPoint.fromJson(p as Map<String, dynamic>))
         .toList(),
@@ -62,6 +64,15 @@ class Walk {
   final DateTime startedAt;
   final DateTime? endedAt;
   final UploadStatus uploadStatus;
+
+  /// The trace ID OSM's API returned when this walk's GPX file was accepted
+  /// — proof the upload genuinely succeeded server-side, independent of
+  /// whether the local [uploadStatus] write that should follow it actually
+  /// completed. Null until a successful upload records it. See
+  /// `WalkRepository.markUploaded` and roadmap 2026-08-10 field finding
+  /// (a walk uploaded twice because a stuck `uploading` status was blindly
+  /// retried with no way to tell it had already succeeded).
+  final int? osmTraceId;
   final List<WalkPoint> points;
 
   /// Total distance in metres, summed across consecutive track points.
@@ -98,6 +109,7 @@ class Walk {
     'started_at': startedAt.millisecondsSinceEpoch,
     'ended_at': endedAt?.millisecondsSinceEpoch,
     'upload_status': uploadStatus.name,
+    'osm_trace_id': osmTraceId,
     'points': points.map((p) => p.toJson()).toList(),
   };
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/walk/gpx_exporter.dart';
@@ -7,8 +8,12 @@ import 'package:morow/walk/walk.dart';
 // method is intentional, not an oversight.
 // ignore: one_member_abstracts
 abstract interface class OsmTraceUploader {
-  /// Uploads the walk trace to OSM. Returns true on success, false on failure.
-  Future<bool> uploadTrace(Walk walk);
+  /// Uploads the walk trace to OSM. Returns the trace ID OSM's API assigns
+  /// it on success (its plain-text response body for `gpx/create`), or null
+  /// on failure. The ID is proof of a successful upload, independent of
+  /// whether the caller's own status bookkeeping for it completes — see
+  /// `WalkRepository.markUploaded`.
+  Future<int?> uploadTrace(Walk walk);
 }
 
 class OsmApiTraceUploader implements OsmTraceUploader {
@@ -21,11 +26,11 @@ class OsmApiTraceUploader implements OsmTraceUploader {
   final http.Client _client;
 
   @override
-  Future<bool> uploadTrace(Walk walk) async {
-    if (walk.points.length < 2) return false;
+  Future<int?> uploadTrace(Walk walk) async {
+    if (walk.points.length < 2) return null;
 
     final token = await authService.accessToken;
-    if (token == null) return false;
+    if (token == null) return null;
 
     final request = http.MultipartRequest('POST', Uri.parse(_url))
       ..headers['Authorization'] = 'Bearer $token'
@@ -42,10 +47,23 @@ class OsmApiTraceUploader implements OsmTraceUploader {
 
     try {
       final response = await _client.send(request);
-      await response.stream.drain<void>();
-      return response.statusCode == 200;
+      final body = await response.stream.bytesToString();
+      if (response.statusCode != 200) return null;
+
+      // OSM's gpx/create returns the new trace's numeric ID as the entire
+      // plain-text response body on success. Parse failure here would mean
+      // OSM changed that contract — treat as upload-succeeded-but-unproven
+      // rather than silently claiming an ID we don't actually have.
+      final traceId = int.tryParse(body.trim());
+      if (traceId == null) {
+        debugPrint(
+          'OsmApiTraceUploader: 200 response but unparseable trace ID '
+          'body: "$body"',
+        );
+      }
+      return traceId;
     } on Exception catch (_) {
-      return false; // Network failure — walk is already persisted locally.
+      return null; // Network failure — walk is already persisted locally.
     }
   }
 

@@ -9,6 +9,15 @@ abstract interface class WalkRepository {
   Future<List<Walk>> listWalks();
   Future<void> updateUploadStatus(String walkId, UploadStatus status);
 
+  /// Records a walk as successfully uploaded, together with the OSM trace
+  /// ID that proves it — in a single atomic write, unlike calling
+  /// [updateUploadStatus] alone. The ID is what lets a future retry
+  /// distinguish "genuinely never uploaded" from "uploaded, but the app
+  /// died before this write landed" (which [updateUploadStatus] alone
+  /// can't tell apart) — see roadmap 2026-08-10 field finding for the
+  /// real-world duplicate-upload this closes.
+  Future<void> markUploaded(String walkId, {required int osmTraceId});
+
   /// Persists a walk's metadata the moment recording starts, with no points
   /// yet and `endedAt` left unset. Together with [appendPoint] and
   /// [finishWalk], this lets an in-progress walk survive the app process
@@ -67,7 +76,7 @@ class SqliteWalkRepository implements WalkRepository {
     _db = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         singleInstance: false,
         onCreate: (db, _) => _createSchema(db),
         onUpgrade: (db, oldVersion, _) async {
@@ -79,6 +88,11 @@ class SqliteWalkRepository implements WalkRepository {
           }
           if (oldVersion < 3) {
             await _createWalkedWaysTable(db);
+          }
+          if (oldVersion < 4) {
+            await db.execute(
+              'ALTER TABLE walks ADD COLUMN osm_trace_id INTEGER',
+            );
           }
         },
       ),
@@ -94,7 +108,8 @@ class SqliteWalkRepository implements WalkRepository {
       ' started_at INTEGER NOT NULL,'
       ' ended_at INTEGER,'
       ' distance_metres REAL NOT NULL,'
-      " upload_status TEXT NOT NULL DEFAULT 'pending')",
+      " upload_status TEXT NOT NULL DEFAULT 'pending',"
+      ' osm_trace_id INTEGER)',
     );
     await db.execute(
       'CREATE TABLE walk_points('
@@ -127,6 +142,7 @@ class SqliteWalkRepository implements WalkRepository {
         'ended_at': walk.endedAt?.millisecondsSinceEpoch,
         'distance_metres': walk.distanceMetres,
         'upload_status': walk.uploadStatus.name,
+        'osm_trace_id': walk.osmTraceId,
       });
       for (final point in walk.points) {
         await txn.insert('walk_points', {
@@ -236,6 +252,7 @@ class SqliteWalkRepository implements WalkRepository {
               ? null
               : DateTime.fromMillisecondsSinceEpoch(endedAtMs),
           uploadStatus: UploadStatus.values.byName(uploadStatusStr),
+          osmTraceId: row['osm_trace_id'] as int?,
           points: points,
         ),
       );
@@ -249,6 +266,17 @@ class SqliteWalkRepository implements WalkRepository {
     await db.update(
       'walks',
       {'upload_status': status.name},
+      where: 'id = ?',
+      whereArgs: [walkId],
+    );
+  }
+
+  @override
+  Future<void> markUploaded(String walkId, {required int osmTraceId}) async {
+    final db = await _getDb();
+    await db.update(
+      'walks',
+      {'upload_status': UploadStatus.uploaded.name, 'osm_trace_id': osmTraceId},
       where: 'id = ?',
       whereArgs: [walkId],
     );

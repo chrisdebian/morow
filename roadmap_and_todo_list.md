@@ -1941,6 +1941,25 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 **No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
 
+### Build tooling
+
+- [ ] **`flutter build apk --debug`/`assembleRelease` both fail outright — Flutter/AGP
+  incompatibility, found 2026-08-10, not yet fixed.** Discovered while trying to install the
+  duplicate-upload fix above. Fails at Gradle's project-evaluation stage (before any task runs, so
+  identically for debug/release, and even `./gradlew tasks` alone): `Failed to notify project
+  evaluation listener` → `java.lang.NullPointerException` inside Flutter's own Gradle plugin
+  (`com.flutter.gradle.FlutterPluginUtils.getLegacyAndroidExtension$gradle`), which the build
+  output's own "Flutter Fix" hint identifies as the known AGP 9+ "new DSL interface" change —
+  `android/gradle.properties` already sets the documented `android.newDsl=false` opt-out, but it
+  doesn't fully prevent this specific accessor from being called. Confirmed not a stale-cache
+  issue (`flutter clean` + fresh `pub get` reproduces identically). Environment: Flutter 3.44.0
+  (2026-05-15), AGP 9.0.1 pinned since the original Phase 1 scaffold commit (never bumped), Gradle
+  9.1.0, JDK 21. The Flutter Fix hint's own two remediations are (a) upgrade Flutter — global,
+  would also affect PillarPoint/BandScout's toolchain, not something to do unprompted — or (b) pin
+  AGP below 9.0.0 in `android/settings.gradle.kts`, scoped to this repo only. Neither actioned yet
+  — needs Chris's steer given the cross-project blast radius of option (a). Blocks installing any
+  fresh debug/release build until resolved.
+
 ### Open bugs (found 2026-08-06, real-world field test of the not-yet-released incremental-persistence fix)
 
 - [x] **`_retryPendingUploads()` never retries a walk stuck at `UploadStatus.uploading`** —
@@ -1972,6 +1991,43 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   renaming the title to something activity-agnostic, e.g. "Activity history". **Done 2026-08-07**:
   renamed to "Activity history" (the AppBar title and the map screen's icon tooltip, for
   consistency between the two).
+- [x] **Some walks still got uploaded to OSM twice after the 2026-08-07 fix below — a real
+  recurrence, root-caused and closed 2026-08-10.** Chris noticed duplicate-looking tracks on OSM's
+  own trace pages and asked whether this had already been fixed. Checked the on-device
+  `morow.db` directly (`adb shell run-as org.morow.morow.debug cat .../morow.db`) against the
+  day's "GPX Import success" emails: 5 walks recorded, 5 emails expected, but one walk (16:28–16:34,
+  4.7 km) had two emails at the identical minute (16:35:47) while the local `walks` table showed
+  only one row for it — the app's own bookkeeping genuinely couldn't see anything had gone wrong.
+  Checked `dumpsys activity exit-info` for a kill in that window (there wasn't one recorded — the
+  most recent was 16:21:49, well before) and confirmed via code review that the 2026-08-07 fix's
+  own three trigger paths were all still correctly serialised through the shared
+  `UploadCoordinator`, so this wasn't the exact same bug recurring untouched.
+  **Real gap found in that fix**: `_uploadWalk` wrote the walk's status to `uploading` *before*
+  calling OSM's API, and only to `uploaded` *after* it returned — if the app died in the gap
+  between OSM accepting the trace and that final write landing, the walk was left showing
+  `uploading` forever, and `_retryPendingUploads()`'s own documented reasoning ("safe now that
+  `_uploadWalk` guards against a genuinely-still-in-flight upload via the coordinator") only holds
+  within the *same* process; a fresh process after a kill gets a fresh, empty coordinator with no
+  memory of the earlier success, so it retried and genuinely re-uploaded. Couldn't pin the exact
+  kill for this specific incident (logcat had already rotated past the window, and exit-info's
+  history is evidently short), but the mechanism is real and reproducible in principle regardless.
+  **Fix**: `OsmTraceUploader.uploadTrace()` now returns the OSM trace ID from the API's own
+  response body (`gpx/create` returns it as plain text on success) instead of discarding it and
+  just returning a bool. `WalkRepository.markUploaded()` is new — a single atomic write setting
+  both `upload_status='uploaded'` and the new `osm_trace_id` column together, so there's no
+  intermediate state where one is set and not the other. A walk found stuck at `uploading` with a
+  non-null `osm_trace_id` is now proof-positive it already succeeded — `_uploadWalk` and
+  `WalkHistoryScreen._retry` both check this first and self-heal the status instead of
+  re-uploading. Added debugPrint tracing through the whole upload lifecycle (lock acquire/release,
+  before/after the network call, each status write) so a future recurrence would show up clearly
+  in logcat rather than needing this same by-hand `adb`/email/exit-info reconstruction. DB
+  migration to schema v4 (`osm_trace_id INTEGER`, nullable, additive-only). Full verification:
+  `dart format`/`flutter analyze --fatal-infos` clean, `flutter test` 350/350 passing (including a
+  new regression test for the self-heal path and for `markUploaded`'s atomicity), coverage 81.1%
+  (threshold 75%). **Not yet field-tested or released** — `flutter build apk --debug` is currently
+  blocked by an unrelated Flutter/AGP toolchain incompatibility (see new Technical Debt entry
+  below), so this hasn't been installed on-device yet to confirm it in practice.
+
 - [x] **Some walks get uploaded to OSM twice — real concurrency bug, root-caused 2026-08-07.**
   Chris reported (self-sent email, 2026-08-07 08:44 UTC) that some tracks were being sent twice,
   "this shouldn't be possible" — confirmed plausible: 5 separate "GPX Import success" emails

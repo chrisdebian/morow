@@ -232,6 +232,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // background" case too. See roadmap: "an unsynced walk can be lost
     // forever, not just locally".
     if (state == AppLifecycleState.resumed) {
+      debugPrint('MapScreen: app resumed, triggering upload retry');
       unawaited(_retryPendingUploads());
     }
   }
@@ -533,6 +534,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _finishAndUpload(Walk walk) async {
+    debugPrint('MapScreen: walk ${walk.id} finished, starting upload');
     // Points are already persisted incrementally (see _subscribeToGps and
     // the start branch of _toggleRecording) - only the walk's own row needs
     // closing out here, not a full saveWalk.
@@ -642,14 +644,40 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// `WalkHistoryScreen`'s manual retry-tap) - see `UploadCoordinator`.
   Future<void> _uploadWalk(Walk walk) async {
     if (!_uploadCoordinator.tryAcquire(walk.id)) return;
+    debugPrint(
+      'MapScreen: upload lock acquired for walk ${walk.id}'
+      ' (status=${walk.uploadStatus}, osmTraceId=${walk.osmTraceId})',
+    );
     try {
+      // walk.osmTraceId is only ever set once OSM's API has actually
+      // confirmed this exact trace was accepted (see markUploaded). A walk
+      // can reach here with uploadStatus still `uploading` but a non-null
+      // osmTraceId if the app died between that confirmation and the local
+      // status write catching up - in that case the upload already
+      // genuinely succeeded, so self-heal the status instead of uploading
+      // a second, duplicate trace to OSM. See roadmap 2026-08-10 field
+      // finding (a walk uploaded twice with no visible sign in the app).
+      if (walk.osmTraceId != null) {
+        debugPrint(
+          'MapScreen: walk ${walk.id} already has osmTraceId '
+          '${walk.osmTraceId} - self-healing status without re-uploading',
+        );
+        await _walkRepo.markUploaded(walk.id, osmTraceId: walk.osmTraceId!);
+        return;
+      }
+
       await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
-      final success = await _traceUploader.uploadTrace(walk);
-      await _walkRepo.updateUploadStatus(
-        walk.id,
-        success ? UploadStatus.uploaded : UploadStatus.failed,
+      debugPrint('MapScreen: calling uploadTrace for walk ${walk.id}');
+      final traceId = await _traceUploader.uploadTrace(walk);
+      debugPrint(
+        'MapScreen: uploadTrace for walk ${walk.id} returned '
+        'osmTraceId=$traceId',
       );
-      if (!success) return;
+      if (traceId == null) {
+        await _walkRepo.updateUploadStatus(walk.id, UploadStatus.failed);
+        return;
+      }
+      await _walkRepo.markUploaded(walk.id, osmTraceId: traceId);
 
       final matches = WayMatcher.match(walk.points, _prowWays);
       if (matches.isEmpty) return;
@@ -673,21 +701,28 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       // connection to MOROW's own way-tracking data.
       await _walkedWaysRepo.submitWalk(walk, matches);
     } finally {
+      debugPrint('MapScreen: releasing upload lock for walk ${walk.id}');
       _uploadCoordinator.release(walk.id);
     }
   }
 
   Future<void> _retryPendingUploads() async {
+    debugPrint('MapScreen: _retryPendingUploads triggered');
     await _recoverInterruptedWalks();
     final walks = await _walkRepo.listWalks();
     for (final walk in walks) {
       // uploading is included so a walk left stuck mid-upload by a prior
       // killed session gets retried too - safe now that _uploadWalk itself
       // guards against a genuinely-still-in-flight upload via the
-      // coordinator, rather than trusting the persisted status alone.
+      // coordinator, and against a genuinely-already-succeeded upload via
+      // osmTraceId, rather than trusting the persisted status alone.
       if (walk.uploadStatus == UploadStatus.pending ||
           walk.uploadStatus == UploadStatus.failed ||
           walk.uploadStatus == UploadStatus.uploading) {
+        debugPrint(
+          'MapScreen: _retryPendingUploads picking up walk ${walk.id} '
+          '(status=${walk.uploadStatus})',
+        );
         await _uploadWalk(walk);
       }
     }

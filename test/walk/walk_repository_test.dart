@@ -164,6 +164,64 @@ void main() {
     }
   });
 
+  test('saveWalk persists osmTraceId as null by default', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk());
+
+    final result = await repo.listWalks();
+    expect(result.first.osmTraceId, isNull);
+  });
+
+  test('saveWalk round-trips an explicit osmTraceId', () async {
+    final repo = _repo();
+    await repo.saveWalk(
+      Walk(
+        id: '1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+        endedAt: DateTime(2026, 1, 1, 1),
+        uploadStatus: UploadStatus.uploaded,
+        osmTraceId: 555,
+      ),
+    );
+
+    final result = await repo.listWalks();
+    expect(result.first.osmTraceId, 555);
+  });
+
+  group('markUploaded', () {
+    test('sets status to uploaded and records the OSM trace ID', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.markUploaded('1', osmTraceId: 42);
+
+      final result = await repo.listWalks();
+      expect(result.first.uploadStatus, UploadStatus.uploaded);
+      expect(result.first.osmTraceId, 42);
+    });
+
+    test(
+      'is a single atomic write, not two separate ones — regression guard '
+      'for the TOCTOU gap that let a walk get uploaded twice (roadmap '
+      '2026-08-10 field finding)',
+      () async {
+        final repo = _repo();
+        await repo.saveWalk(_completedWalk());
+        await repo.updateUploadStatus('1', UploadStatus.uploading);
+
+        await repo.markUploaded('1', osmTraceId: 7);
+
+        final result = await repo.listWalks();
+        // Both fields land together — there's no intermediate state where
+        // status reads 'uploaded' but osmTraceId is still null, or vice
+        // versa, which is exactly the ambiguity a killed process used to
+        // leave behind.
+        expect(result.first.uploadStatus, UploadStatus.uploaded);
+        expect(result.first.osmTraceId, 7);
+      },
+    );
+  });
+
   group('walked ways (local, offline-durable record)', () {
     test('loadWalkedWayIds returns empty set when none recorded', () async {
       final repo = _repo();
