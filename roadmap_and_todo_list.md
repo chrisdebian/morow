@@ -5,7 +5,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-08 (v0.8.4 field-tested on an 80-minute drive with the debug build —
+\*\*Last updated:\*\* 2026-08-10 (found+fixed a real recurrence of the duplicate-OSM-upload bug via
+a new `osm_trace_id`/`markUploaded` atomic write; separately, the Android build was completely
+broken by a concurrent Gradle daemon corrupting the shared cache — root-caused, fixed, Flutter
+upgraded 3.44.0→3.44.9 per Chris's preference, and the fix installed+confirmed on the Pixel 10.
+See Technical Debt "Build tooling" and the duplicate-upload entry above it for full detail.)
+Earlier: 2026-08-08 (v0.8.4 field-tested on an 80-minute drive with the debug build —
 3 real bugs found and fixed same day: OSM trace description always said "walk" regardless of
 activity type, the one-time ODbL licence notice had the same hardcoded-"walk" bug, and dismissing
 the "couldn't load path data" SnackBar didn't stop it reappearing on the next failed refetch a
@@ -1943,22 +1948,34 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### Build tooling
 
-- [ ] **`flutter build apk --debug`/`assembleRelease` both fail outright — Flutter/AGP
-  incompatibility, found 2026-08-10, not yet fixed.** Discovered while trying to install the
-  duplicate-upload fix above. Fails at Gradle's project-evaluation stage (before any task runs, so
-  identically for debug/release, and even `./gradlew tasks` alone): `Failed to notify project
-  evaluation listener` → `java.lang.NullPointerException` inside Flutter's own Gradle plugin
-  (`com.flutter.gradle.FlutterPluginUtils.getLegacyAndroidExtension$gradle`), which the build
-  output's own "Flutter Fix" hint identifies as the known AGP 9+ "new DSL interface" change —
-  `android/gradle.properties` already sets the documented `android.newDsl=false` opt-out, but it
-  doesn't fully prevent this specific accessor from being called. Confirmed not a stale-cache
-  issue (`flutter clean` + fresh `pub get` reproduces identically). Environment: Flutter 3.44.0
-  (2026-05-15), AGP 9.0.1 pinned since the original Phase 1 scaffold commit (never bumped), Gradle
-  9.1.0, JDK 21. The Flutter Fix hint's own two remediations are (a) upgrade Flutter — global,
-  would also affect PillarPoint/BandScout's toolchain, not something to do unprompted — or (b) pin
-  AGP below 9.0.0 in `android/settings.gradle.kts`, scoped to this repo only. Neither actioned yet
-  — needs Chris's steer given the cross-project blast radius of option (a). Blocks installing any
-  fresh debug/release build until resolved.
+- [x] **`flutter build apk --debug`/`assembleRelease` both failed outright — found and fixed
+  2026-08-10.** Discovered while trying to install the duplicate-upload fix above. Failed at
+  Gradle's project-evaluation stage (before any task runs, so identically for debug/release, and
+  even `./gradlew tasks` alone): `Failed to notify project evaluation listener` →
+  `java.lang.NullPointerException` inside Flutter's own Gradle plugin. The build output's own
+  "Flutter Fix" hint pointed at the AGP 9+ "new DSL" change, but that turned out to be a red
+  herring — Chris chose to upgrade Flutter anyway (his stated preference, given Flutter itself
+  will keep needing updates regardless), which was done (3.44.0 → 3.44.9), but the exact same
+  failure reproduced on the new version too. **Real root cause**: a second Gradle daemon was
+  running under Android Studio's own bundled JVM (a different JVM from the CLI's `$JAVA_HOME`),
+  found via `ps aux | grep gradle` — its background sync/indexing was racing the CLI build on the
+  same shared, user-global `~/.gradle` cache, corrupting immutable transform-cache entries
+  (`IllegalStateException: Could not deserialize analysis...`, and even Gradle's own bundled
+  `groovy-4.0.28.jar` came back corrupted on one attempt — a strong tell it was concurrent-write
+  corruption, not a version-compatibility issue at all). **Fixed**: killed the stray Android
+  Studio daemon, cleared `~/.gradle/wrapper/dists/gradle-9.1.0-all` and
+  `~/.gradle/caches/9.1.0` for a clean re-download, rebuilt with nothing else touching the cache —
+  succeeded first try. Debug APK built and installed on the Pixel 10, confirmed via
+  `lastUpdateTime`. **Worth remembering for any future MOROW/PillarPoint/BandScout Gradle
+  weirdness**: check `ps aux | grep gradle` for a second daemon under Android Studio's JVM before
+  assuming it's a real version-compatibility bug — this same shared-cache-corruption class of
+  problem could resurface on any of the three Flutter projects, not just MOROW.
+  **New, lower-priority finding surfaced by the successful build**: a Kotlin Gradle Plugin (KGP)
+  deprecation warning — `flutter_web_auth_2`, `package_info_plus`, `shared_preferences_android`,
+  `url_launcher_android` all still apply KGP directly rather than using Flutter's Built-in Kotlin
+  support, and "future versions of Flutter will fail to build" if that's not resolved. Not urgent
+  (still just a warning), but worth tracking — check each plugin's changelog for a Built-in-Kotlin-
+  compatible version next time this project is touched.
 
 ### Open bugs (found 2026-08-06, real-world field test of the not-yet-released incremental-persistence fix)
 
@@ -2024,9 +2041,9 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   migration to schema v4 (`osm_trace_id INTEGER`, nullable, additive-only). Full verification:
   `dart format`/`flutter analyze --fatal-infos` clean, `flutter test` 350/350 passing (including a
   new regression test for the self-heal path and for `markUploaded`'s atomicity), coverage 81.1%
-  (threshold 75%). **Not yet field-tested or released** — `flutter build apk --debug` is currently
-  blocked by an unrelated Flutter/AGP toolchain incompatibility (see new Technical Debt entry
-  below), so this hasn't been installed on-device yet to confirm it in practice.
+  (threshold 75%). **Installed on the Pixel 10 debug build 2026-08-10** (see Technical Debt
+  "Build tooling" entry for the separate build-tooling issue that had to be fixed first) — not
+  yet field-tested with a real walk/drive to confirm in practice, or released.
 
 - [x] **Some walks get uploaded to OSM twice — real concurrency bug, root-caused 2026-08-07.**
   Chris reported (self-sent email, 2026-08-07 08:44 UTC) that some tracks were being sent twice,
