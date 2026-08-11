@@ -7,6 +7,7 @@ import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/map/map_screen.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,6 +29,20 @@ class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
   late final BackupService _backupService =
       widget._backupService ??
       BackupService(walkRepository: SqliteWalkRepository());
+
+  // Deliberately app-lifetime, not MapScreen-lifetime: MapScreen previously
+  // created its own UploadCoordinator in initState, scoped only to that
+  // widget's own State object. If MapScreen's State is ever recreated
+  // without the whole process dying (e.g. the app returning to this root
+  // and re-routing to a fresh MapScreen), a walk upload already in flight
+  // under the old State's coordinator has no way to be seen by the new
+  // one's empty lock set - two genuinely concurrent uploads for the same
+  // walk can both succeed. Owning the coordinator here, at the one State
+  // object that persists for the whole app session, closes that gap
+  // regardless of the exact recreation trigger. See roadmap 2026-08-11
+  // field finding (a walk uploaded twice on 2026-08-11 despite no process
+  // kill in dumpsys exit-info, ruling out the 2026-08-07 fix's own gap).
+  final _uploadCoordinator = UploadCoordinator();
 
   @override
   void initState() {
@@ -65,6 +80,7 @@ class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
       home: _StartupRouter(
         backupService: _backupService,
         authService: widget._authService,
+        uploadCoordinator: _uploadCoordinator,
       ),
     );
   }
@@ -72,7 +88,11 @@ class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
 
 /// Routes to consent, login, or map based on first-run and auth state.
 class _StartupRouter extends StatefulWidget {
-  const _StartupRouter({required this.backupService, this.authService});
+  const _StartupRouter({
+    required this.backupService,
+    required this.uploadCoordinator,
+    this.authService,
+  });
 
   final BackupService backupService;
 
@@ -80,6 +100,11 @@ class _StartupRouter extends StatefulWidget {
   /// `flutter_secure_storage` platform channels — defaults to a real
   /// [OsmAuthService] otherwise.
   final OsmAuthService? authService;
+
+  /// Threaded down to [MapScreen] rather than left to default-construct its
+  /// own — see [_MorowAppState._uploadCoordinator] for why this needs to be
+  /// app-lifetime, not MapScreen-lifetime.
+  final UploadCoordinator uploadCoordinator;
 
   @override
   State<_StartupRouter> createState() => _StartupRouterState();
@@ -140,7 +165,7 @@ class _StartupRouterState extends State<_StartupRouter> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => hasActivityProfile
-              ? const MapScreen()
+              ? MapScreen(uploadCoordinator: widget.uploadCoordinator)
               : const ActivityProfileScreen(),
         ),
       ),

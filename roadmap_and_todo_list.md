@@ -5,11 +5,14 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-10 (found+fixed a real recurrence of the duplicate-OSM-upload bug via
-a new `osm_trace_id`/`markUploaded` atomic write; separately, the Android build was completely
-broken by a concurrent Gradle daemon corrupting the shared cache — root-caused, fixed, Flutter
-upgraded 3.44.0→3.44.9 per Chris's preference, and the fix installed+confirmed on the Pixel 10.
-See Technical Debt "Build tooling" and the duplicate-upload entry above it for full detail.)
+\*\*Last updated:\*\* 2026-08-11 (a **third** duplicate-upload recurrence, a genuinely different
+gap — `UploadCoordinator` scoped to `MapScreen`'s own State rather than the app's lifetime — found
+and fixed on the very next drive after the 2026-08-10 fix installed; moved the coordinator to the
+app root. Installed on the Pixel 10, not yet field-tested with a real walk.)
+Earlier: 2026-08-10 (found+fixed the second recurrence via a new `osm_trace_id`/`markUploaded`
+atomic write; separately, the Android build was completely broken by a concurrent Gradle daemon
+corrupting the shared cache — root-caused, fixed, Flutter upgraded 3.44.0→3.44.9 per Chris's
+preference. See Technical Debt for full detail on both.)
 Earlier: 2026-08-08 (v0.8.4 field-tested on an 80-minute drive with the debug build —
 3 real bugs found and fixed same day: OSM trace description always said "walk" regardless of
 activity type, the one-time ODbL licence notice had the same hardcoded-"walk" bug, and dismissing
@@ -2042,8 +2045,46 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   `dart format`/`flutter analyze --fatal-infos` clean, `flutter test` 350/350 passing (including a
   new regression test for the self-heal path and for `markUploaded`'s atomicity), coverage 81.1%
   (threshold 75%). **Installed on the Pixel 10 debug build 2026-08-10** (see Technical Debt
-  "Build tooling" entry for the separate build-tooling issue that had to be fixed first) — not
-  yet field-tested with a real walk/drive to confirm in practice, or released.
+  "Build tooling" entry for the separate build-tooling issue that had to be fixed first).
+  **Field-tested 2026-08-11 — genuinely closed the gap it targeted, but a third, different
+  duplicate-upload recurrence happened the very next drive.** See the dedicated entry immediately
+  below for that one; not released yet either way.
+
+- [x] **A third duplicate-upload recurrence, found and fixed 2026-08-11 — genuinely a different
+  bug from the two above, not the same gap resurfacing.** Chris reported a duplicate on the first
+  drive after the 2026-08-10 fix was installed. Checked the on-device DB directly: only 2 walks
+  recorded that morning, each with exactly one row and one `osm_trace_id` cleanly stored — no sign
+  of a walk stuck at `uploading` self-healing, so not the TOCTOU gap just closed. Checked the
+  actual "GPX Import success" emails (`in:anywhere`, since `search_threads` had again shown
+  inconsistent labelling between calls — matches [[feedback_inbox_thread_truncation]]): three
+  emails that morning against two walks, two of them at the **identical second** for the walk that
+  ended at 07:21:00. Checked `dumpsys activity exit-info` — **no process kill anywhere in the
+  window**, ruling out both the 2026-08-07 gap (needs a killed session to retry) and the
+  2026-08-10 gap (needs a kill between success and the status write) at once. Logcat had already
+  rotated past the window by the time this was checked (~3.5 hours later) — the new debugPrint
+  tracing from the previous fix didn't get a chance to prove the mechanism this time either;
+  worth checking logcat *promptly* next time, not hours later.
+  **Real gap found, by elimination and code review**: `UploadCoordinator` was created inside
+  `MapScreen`'s own `initState` — `late final _uploadCoordinator = widget.uploadCoordinator ??
+  UploadCoordinator();` — scoped to that one State object's lifetime, not the app's. If
+  `MapScreen`'s State is ever recreated without the whole process dying, the new instance gets a
+  fresh, empty lock with no memory of an upload already in flight under the old instance's
+  coordinator — both can genuinely believe they're the sole owner of the lock for the same walk
+  and both succeed independently. This wouldn't show in `exit-info` at all, since the process
+  itself never dies — consistent with what was actually observed. Couldn't pin the *exact*
+  trigger for the State recreation (config change vs. some other Android lifecycle event), but the
+  fix is correct regardless of which one it was.
+  **Fix**: moved `UploadCoordinator` up to `_MorowAppState` (`lib/main.dart`) — the one State
+  object that persists for the whole app session, already home to the equally
+  app-lifetime `BackupService` singleton, same established pattern. Threaded down through
+  `_StartupRouter` into `MapScreen(uploadCoordinator: ...)`, which already supported external
+  injection (for tests) so no change was needed inside `MapScreen`/`WalkHistoryScreen` themselves.
+  Full verification: `dart format`/`flutter analyze --fatal-infos` clean, `flutter test` 350/350
+  passing (unchanged — this fix has no new branch logic to unit-test, only where an existing
+  object gets constructed, so no new test was needed; the existing suite already exercises
+  `MapScreen`/`WalkHistoryScreen` with an injected coordinator either way). Installed on the Pixel
+  10 debug build 2026-08-11. **Not yet field-tested with a real walk/drive** — same as the
+  2026-08-10 fix, needs a genuine outing to confirm, and this time check logcat within the hour.
 
 - [x] **Some walks get uploaded to OSM twice — real concurrency bug, root-caused 2026-08-07.**
   Chris reported (self-sent email, 2026-08-07 08:44 UTC) that some tracks were being sent twice,
