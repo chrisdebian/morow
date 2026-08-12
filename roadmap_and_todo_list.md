@@ -5,10 +5,14 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-11 (a **third** duplicate-upload recurrence, a genuinely different
+\*\*Last updated:\*\* 2026-08-12 (a **fourth** duplicate-upload recurrence — this time both prior
+mechanisms ruled out by direct code review, landed on a network-layer-retry working theory, added
+durable `SharedPreferences`-backed upload-timing diagnostics to test it on the next occurrence.
+Installed on the Pixel 10 alongside today's v0.8.5 release code.)
+Earlier: 2026-08-11 (a **third** duplicate-upload recurrence, a genuinely different
 gap — `UploadCoordinator` scoped to `MapScreen`'s own State rather than the app's lifetime — found
 and fixed on the very next drive after the 2026-08-10 fix installed; moved the coordinator to the
-app root. Installed on the Pixel 10, not yet field-tested with a real walk.)
+app root.)
 Earlier: 2026-08-10 (found+fixed the second recurrence via a new `osm_trace_id`/`markUploaded`
 atomic write; separately, the Android build was completely broken by a concurrent Gradle daemon
 corrupting the shared cache — root-caused, fixed, Flutter upgraded 3.44.0→3.44.9 per Chris's
@@ -2125,6 +2129,30 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   `flutter test` (340 passed, including a new `upload_coordinator_test.dart` unit test suite and 2
   new widget tests for the stuck-uploading retry), coverage 80.8% (threshold 75%), `flutter build
   apk --debug` succeeded.
+
+- [x] **A fourth duplicate-upload recurrence, found 2026-08-12 — ruled out both prior mechanisms
+  with actual code review, landed on a network-layer-retry working theory, added durable
+  diagnostics to test it.** Two OSM traces (`12452370`/`12452371`) created at the identical second
+  for one walk, the very next drive after the app-lifetime `UploadCoordinator` fix above. Checked
+  `dumpsys activity exit-info` — no process kill. Read `upload_coordinator.dart`,
+  `map_screen.dart`'s `_uploadWalk`/`_retryPendingUploads`, `walk_history_screen.dart`, and
+  `main.dart`'s wiring in full — the lock is genuinely sound (one shared instance, atomic
+  `tryAcquire`, held for the whole upload+DB-write sequence). Read `osm_trace_uploader.dart`'s
+  `uploadTrace()` — a single `_client.send(request)` call, no internal retry. **Working theory**:
+  a transport-layer retry inside `dart:io`'s `HttpClient` (which `package:http`'s `Client()`
+  wraps), invisible to the app's own single-call semantics, most plausible on `fourByFour`
+  (driving) given real signal variation.
+
+  **Added durable diagnostics to test this** (`lib/walk/osm_trace_uploader.dart`): each
+  `uploadTrace()` call now times the `_client.send()` call with a `Stopwatch` and records the
+  outcome (`success`/`http_error`/`unparseable`/`network_exception`) plus duration to
+  `SharedPreferences` (rolling last-20 log, key `upload_diagnostics_log`) — not just
+  `debugPrint`, since logcat's ring buffer has now rotated past this exact incident on all four
+  occurrences before anyone got to check it. An unusually long duration on a `success` entry is
+  the signal to look for next time. `readUploadDiagnostics()` exposed for pulling evidence off a
+  real device (`run-as ... cat shared_prefs/*.xml`) without needing a live logcat session. 6 new
+  tests (`osm_trace_uploader_test.dart`), 356/356 total, coverage 81.5%, `flutter analyze
+  --fatal-infos` clean.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 

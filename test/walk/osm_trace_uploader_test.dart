@@ -8,6 +8,7 @@ import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MockOsmAuthService extends Mock implements OsmAuthService {}
 
@@ -39,6 +40,7 @@ void main() {
   late OsmApiTraceUploader uploader;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     authService = MockOsmAuthService();
     client = MockHttpClient();
     uploader = OsmApiTraceUploader(authService: authService, client: client);
@@ -201,5 +203,85 @@ void main() {
     when(() => client.send(any())).thenAnswer((_) async => _response(500));
 
     expect(await uploader.uploadTrace(_walk()), isNull);
+  });
+
+  group('upload diagnostics', () {
+    // The diagnostic write is fire-and-forget (unawaited) so a real upload
+    // isn't slowed down by it — flush the event queue before reading it
+    // back, matching the pattern used elsewhere for other unawaited writes.
+    Future<void> flush() => Future<void>.delayed(Duration.zero);
+
+    test('records a success entry with the walk id and a duration', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(
+        () => client.send(any()),
+      ).thenAnswer((_) async => _response(200, body: '42'));
+
+      final walk = _walk();
+      await uploader.uploadTrace(walk);
+      await flush();
+
+      final entries = await readUploadDiagnostics();
+      expect(entries, hasLength(1));
+      expect(entries.single.walkId, walk.id);
+      expect(entries.single.outcome, 'success');
+      expect(entries.single.durationMs, greaterThanOrEqualTo(0));
+    });
+
+    test('records network_exception on a thrown exception', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(() => client.send(any())).thenThrow(Exception('network failure'));
+
+      await uploader.uploadTrace(_walk());
+      await flush();
+
+      final entries = await readUploadDiagnostics();
+      expect(entries.single.outcome, 'network_exception');
+    });
+
+    test('records http_error on a non-200 response', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(() => client.send(any())).thenAnswer((_) async => _response(500));
+
+      await uploader.uploadTrace(_walk());
+      await flush();
+
+      final entries = await readUploadDiagnostics();
+      expect(entries.single.outcome, 'http_error');
+    });
+
+    test('records unparseable on a 200 with a non-numeric body', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(
+        () => client.send(any()),
+      ).thenAnswer((_) async => _response(200, body: 'not-a-number'));
+
+      await uploader.uploadTrace(_walk());
+      await flush();
+
+      final entries = await readUploadDiagnostics();
+      expect(entries.single.outcome, 'unparseable');
+    });
+
+    test('does not record anything when there are too few points', () async {
+      await uploader.uploadTrace(_walk(pointCount: 1));
+      await flush();
+
+      expect(await readUploadDiagnostics(), isEmpty);
+    });
+
+    test('keeps only the most recent 20 entries', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(
+        () => client.send(any()),
+      ).thenAnswer((_) async => _response(200, body: '1'));
+
+      for (var i = 0; i < 25; i++) {
+        await uploader.uploadTrace(_walk());
+        await flush();
+      }
+
+      expect(await readUploadDiagnostics(), hasLength(20));
+    });
   });
 }

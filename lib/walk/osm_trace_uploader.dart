@@ -1,8 +1,78 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/walk/gpx_exporter.dart';
 import 'package:morow/walk/walk.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Diagnostic record of a single `uploadTrace` attempt: how long the network
+/// call actually took, and what it returned. Written to disk (not just
+/// `debugPrint`) because logcat's ring buffer has repeatedly rotated past a
+/// suspected duplicate-upload incident by the time anyone next checks the
+/// device — see roadmap 2026-08-12 field finding. An unusually long
+/// [durationMs] on a `success` entry is the signal to look for: it's
+/// consistent with a transport-layer retry underneath `http.Client` that the
+/// app's own single `send()` call has no visibility into.
+class UploadDiagnostic {
+  const UploadDiagnostic({
+    required this.walkId,
+    required this.timestamp,
+    required this.durationMs,
+    required this.outcome,
+  });
+
+  factory UploadDiagnostic.fromJson(Map<String, dynamic> json) =>
+      UploadDiagnostic(
+        walkId: json['walkId'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+        durationMs: json['durationMs'] as int,
+        outcome: json['outcome'] as String,
+      );
+
+  final String walkId;
+  final DateTime timestamp;
+  final int durationMs;
+
+  /// One of `success`, `http_error`, `unparseable`, `network_exception`.
+  final String outcome;
+
+  Map<String, dynamic> toJson() => {
+    'walkId': walkId,
+    'timestamp': timestamp.toIso8601String(),
+    'durationMs': durationMs,
+    'outcome': outcome,
+  };
+}
+
+const _diagnosticsPrefsKey = 'upload_diagnostics_log';
+const _diagnosticsMaxEntries = 20;
+
+Future<void> _recordUploadDiagnostic(UploadDiagnostic entry) async {
+  final prefs = await SharedPreferences.getInstance();
+  final existing = prefs.getStringList(_diagnosticsPrefsKey) ?? [];
+  final updated = [...existing, jsonEncode(entry.toJson())];
+  final trimmed = updated.length > _diagnosticsMaxEntries
+      ? updated.sublist(updated.length - _diagnosticsMaxEntries)
+      : updated;
+  await prefs.setStringList(_diagnosticsPrefsKey, trimmed);
+}
+
+/// Reads back the diagnostic log written by [_recordUploadDiagnostic], most
+/// recent last. Exposed for tests and for pulling evidence off a real
+/// device via `run-as ... cat shared_prefs/*.xml` without needing a live
+/// logcat session.
+Future<List<UploadDiagnostic>> readUploadDiagnostics() async {
+  final prefs = await SharedPreferences.getInstance();
+  final raw = prefs.getStringList(_diagnosticsPrefsKey) ?? [];
+  return raw
+      .map(
+        (s) => UploadDiagnostic.fromJson(jsonDecode(s) as Map<String, dynamic>),
+      )
+      .toList();
+}
 
 // Kept as an abstract interface for test injection via mocktail — a single
 // method is intentional, not an oversight.
@@ -45,10 +115,25 @@ class OsmApiTraceUploader implements OsmTraceUploader {
         ),
       );
 
+    final stopwatch = Stopwatch()..start();
     try {
       final response = await _client.send(request);
       final body = await response.stream.bytesToString();
-      if (response.statusCode != 200) return null;
+      stopwatch.stop();
+
+      if (response.statusCode != 200) {
+        unawaited(
+          _recordUploadDiagnostic(
+            UploadDiagnostic(
+              walkId: walk.id,
+              timestamp: DateTime.now().toUtc(),
+              durationMs: stopwatch.elapsedMilliseconds,
+              outcome: 'http_error',
+            ),
+          ),
+        );
+        return null;
+      }
 
       // OSM's gpx/create returns the new trace's numeric ID as the entire
       // plain-text response body on success. Parse failure here would mean
@@ -61,8 +146,29 @@ class OsmApiTraceUploader implements OsmTraceUploader {
           'body: "$body"',
         );
       }
+      unawaited(
+        _recordUploadDiagnostic(
+          UploadDiagnostic(
+            walkId: walk.id,
+            timestamp: DateTime.now().toUtc(),
+            durationMs: stopwatch.elapsedMilliseconds,
+            outcome: traceId == null ? 'unparseable' : 'success',
+          ),
+        ),
+      );
       return traceId;
     } on Exception catch (_) {
+      stopwatch.stop();
+      unawaited(
+        _recordUploadDiagnostic(
+          UploadDiagnostic(
+            walkId: walk.id,
+            timestamp: DateTime.now().toUtc(),
+            durationMs: stopwatch.elapsedMilliseconds,
+            outcome: 'network_exception',
+          ),
+        ),
+      );
       return null; // Network failure — walk is already persisted locally.
     }
   }
