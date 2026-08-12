@@ -1466,10 +1466,12 @@ recruitment itself.*
         "data freshness" concern above is actually solved, not just designed for.
       - **West Berkshire enriched 2026-08-12** — real attribution/caveat text hand-added to its
         `statusNote`, same pattern as Shropshire above, after Stuart Higgins (Definitive Map
-        Officer) directly confirmed OGL v3 and sent the shapefile export. See
-        [[project_prow_open_data]]'s tracker and `source-data/west-berkshire/PROVENANCE.md` — raw
-        shapefile not yet saved locally (no Gmail attachment-download tool available that
-        session), so this is licensing-note-only, not a candidate for the ingestion pipeline yet.
+        Officer) directly confirmed OGL v3 and sent the shapefile export. Shapefile saved and
+        GDAL-verified (3,060 real `LineString` features, correct OSGB36/BNG CRS, standard PRoW
+        designation classes) — see [[project_prow_open_data]]'s tracker and
+        `source-data/west-berkshire/PROVENANCE.md`. Licensing-note-only for now, same as
+        Shropshire was before its ingestion script — a genuine future candidate for the
+        `council_ways` ingestion pipeline if that's picked up again, not yet built.
 - [ ] Flag Definitive Map mismatches (path exists on ground but not in OSM, or vice versa)
 - [x] **Candidate PRoW detection (unconfirmed designation tags) — first pass** *(scoped 2026-07-01,
   following the field finding above that `prowWays=0` near Chris's real location despite a
