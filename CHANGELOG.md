@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- WEST BERKSHIRE'S COUNCIL DATA LICENSING PAGE ENTRY NOW SHOWS REAL ATTRIBUTION AND CAVEAT TEXT, NOT JUST A GENERIC "AVAILABLE UNDER AN OPEN LICENCE" NOTE — confirmed directly by the council (Stuart Higgins, Definitive Map Officer) on 2026-08-12, OGL v3.
+
 ## [0.8.5] - 2026-08-11
 
 ### Fixed
