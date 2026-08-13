@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-08-13
+
+### Added
+- UPLOAD DIAGNOSTICS ARE NOW RECORDED DURABLY, NOT JUST TO LOGCAT — each OSM trace upload's outcome and duration are now saved to a rolling log of the last 20 uploads, surviving Android's log-buffer rotation, which had made it impossible to inspect exactly what happened during a fourth duplicate-upload recurrence found 2026-08-12. An unusually long duration on a successful upload is the signal to watch for, pointing at a possible transport-layer retry inside the underlying HTTP client rather than the app's own upload logic. FIELD-CONFIRMED 2026-08-13 — a real drive uploaded exactly once, verified directly against the on-device database (unique trace ID, no duplicates anywhere in walk history).
+
 ### Changed
 - WEST BERKSHIRE'S COUNCIL DATA LICENSING PAGE ENTRY NOW SHOWS REAL ATTRIBUTION AND CAVEAT TEXT, NOT JUST A GENERIC "AVAILABLE UNDER AN OPEN LICENCE" NOTE — confirmed directly by the council (Stuart Higgins, Definitive Map Officer) on 2026-08-12, OGL v3.
 

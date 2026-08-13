@@ -5,7 +5,10 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-12 (a **fourth** duplicate-upload recurrence — this time both prior
+\*\*Last updated:\*\* 2026-08-13 (**v0.8.6 released** — the fourth duplicate-upload fix
+field-confirmed on a real drive, verified at the database level: unique OSM trace ID, zero
+duplicates anywhere in walk history. Closes the recurring duplicate-upload saga.)
+Earlier: 2026-08-12 (a **fourth** duplicate-upload recurrence — this time both prior
 mechanisms ruled out by direct code review, landed on a network-layer-retry working theory, added
 durable `SharedPreferences`-backed upload-timing diagnostics to test it on the next occurrence.
 Installed on the Pixel 10 alongside today's v0.8.5 release code.)
