@@ -710,7 +710,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     debugPrint('MapScreen: _retryPendingUploads triggered');
     await _recoverInterruptedWalks();
     final walks = await _walkRepo.listWalks();
+    // A walk still live in _walkRecorder has uploadStatus == pending (the
+    // default set at startWalk) regardless of endedAt, so without this
+    // exclusion it would match the loop below and get uploaded to OSM as
+    // an incomplete trace on every AppLifecycleState.resumed while still
+    // being actively recorded - the second half of the 2026-08-14 bug
+    // alongside _recoverInterruptedWalks' own guard above.
+    final liveWalkId = _walkRecorder.isRecording
+        ? _walkRecorder.currentWalk?.id
+        : null;
     for (final walk in walks) {
+      if (walk.id == liveWalkId) continue;
       // uploading is included so a walk left stuck mid-upload by a prior
       // killed session gets retried too - safe now that _uploadWalk itself
       // guards against a genuinely-still-in-flight upload via the
@@ -741,11 +751,29 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// needed restarting manually. Shows a SnackBar when this actually
   /// happens (never on the common no-op case). See roadmap 2026-08-07
   /// field-test findings.
+  ///
+  /// **Must exclude the walk currently live in [_walkRecorder].** This
+  /// method also runs on every `AppLifecycleState.resumed` event (see
+  /// `_retryPendingUploads`'s caller), not just cold start - and a genuine
+  /// screen lock/unlock or brief app-switch during an ordinary drive fires
+  /// `resumed` constantly without the process ever dying. A walk still
+  /// being actively recorded in this same running session also has
+  /// `endedAt == null` in the database (nothing sets it until a real
+  /// stop), so without this guard every such resume wrongly force-finished
+  /// the in-progress walk out from under the still-running GPS
+  /// subscription - found 2026-08-14 via on-device logs showing a single
+  /// drive fragmented into several short "recordings" with no matching
+  /// process-kill event for most of the gaps, i.e. no OS-level death, just
+  /// this method incorrectly treating a live walk as orphaned.
   Future<void> _recoverInterruptedWalks() async {
     final walks = await _walkRepo.listWalks();
+    final liveWalkId = _walkRecorder.isRecording
+        ? _walkRecorder.currentWalk?.id
+        : null;
     var recoveredCount = 0;
     for (final walk in walks) {
       if (walk.endedAt != null) continue;
+      if (walk.id == liveWalkId) continue;
       if (walk.points.isEmpty) {
         // Killed before a single GPS fix landed - nothing worth keeping.
         await _walkRepo.deleteWalk(walk.id);

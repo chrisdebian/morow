@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A RECORDING COULD BE CUT SHORT BY AN ORDINARY SCREEN LOCK/UNLOCK, WITH NO PROCESS DEATH INVOLVED — found 2026-08-14 after a real drive was split into 4 separate short recordings with "ended unexpectedly" messages, despite the app never actually crashing. The orphan-recovery check that runs on every app resume (not just app launch) was treating the walk currently being recorded in that same session as if it belonged to a dead previous session, force-finishing it and — since its upload status was still "pending" regardless — immediately uploading the truncated trace to OpenStreetMap. Both the recovery check and the upload retry now leave the walk that's actually still being recorded alone.
+
 ## [0.8.6] - 2026-08-13
 
 ### Added

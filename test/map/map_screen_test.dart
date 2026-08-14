@@ -1887,5 +1887,76 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'does not force-finish the walk currently being recorded on app '
+      'resume',
+      (tester) async {
+        // Regression test for the 2026-08-14 field-test bug: an ordinary
+        // screen lock/unlock during a drive fires
+        // AppLifecycleState.resumed without the process ever dying, and
+        // _recoverInterruptedWalks used to treat the still-live walk
+        // (endedAt genuinely still null while recording) as an orphan
+        // from a dead process and force-finish it out from under the
+        // still-running GPS subscription.
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'osm_data_licence_shown': true,
+          'access_disclaimer_shown': true,
+        });
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => walkRepository.listWalks(),
+        ).thenAnswer((_) async => []);
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('record_fab')));
+        await tester.pump();
+
+        final started =
+            verify(
+                  () => walkRepository.startWalk(captureAny()),
+                ).captured.single
+                as Walk;
+        expect(started.endedAt, isNull);
+
+        // The live walk is now "in the database" with endedAt still
+        // null, exactly as it genuinely is mid-recording - the scenario
+        // that used to be wrongly treated as an orphan.
+        when(
+          () => walkRepository.listWalks(),
+        ).thenAnswer((_) async => [started]);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+
+        verifyNever(
+          () => walkRepository.finishWalk(
+            started.id,
+            endedAt: any(named: 'endedAt'),
+            distanceMetres: any(named: 'distanceMetres'),
+          ),
+        );
+        // The second half of the same bug: uploadStatus defaults to
+        // pending regardless of endedAt, so the live walk must also be
+        // excluded from the upload-retry sweep, not just the finish sweep.
+        verifyNever(() => traceUploader.uploadTrace(any()));
+        // Recording is still visibly active, not reverted to idle.
+        expect(find.byIcon(Icons.stop), findsOneWidget);
+        expect(find.text('Recording'), findsOneWidget);
+      },
+    );
   });
 }

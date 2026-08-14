@@ -586,6 +586,31 @@ lint and build are clean.
         Retry/Dismiss, so a retry that fails again re-shows the same persistent state rather
         than silently clearing. Not yet implemented — logged here for next session.
 
+- [x] **A real drive fragmented into 4 separate short recordings, each with an "ended
+  unexpectedly" message, despite the process never actually dying** *(found and fixed 2026-08-14,
+  Chris field use on Pixel 10, debug build v0.8.5)* — a genuinely different bug from the two above,
+  found by pulling `adb dumpsys activity exit-info` and the on-device `morow.db` directly. GPS
+  points recorded steadily right up to each segment's abrupt cutoff (not the gradual staleness
+  pattern above), and only 1 of the 3 gaps between segments had a matching Android process-kill
+  event — the other 2 had no kill at all, meaning the app stayed alive throughout.
+  **Root cause**: `MapScreen._recoverInterruptedWalks()` runs on every `AppLifecycleState.resumed`
+  event (an ordinary screen lock/unlock during a drive fires this constantly), not just cold start,
+  and treats *any* walk with `endedAt == null` as an orphan left by a dead process. A walk still
+  being actively recorded in the same running session also has `endedAt == null` — nothing sets it
+  until a real stop — so it was being wrongly force-finished out from under its own still-running
+  GPS subscription. Worse, its `uploadStatus` stays `pending` regardless of `endedAt`, so the very
+  same `_retryPendingUploads()` call then immediately uploaded the truncated trace to OpenStreetMap
+  as if it were a genuine finished walk — both halves confirmed against the real on-device
+  database, which showed all 4 segments as `uploaded` with real OSM trace IDs.
+  **Fixed** (`lib/map/map_screen.dart`): both `_recoverInterruptedWalks()` and the upload-retry
+  loop in `_retryPendingUploads()` now exclude the walk id currently live in `_walkRecorder` while
+  `isRecording` is true. New regression test in `map_screen_test.dart` starts a recording, fires
+  `AppLifecycleState.resumed` via `tester.binding.handleAppLifecycleStateChanged`, and asserts
+  neither `finishWalk` nor `uploadTrace` is called for the still-live walk. All four checks clean
+  (`dart format`, `flutter analyze --fatal-infos`, 357/357 tests, debug build). **Not yet
+  field-verified** — needs a real drive with the phone screen locking/unlocking normally to confirm
+  the fragmentation stops.
+
 ### Phase 0 — Remaining Tasks
 
 - [ ] Approach OSMF and OSMUK — sub-tasks:
