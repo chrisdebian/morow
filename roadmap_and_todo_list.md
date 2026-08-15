@@ -610,6 +610,12 @@ lint and build are clean.
   (`dart format`, `flutter analyze --fatal-infos`, 357/357 tests, debug build). **Not yet
   field-verified** — needs a real drive with the phone screen locking/unlocking normally to confirm
   the fragmentation stops.
+  **2026-08-15 partial check**: pulled `upload_diagnostics_log` off the Pixel 10 for today's 6
+  journeys — every `walkId` uploaded exactly once, all `success`, no repeat of the duplicate-upload
+  signature caught on 2026-08-14 (10:24:40/10:24:44, same walkId twice 4s apart). No crashes in
+  today's logcat either. Real but partial evidence the fix holds — does **not** yet cover the
+  specific trigger (repeated screen lock/unlock *during* active recording) that caused the original
+  fragmentation; still needs that dedicated check before this item can close.
 
 ### Phase 0 — Remaining Tasks
 
