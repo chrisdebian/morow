@@ -472,6 +472,8 @@ void main() {
           .tooltip,
       'Start ride',
     );
+    expect(find.byIcon(Icons.emoji_nature), findsOneWidget);
+    expect(find.byIcon(Icons.directions_walk), findsNothing);
 
     await tester.tap(find.byKey(const Key('record_fab')));
     await tester.pump();
@@ -482,6 +484,10 @@ void main() {
           .tooltip,
       'Stop ride',
     );
+    // While recording, the icon always shows Stop regardless of activity
+    // type - only the idle-state icon is activity-specific.
+    expect(find.byIcon(Icons.stop), findsOneWidget);
+    expect(find.byIcon(Icons.emoji_nature), findsNothing);
   });
 
   testWidgets('shows ODbL notice on first walk stop', (tester) async {

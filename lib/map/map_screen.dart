@@ -932,7 +932,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 '${_walkRecorder.isRecording ? 'Stop' : 'Start'} '
                 '${_activityType?.recordingVerb ?? 'recording'}',
             child: Icon(
-              _walkRecorder.isRecording ? Icons.stop : Icons.directions_walk,
+              _walkRecorder.isRecording
+                  ? Icons.stop
+                  : (_activityType?.icon ?? Icons.directions_walk),
             ),
           ),
         ],

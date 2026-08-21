@@ -714,6 +714,15 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
 - [x] GPS trace recording (background-capable) — `WalkRecorder` accumulates `WalkPoint`s from
       GPS stream; `MapScreen` manages subscription; recording FAB with live duration/distance
       banner; 1-second UI refresh timer (✔ 2026-05-28)
+- [x] **Recording FAB's idle icon always showed a walking person, regardless of activity type**
+      *(found 2026-08-21, Chris field use of v0.8.9)* — the button's tooltip already read
+      "Start ride"/"Start drive" etc. per `ActivityType.recordingVerb`, but the icon itself was
+      hardcoded to `Icons.directions_walk`. Fixed to use the same `ActivityType.icon` getter
+      already used in the activity-type picker, so a cyclist/horse rider/4×4 user sees their own
+      activity's icon (bike/horse/car) rather than always a walker. The Stop icon while actively
+      recording is unchanged, regardless of activity. New test coverage added
+      (`map_screen_test.dart`'s existing horse-rider tooltip test extended to also assert the
+      idle-state icon). All four mandatory checks pass (359 tests, 81.7% coverage).
 - [x] Walk history (local storage) — `SqliteWalkRepository` backed by sqflite; two tables
       (`walks`, `walk_points`); injected into `MapScreen`; 8 repository unit tests as of 2026-05-28,
       **12 as of 2026-07-12 fact-check** (✔ 2026-05-28)
