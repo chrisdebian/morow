@@ -5,9 +5,14 @@ import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+// singleInstance: false keeps each call's in-memory database isolated -
+// every test shares the same `inMemoryDatabasePath` string, and without
+// this, sqflite's connection caching would treat them all as one shared
+// database, leaking state between otherwise-unrelated tests.
 SqliteWalkRepository _repo() => SqliteWalkRepository(
   dbPath: inMemoryDatabasePath,
   factory: databaseFactoryFfiNoIsolate,
+  singleInstance: false,
 );
 
 Walk _completedWalk({

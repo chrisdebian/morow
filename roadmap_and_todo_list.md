@@ -239,6 +239,31 @@ lint and build are clean.
 
 ### Critical — Known Bugs
 
+- [x] **`SqliteWalkRepository` used `singleInstance: false` on the real on-disk database, causing
+  a genuine `SQLITE_BUSY` lockup/hang** *(found and fixed 2026-08-21, live on Chris's Pixel 10
+  during a v0.8.8 install + backup restore)* — the app creates three separate
+  `SqliteWalkRepository` instances concurrently (`main.dart`'s app-lifetime `BackupService`,
+  `MapScreen`'s own repo, Settings screen's own `BackupService`), each opening its own independent
+  native SQLite connection to the same `morow.db` file. `singleInstance: false` had been set on
+  this constructor since the very first commit (28 May), originally intended only for test
+  isolation (multiple test cases sharing one `inMemoryDatabasePath` string need separate
+  connections so they don't leak state) — but it applied to the real production file too, where
+  the opposite is needed: one shared, sqflite-cached connection to serialise access.
+  **Symptom, confirmed live via `adb logcat`**: after installing v0.8.8 and restoring from a local
+  backup, the Activity History screen span an indeterminate spinner indefinitely; logs showed
+  repeating `SQLiteDatabaseLockedException: database is locked (code 5 SQLITE_BUSY)` from
+  `BackupService.writeBackupIfConfigured` → `SqliteWalkRepository.listWalks` → `_getDb`, and a
+  live "database has been locked for 0:00:10" warning matching the stuck restore. A force-stop +
+  relaunch cleared the immediate hang (confirmed the restore itself had actually succeeded
+  underneath it — walk history intact, nothing lost), but the underlying race remained.
+  **Fixed**: `SqliteWalkRepository`'s constructor gained a `singleInstance` parameter, now
+  defaulting to `true` (correct for the real shared file); the one test constructing it directly
+  (`walk_repository_test.dart`) explicitly passes `singleInstance: false` to keep its
+  shared-in-memory-path tests isolated from each other, preserving the original intent. All four
+  mandatory checks pass (359 tests, 81.6% coverage). **Not yet released** — logged here pending a
+  v0.8.9 patch; this is a genuine, previously-undetected concurrency bug in the real app, not just
+  a test-config quirk.
+
 - [x] **Recording silently stops mid-walk — likely Android killing the app in the background,
   losing the whole in-progress trace** *(found 2026-07-16, Chris field-testing on Pixel 10, v0.8.0
   — the most severe finding of this session's field test; fixed same day, not yet field-verified)* —

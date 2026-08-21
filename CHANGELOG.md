@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- WALK HISTORY COULD HANG INDEFINITELY DURING A BACKUP RESTORE — the app opens three separate database connections to the same local file (one each for the main map screen, app-lifetime backup writes, and the Settings screen's backup/restore actions), and a stale configuration meant for test isolation let them collide, sometimes locking each other out entirely. Fixed so all three now safely share one connection, matching how the underlying database is supposed to be accessed.
+
 ## [0.8.8] - 2026-08-21
 
 ### Fixed

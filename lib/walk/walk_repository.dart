@@ -59,15 +59,35 @@ abstract interface class WalkRepository {
 }
 
 class SqliteWalkRepository implements WalkRepository {
-  SqliteWalkRepository({String? dbPath, DatabaseFactory? factory})
-    // Dart disallows underscore-prefixed named parameters, so the public
-    // name 'dbPath' cannot be made an initializing formal for '_dbPath'.
+  // singleInstance defaults to true - required for the real on-disk
+  // morow.db, which multiple SqliteWalkRepository instances (main.dart's
+  // app-lifetime BackupService, MapScreen's own repo, Settings screen's own
+  // BackupService) all open concurrently. With singleInstance: true,
+  // sqflite caches and shares one native connection per path across all of
+  // them, serialising access; with singleInstance: false each gets its own
+  // connection, and two connections to the same file can genuinely
+  // deadlock/collide (SQLITE_BUSY), as happened for real on-device
+  // 2026-08-21 during a backup restore. Tests explicitly pass
+  // singleInstance: false because they share one in-memory path
+  // (`inMemoryDatabasePath`) across otherwise-unrelated test cases, and
+  // need each one isolated rather than sharing a cached connection.
+  SqliteWalkRepository({
+    String? dbPath,
+    DatabaseFactory? factory,
+    bool singleInstance = true,
+  }) // Dart disallows underscore-prefixed named parameters, so the public
+    // names 'dbPath'/'singleInstance' cannot be made initializing formals
+    // for '_dbPath'/'_singleInstance'.
     // ignore: prefer_initializing_formals
     : _dbPath = dbPath,
-      _factory = factory ?? databaseFactory;
+       _factory = factory ?? databaseFactory,
+       // Same underscore-prefixed-field limitation as '_dbPath' above.
+       // ignore: prefer_initializing_formals
+       _singleInstance = singleInstance;
 
   final String? _dbPath;
   final DatabaseFactory _factory;
+  final bool _singleInstance;
   Database? _db;
 
   Future<Database> _getDb() async {
@@ -77,7 +97,7 @@ class SqliteWalkRepository implements WalkRepository {
       path,
       options: OpenDatabaseOptions(
         version: 4,
-        singleInstance: false,
+        singleInstance: _singleInstance,
         onCreate: (db, _) => _createSchema(db),
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 2) {
