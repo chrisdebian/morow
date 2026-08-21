@@ -1252,6 +1252,89 @@ void main() {
         expect(find.textContaining("Couldn't load path data"), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'the error banner stays visible well past the old 8-second SnackBar '
+      'timeout - a missed prompt must not leave no visible sign anything '
+      'is wrong',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        when(
+          () => prowRepository.fetchNearby(any()),
+        ).thenAnswer((_) async => null);
+        when(
+          () => walkedWaysRepository.fetchWalkedWayIds(),
+        ).thenAnswer((_) async => {});
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 30));
+        await tester.pump();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a genuine successful fetch hides an actively-showing error banner, '
+      'not just a future dismiss/retry',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'activity_type': 'walker',
+          'access_disclaimer_shown': true,
+        });
+        const surveyed = ProwWay(
+          osmId: 1,
+          designation: ProwDesignation.publicFootpath,
+          points: [LatLng(53, -2), LatLng(53.01, -2)],
+        );
+        var callCount = 0;
+        when(() => prowRepository.fetchNearby(any())).thenAnswer((_) async {
+          callCount++;
+          // Fails on the initial fetch, succeeds on the move-triggered
+          // refetch - no Retry/Dismiss tap in between.
+          return callCount == 1 ? null : [surveyed];
+        });
+        when(
+          () => walkedWaysRepository.fetchWalkedWayIds(),
+        ).thenAnswer((_) async => {});
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.granted);
+        when(
+          () => locationService.getCurrentLocation(),
+        ).thenAnswer((_) async => const LatLng(53, -2));
+        when(
+          () => locationService.getPositionStream(),
+        ).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining("Couldn't load path data"), findsOneWidget);
+
+        controllerOf(tester).move(const LatLng(53.02, -1.97), 16);
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining("Couldn't load path data"), findsNothing);
+      },
+    );
   });
 
   testWidgets('about dialog shows MOROW full name and repo URL', (

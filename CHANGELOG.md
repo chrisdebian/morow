@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- THE "COULDN'T LOAD PATH DATA" PROMPT COULD TIME OUT UNSEEN, LEAVING NO SIGN ANYTHING WAS WRONG — a failed fetch showed a SnackBar that auto-dismissed after 8 seconds regardless of whether the user saw it, after which the map showed no PRoW highlights with nothing on screen to explain why. Replaced with a persistent `MaterialBanner` that stays visible until a subsequent fetch for the current area actually succeeds, not on a fixed timer. Retry and Dismiss behave as before.
+
 ## [0.8.7] - 2026-08-18
 
 ### Fixed

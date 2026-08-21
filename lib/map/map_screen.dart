@@ -270,6 +270,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       return;
     }
     _prowFetchErrorDismissedUntil = null;
+    _hideProwFetchErrorIfShowing();
     setState(() {
       _prowWays = ways;
       // Union, not replace: fetchWalkedWayIds() silently returns an empty
@@ -295,7 +296,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   void _showProwFetchError(VoidCallback onRetry) {
-    // Avoid stacking a fresh snackbar on top of one already showing - map
+    // Avoid stacking a fresh banner on top of one already showing - map
     // panning can retrigger this on every debounced move while the
     // underlying fetch keeps failing, which otherwise makes the message
     // feel like it never goes away.
@@ -307,54 +308,50 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _prowFetchErrorShowing = true;
 
     final messenger = ScaffoldMessenger.of(context);
-    // Matches the colour SnackBarAction uses by default, so these read
-    // correctly against the snackbar's dark surface even though a custom
-    // content widget bypasses SnackBarAction's own styling.
-    final actionColor = Theme.of(context).colorScheme.inversePrimary;
-    final controller = messenger.showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Expanded(
-              child: Text(
-                "Couldn't load path data — OpenStreetMap's map service may "
-                'be busy.',
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                // Reset synchronously rather than waiting for the hide
-                // animation's `closed` future, so a retry that fails
-                // immediately can show its own error rather than being
-                // silently suppressed by the still-closing old one.
-                _prowFetchErrorShowing = false;
-                _prowFetchErrorDismissedUntil = null;
-                messenger.hideCurrentSnackBar();
-                onRetry();
-              },
-              child: Text('Retry', style: TextStyle(color: actionColor)),
-            ),
-            IconButton(
-              icon: Icon(Icons.close, color: actionColor),
-              tooltip: 'Dismiss',
-              onPressed: () {
-                _prowFetchErrorShowing = false;
-                _prowFetchErrorDismissedUntil = DateTime.now().add(
-                  _prowFetchErrorDismissDuration,
-                );
-                messenger.hideCurrentSnackBar();
-              },
-            ),
-          ],
+    // MaterialBanner, unlike SnackBar, has no auto-dismiss timer - it stays
+    // up until a subsequent fetch for the current area actually succeeds
+    // (see the `hideCurrentMaterialBanner()` calls in the fetch success
+    // paths) or the user acts on Retry/Dismiss. A fixed timeout previously
+    // let a missed prompt leave no visible sign anything was wrong.
+    messenger.showMaterialBanner(
+      MaterialBanner(
+        content: const Text(
+          "Couldn't load path data — OpenStreetMap's map service may "
+          'be busy.',
         ),
-        duration: const Duration(seconds: 8),
+        actions: [
+          TextButton(
+            onPressed: () {
+              // Reset synchronously so a retry that fails immediately can
+              // show its own error rather than being suppressed by the
+              // still-open old one.
+              _prowFetchErrorShowing = false;
+              _prowFetchErrorDismissedUntil = null;
+              messenger.hideCurrentMaterialBanner();
+              onRetry();
+            },
+            child: const Text('Retry'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Dismiss',
+            onPressed: () {
+              _prowFetchErrorShowing = false;
+              _prowFetchErrorDismissedUntil = DateTime.now().add(
+                _prowFetchErrorDismissDuration,
+              );
+              messenger.hideCurrentMaterialBanner();
+            },
+          ),
+        ],
       ),
     );
-    unawaited(
-      controller.closed.then((_) {
-        if (mounted) _prowFetchErrorShowing = false;
-      }),
-    );
+  }
+
+  void _hideProwFetchErrorIfShowing() {
+    if (!_prowFetchErrorShowing) return;
+    _prowFetchErrorShowing = false;
+    ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
   }
 
   Future<void> _maybeShowAccessDisclaimer() async {

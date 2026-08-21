@@ -572,7 +572,7 @@ lint and build are clean.
         timeout). 2 new tests added (`map_screen_test.dart`), all 234 tests pass, `flutter
         analyze --fatal-infos` clean, debug build succeeds.
 
-  - [ ] **Follow-up, found 2026-07-16 (Chris, field use on Pixel 10, v0.8.0): the 8-second
+  - [x] **Follow-up, found 2026-07-16 (Chris, field use on Pixel 10, v0.8.0): the 8-second
         SnackBar timeout means a missed prompt leaves no visible sign anything's wrong** —
         confirmed live: fetch failed, the SnackBar showed, timed out unseen, and the map was
         left showing no PRoW highlights at all with nothing on screen to indicate why (looks
@@ -584,7 +584,13 @@ lint and build are clean.
         `SnackBar` which is designed to auto-dismiss) — keep it visible until a subsequent
         fetch for the current area actually succeeds, not merely until the user taps
         Retry/Dismiss, so a retry that fails again re-shows the same persistent state rather
-        than silently clearing. Not yet implemented — logged here for next session.
+        than silently clearing. **Implemented 2026-08-21**: `_showProwFetchError` now calls
+        `messenger.showMaterialBanner(...)` with no auto-dismiss timer; both `_refetchProwData`'s
+        success path and a new `_hideProwFetchErrorIfShowing()` helper explicitly hide the banner
+        the moment a fetch for the current area actually succeeds. Retry/Dismiss behaviour
+        unchanged. Two new tests confirm the banner survives 30s (well past the old 8s timeout)
+        and that a genuine success — not just a Dismiss/Retry tap — hides an actively-showing
+        banner. All 4 mandatory checks pass (359 tests, 81.6% coverage, debug build).
 
 - [x] **A real drive fragmented into 4 separate short recordings, each with an "ended
   unexpectedly" message, despite the process never actually dying** *(found and fixed 2026-08-14,
