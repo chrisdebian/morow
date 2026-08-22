@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-08-22
+
 ### Fixed
 - THE START/STOP RECORDING BUTTON ALWAYS SHOWED A WALKING-PERSON ICON, EVEN WHEN CYCLING, HORSE RIDING, OR DRIVING — the icon is now taken from the currently selected activity type, matching the icon already used to represent each activity elsewhere in the app (in the activity picker itself). The Stop icon while actively recording is unchanged.
 
