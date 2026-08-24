@@ -5,7 +5,20 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-13 (**v0.8.6 released** — the fourth duplicate-upload fix
+\*\*Last updated:\*\* 2026-08-24 (header brought current — v0.8.7 through v0.8.10 had shipped
+without this header being updated to match; see CHANGELOG.md for full detail on each. **v0.8.10**
+(2026-08-22): record-button icon now matches the selected activity type instead of always showing
+a walking person. **v0.8.9** (2026-08-21): fixed a genuine `SQLITE_BUSY` hang during backup
+restore — three separate SQLite connections to the same file, `singleInstance: false` left over
+from test-isolation code applying to the real production database too. **v0.8.8** (2026-08-21):
+the "couldn't load path data" prompt now stays visible until a fetch actually succeeds, instead of
+auto-dismissing after 8s and leaving no sign anything was wrong. **v0.8.7** (2026-08-18): an
+ordinary screen lock/unlock was being misidentified as a dead session and force-finishing +
+uploading the in-progress recording; field-checked over 6 real journeys, no recurrence. Also
+added a **Priority Order** section below, since this roadmap never had one — matching the
+TrailDigi/neomutt pattern.)
+
+Earlier: 2026-08-13 (**v0.8.6 released** — the fourth duplicate-upload fix
 field-confirmed on a real drive, verified at the database level: unique OSM trace ID, zero
 duplicates anywhere in walk history. Closes the recurring duplicate-upload saga.)
 Earlier: 2026-08-12 (a **fourth** duplicate-upload recurrence — this time both prior
@@ -160,6 +173,33 @@ detection quality itself is no longer the binding constraint — real field data
 confirmed paths, 0 Tier 2 candidates in a 2km radius) suggests the confirmed/unconfirmed split
 alone may already be "good enough," pending the three remaining fixes above. 188 tests pass;
 lint and build are clean.
+
+### Priority Order
+
+**New 2026-08-24** — this roadmap never had one (unlike TrailDigi/neomutt); added now per a
+cross-project roadmap scan. Covers genuinely open items only; the huge "Critical — Known Bugs"
+list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
+never deleting), not a queue to work through.
+
+1. **Two small, concrete Phase 2 leftovers, no dependencies on anything else:**
+   - **View a walk's GPX trace on the map** — tap a walk in history to see its route overlaid on
+     the PRoW layer. Requested 2026-07-01 for a real use case (evidence for a council planning
+     department). **Filed twice in this doc** — once under Phase 2 (line ~743, "Tapping a walk in
+     history should show its GPS trace on the map") and once under Phase 3 (line ~1138, "View a
+     walk's GPX trace on the map"), same request, same date, not yet consolidated. Do it once,
+     tick both boxes.
+   - **Account switching — log out of OSM** (line ~891) — no way to log out and switch OSM
+     accounts today. Small, self-contained, found during real field use.
+2. **Phase 2.5's actual remaining gate is outreach, not code.** The map-fundamentals blocker
+   (footway/User-Agent bugs, colour legend, re-fetch on movement, default zoom) was fully cleared
+   2026-07-03 — recruiting 10-20 real testers is Chris's own outreach task (parish walking groups,
+   Ramblers), not something to pick up as a coding session. Once recruitment starts, the
+   "instrument and measure" / "write a validation report" items become live.
+3. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
+   contribution, distribution) is genuinely future work — the project's own phase gating already
+   says Phase 2.5 validation should inform whether Phase 3 proceeds as designed or needs
+   iteration first, so starting Phase 3 code before that feedback exists risks building the wrong
+   thing.
 
 ### Still to be decided in Phase 0
 
