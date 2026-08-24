@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
@@ -9,6 +10,7 @@ import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_repository.dart';
+import 'package:morow/walk/walk_trace_screen.dart';
 
 class _MockWalkRepository extends Mock implements WalkRepository {}
 
@@ -31,6 +33,7 @@ Walk _walk({
   ActivityType activityType = ActivityType.walker,
   DateTime? startedAt,
   DateTime? endedAt,
+  List<WalkPoint>? points,
 }) {
   final start = startedAt ?? DateTime(2026, 5, 28, 9);
   final end = endedAt ?? DateTime(2026, 5, 28, 10, 30);
@@ -39,6 +42,7 @@ Walk _walk({
     activityType: activityType,
     startedAt: start,
     endedAt: end,
+    points: points,
   );
 }
 
@@ -314,6 +318,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('Not yet uploaded — tap to retry'), findsNothing);
       verifyNever(() => uploader.uploadTrace(any()));
+    });
+
+    testWidgets('tapping a walk opens its trace on the map', (tester) async {
+      final walk = _walk(
+        points: [
+          WalkPoint(
+            position: const LatLng(51.5, -2.1),
+            timestamp: DateTime(2026, 5, 28, 9),
+          ),
+          WalkPoint(
+            position: const LatLng(51.51, -2.11),
+            timestamp: DateTime(2026, 5, 28, 9, 5),
+          ),
+        ],
+      );
+      when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(ListTile));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WalkTraceScreen), findsOneWidget);
+    });
+
+    testWidgets('tapping the retry icon does not also open the trace screen', (
+      tester,
+    ) async {
+      final uploader = _MockOsmTraceUploader();
+      when(() => repo.listWalks()).thenAnswer(
+        (_) async => [
+          Walk(
+            id: '1',
+            activityType: ActivityType.walker,
+            startedAt: DateTime(2026),
+          ),
+        ],
+      );
+      when(() => uploader.uploadTrace(any())).thenAnswer((_) async => 42);
+      when(
+        () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
+      ).thenAnswer((_) async {});
+
+      await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Not yet uploaded — tap to retry'));
+      await tester.pump();
+
+      expect(find.byType(WalkTraceScreen), findsNothing);
     });
   });
 

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- TAPPING A WALK IN ACTIVITY HISTORY NOW SHOWS ITS RECORDED ROUTE ON A MAP, INSTEAD OF ONLY EVER BEING VIEWABLE LIVE WHILE RECORDING — opens a read-only map view of that walk's trace with start/end markers, using the GPS points already saved locally.
+
 ## [0.8.10] - 2026-08-22
 
 ### Fixed

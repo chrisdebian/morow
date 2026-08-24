@@ -5,6 +5,7 @@ import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
+import 'package:morow/walk/walk_trace_screen.dart';
 
 class WalkHistoryScreen extends StatefulWidget {
   const WalkHistoryScreen({
@@ -103,6 +104,11 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
               onRetry: widget.traceUploader != null
                   ? () => unawaited(_retry(walks[index]))
                   : null,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => WalkTraceScreen(walk: walks[index]),
+                ),
+              ),
             ),
           );
         },
@@ -148,9 +154,19 @@ String formatWalkDistance(double metres) {
 }
 
 class _WalkTile extends StatelessWidget {
-  const _WalkTile({required this.walk, this.onRetry, this.isRetrying = false});
+  const _WalkTile({
+    required this.walk,
+    this.onRetry,
+    this.onTap,
+    this.isRetrying = false,
+  });
 
   final Walk walk;
+
+  /// Called when the tile itself is tapped (opens the walk's trace on a
+  /// map) — distinct from [onRetry], which only fires on the smaller
+  /// upload-status icon within the tile.
+  final VoidCallback? onTap;
 
   /// Called when the user taps this walk's upload-status icon while it's
   /// [UploadStatus.pending] or [UploadStatus.failed]. `null` disables the
@@ -177,6 +193,7 @@ class _WalkTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (uploadIcon, uploadColor) = _uploadIcon(walk.uploadStatus, scheme);
     return ListTile(
+      onTap: onTap,
       leading: Icon(walk.activityType.icon, color: scheme.primary),
       title: Text(formatWalkDate(walk.startedAt)),
       subtitle: Text('${walk.activityType.displayName}  •  ${walk.score} pts'),

@@ -780,18 +780,19 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       OSM Traces API upload → OSM import. Directly validates the project's core "give back to
       OSM" mission (Part 1 Philosophy), not just the code path in isolation.
 - [x] Walk history screen (list of past walks) — `WalkHistoryScreen`; history icon in MapScreen AppBar; `ActivityType.displayName`/`.icon`; formatter functions; 11 tests (✔ 2026-05-29)
-- [ ] **Tapping a walk in history should show its GPS trace on the map** *(noted 2026-07-23, Chris,
-      while reviewing the field-test findings above)* — checked the code: this genuinely doesn't
-      exist yet. `_WalkTile` in `walk_history_screen.dart` has no tap handler on the tile itself
-      (only the retry icon does anything), and `MapScreen` has no support for rendering a specific
-      past walk's saved points — even though `Walk.points` is already persisted locally via
-      `SqliteWalkRepository`, so the data itself is there, just not surfaced. Real use case beyond
-      general usefulness: this would have made today's tracking-freeze bug much faster to diagnose
-      — being able to tap the walk straight after finishing and see exactly where the trace stopped
-      would have shown the problem immediately, without needing screenshots and `adb`-pulled
-      device screencaps. Not yet scoped in detail (e.g. navigate to MapScreen with a
-      `PolylineLayer` for the selected walk vs. a dedicated read-only detail view) — worth a
-      proper design pass next time this phase is picked up, not a quick bolt-on.
+- [x] **Tapping a walk in history should show its GPS trace on the map** *(noted 2026-07-23,
+      fixed 2026-08-24)* — duplicate of the Phase 3 entry below (same request, same date filed
+      differently); implemented once, both entries ticked. `WalkHistoryScreen`'s `_WalkTile` is
+      now tappable (`ListTile.onTap`, distinct from the retry icon's own inner tap target) and
+      pushes a new, dedicated read-only `WalkTraceScreen` (`lib/walk/walk_trace_screen.dart`) —
+      a plain `FlutterMap` with a `PolylineLayer` for the walk's already-persisted `Walk.points`,
+      green/red start/end `MarkerLayer` markers, and camera fit to the trace's bounds
+      (`CameraFit.coordinates`). No new data source needed — `listWalks()` already eagerly loads
+      each walk's points. A walk with fewer than 2 points shows a plain empty state instead of a
+      broken/empty map. 7 new tests (`walk_trace_screen_test.dart`) plus 2 in
+      `walk_history_screen_test.dart` covering the tap-to-navigate wiring and that the retry
+      icon's tap doesn't also trigger navigation; 365 tests pass, 82.0% coverage, `flutter
+      analyze --fatal-infos` clean, debug build succeeds.
 - [x] **Upload queue and status indicator** — all 5 steps complete; history shows cloud icons per walk (✔ 2026-06-01)
       state (Queued / Uploading / Complete / Failed). *(Correction, 2026-07-07: the line above
       originally said "retry automatically on reconnect" — that's not what Step 4 actually
@@ -1162,16 +1163,12 @@ Goal: Points, bonuses, and basic profile. Drives the core engagement loop.
       setting off. Exact treatment TBD in the Phase 3 design pass.
 - [ ] User profile / points total with per-activity breakdown
 - [ ] Walk history with points earned
-- [ ] **View a walk's GPX trace on the map** *(requested 2026-07-01, field testing)* — tap a walk
-      in `WalkHistoryScreen` to open a map view showing that walk's recorded trace overlaid on the
-      PRoW/OSM layer, rather than only ever seeing the route live while actively recording it.
-      Chris's use case: sharing a walked route with a council planning department as supporting
-      evidence (e.g. proving a path was actually walked, or showing where an obstruction was
-      encountered) — the trace needs to be clearly presentable, not just technically viewable.
-      Data already exists locally (`walk_points` table via `SqliteWalkRepository`); this is a new
-      screen/route, not a new data source. Consider whether a static "share as image" or PDF
-      export matters more than in-app viewing alone for the council use case — worth clarifying
-      with Chris before scoping the UI.
+- [x] **View a walk's GPX trace on the map** *(requested 2026-07-01, fixed 2026-08-24)* — see the
+      Phase 2 entry above for the implementation (this was the same request, filed twice under two
+      phases). **Not yet done**: the council-evidence use case specifically — a static "share as
+      image" or PDF export. The shipped version is in-app viewing only (plain `FlutterMap`, no
+      PRoW/OSM overlay layer), which covers the general "see where I went" need but not yet the
+      "produce something to send a council" need. Worth a separate pass if that's still wanted.
 - [ ] (TBD) Leaderboard — to be decided; privacy implications to consider
 - [ ] (TBD) Badges / achievements
 - [ ] Public contribution stats API endpoint (`/api/v1/stats?period=monthly`) —
