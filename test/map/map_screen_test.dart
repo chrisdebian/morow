@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/councildata/council_way.dart';
 import 'package:morow/councildata/council_way_repository.dart';
@@ -35,6 +36,8 @@ class MockCouncilWayRepository extends Mock implements CouncilWayRepository {}
 
 class MockBackupService extends Mock implements BackupService {}
 
+class MockOsmAuthService extends Mock implements OsmAuthService {}
+
 void main() {
   late MockLocationService locationService;
   late MockProwRepository prowRepository;
@@ -43,6 +46,7 @@ void main() {
   late MockWalkedWaysRepository walkedWaysRepository;
   late MockCouncilWayRepository councilWayRepository;
   late MockBackupService backupService;
+  late MockOsmAuthService authService;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({'access_disclaimer_shown': true});
@@ -108,6 +112,13 @@ void main() {
     // pattern.
     backupService = MockBackupService();
     when(backupService.isConfigured).thenAnswer((_) async => false);
+    // Same reasoning as backupService above — without this, the Settings
+    // screen MapScreen navigates to defaults to a real OsmAuthService, which
+    // hits real (unavailable-in-test) flutter_secure_storage platform
+    // channels and hangs pumpAndSettle. See settings_screen_test.dart for
+    // the same pattern.
+    authService = MockOsmAuthService();
+    when(() => authService.isLoggedIn).thenAnswer((_) async => false);
   });
 
   setUpAll(() {
@@ -145,6 +156,7 @@ void main() {
     walkedWaysRepository: walkedWaysRepository,
     councilWayRepository: councilWayRepository,
     backupService: backupService,
+    authService: authService,
   );
 
   MapScreen widgetWithCouncilGapLayer() => MapScreen(
@@ -156,6 +168,7 @@ void main() {
     councilWayRepository: councilWayRepository,
     councilGapLayerEnabled: true,
     backupService: backupService,
+    authService: authService,
   );
 
   testWidgets('shows map when permission granted and location returned', (

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:morow/auth/login_screen.dart';
+import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/settings/settings_screen.dart';
@@ -10,15 +12,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockBackupService extends Mock implements BackupService {}
 
-/// A [SettingsScreen] with a stubbed, not-configured [BackupService] — these
-/// tests are about activity type, not backup; without this, the widget's
-/// default `BackupService` would hit real (unavailable-in-test) SAF platform
+class _MockOsmAuthService extends Mock implements OsmAuthService {}
+
+/// A [SettingsScreen] with a stubbed, not-configured [BackupService] and a
+/// stubbed, signed-out [OsmAuthService] — these tests are about activity
+/// type, not backup or OSM sign-in; without this, the widget's real
+/// defaults would hit real (unavailable-in-test) SAF/secure-storage platform
 /// channels during `_load()` and hang. See test/backup/ for backup-specific
-/// coverage.
-Widget _settingsScreen() {
+/// coverage and the 'OSM account section' group below for sign-in coverage.
+Widget _settingsScreen({OsmAuthService? authService}) {
   final backupService = _MockBackupService();
   when(backupService.isConfigured).thenAnswer((_) async => false);
-  return MaterialApp(home: SettingsScreen(backupService: backupService));
+  return MaterialApp(
+    home: SettingsScreen(
+      backupService: backupService,
+      authService: authService ?? _signedOutAuth(),
+    ),
+  );
+}
+
+/// A stubbed, signed-out [OsmAuthService] — used by every backup-section
+/// test below, none of which care about OSM sign-in state, for the same
+/// hang-avoidance reason as [_settingsScreen]'s own default.
+OsmAuthService _signedOutAuth() {
+  final auth = _MockOsmAuthService();
+  when(() => auth.isLoggedIn).thenAnswer((_) async => false);
+  return auth;
 }
 
 void main() {
@@ -123,7 +142,12 @@ void main() {
       when(backupService.isConfigured).thenAnswer((_) async => false);
 
       await tester.pumpWidget(
-        MaterialApp(home: SettingsScreen(backupService: backupService)),
+        MaterialApp(
+          home: SettingsScreen(
+            backupService: backupService,
+            authService: _signedOutAuth(),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -139,7 +163,12 @@ void main() {
       when(backupService.isConfigured).thenAnswer((_) async => true);
 
       await tester.pumpWidget(
-        MaterialApp(home: SettingsScreen(backupService: backupService)),
+        MaterialApp(
+          home: SettingsScreen(
+            backupService: backupService,
+            authService: _signedOutAuth(),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -157,7 +186,12 @@ void main() {
         when(backupService.writeBackupIfConfigured).thenAnswer((_) async {});
 
         await tester.pumpWidget(
-          MaterialApp(home: SettingsScreen(backupService: backupService)),
+          MaterialApp(
+            home: SettingsScreen(
+              backupService: backupService,
+              authService: _signedOutAuth(),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -183,7 +217,12 @@ void main() {
         when(backupService.configureFolder).thenAnswer((_) async => false);
 
         await tester.pumpWidget(
-          MaterialApp(home: SettingsScreen(backupService: backupService)),
+          MaterialApp(
+            home: SettingsScreen(
+              backupService: backupService,
+              authService: _signedOutAuth(),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -209,7 +248,12 @@ void main() {
         );
 
         await tester.pumpWidget(
-          MaterialApp(home: SettingsScreen(backupService: backupService)),
+          MaterialApp(
+            home: SettingsScreen(
+              backupService: backupService,
+              authService: _signedOutAuth(),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -236,7 +280,12 @@ void main() {
         );
 
         await tester.pumpWidget(
-          MaterialApp(home: SettingsScreen(backupService: backupService)),
+          MaterialApp(
+            home: SettingsScreen(
+              backupService: backupService,
+              authService: _signedOutAuth(),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -272,7 +321,12 @@ void main() {
         ).thenAnswer((_) async => 1);
 
         await tester.pumpWidget(
-          MaterialApp(home: SettingsScreen(backupService: backupService)),
+          MaterialApp(
+            home: SettingsScreen(
+              backupService: backupService,
+              authService: _signedOutAuth(),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -312,7 +366,12 @@ void main() {
         );
 
         await tester.pumpWidget(
-          MaterialApp(home: SettingsScreen(backupService: backupService)),
+          MaterialApp(
+            home: SettingsScreen(
+              backupService: backupService,
+              authService: _signedOutAuth(),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -324,6 +383,108 @@ void main() {
         await tester.pumpAndSettle();
 
         verifyNever(() => backupService.restoreWalks(any()));
+      },
+    );
+  });
+
+  group('OSM account section', () {
+    testWidgets(
+      'shows "Not signed in" with no log-out button when signed out',
+      (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(_settingsScreen());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Not signed in'), findsOneWidget);
+        expect(find.text('Log out'), findsNothing);
+      },
+    );
+
+    testWidgets('shows "Signed in" with a Log out button when signed in', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = _MockOsmAuthService();
+      when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+
+      await tester.pumpWidget(_settingsScreen(authService: auth));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Signed in'), findsOneWidget);
+      expect(find.text('Log out'), findsOneWidget);
+    });
+
+    testWidgets('tapping Log out asks for confirmation before doing anything', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = _MockOsmAuthService();
+      when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+      when(auth.logout).thenAnswer((_) async {});
+
+      await tester.pumpWidget(_settingsScreen(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Log out'));
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Log out of OpenStreetMap?'), findsOneWidget);
+      verifyNever(auth.logout);
+    });
+
+    testWidgets('cancelling the confirmation does not log out', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = _MockOsmAuthService();
+      when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+      when(auth.logout).thenAnswer((_) async {});
+
+      await tester.pumpWidget(_settingsScreen(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Log out'));
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      verifyNever(auth.logout);
+      expect(find.text('Signed in'), findsOneWidget);
+    });
+
+    testWidgets(
+      'confirming Log out clears the session and returns to sign-in',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final auth = _MockOsmAuthService();
+        when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+        when(auth.logout).thenAnswer((_) async {});
+
+        await tester.pumpWidget(_settingsScreen(authService: auth));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Log out'));
+        await tester.tap(find.text('Log out'));
+        await tester.pumpAndSettle();
+        // Two "Log out" texts exist now (the ListTile button behind the
+        // dialog, and the dialog's own confirm action) — target the
+        // dialog's explicitly.
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Log out'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        verify(auth.logout).called(1);
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(find.byType(SettingsScreen), findsNothing);
       },
     );
   });

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:morow/auth/login_screen.dart';
+import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/onboarding/activity_type_picker.dart';
@@ -8,13 +10,18 @@ import 'package:morow/walk/walk_repository.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Settings screen — activity type, local backup, and app version. Natural
-/// home for the deferred units and accessibility preferences once those are
-/// designed.
+/// Settings screen — activity type, local backup, OSM account, and app
+/// version. Natural home for the deferred units and accessibility
+/// preferences once those are designed.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, this._backupService});
+  const SettingsScreen({super.key, this._backupService, this._authService});
 
   final BackupService? _backupService;
+
+  /// Injectable for tests — defaults to a real [OsmAuthService] otherwise,
+  /// matching the pattern already used for [_backupService] and for
+  /// [OsmAuthService] injection in `_StartupRouter` (main.dart).
+  final OsmAuthService? _authService;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -24,12 +31,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final BackupService _backupService =
       widget._backupService ??
       BackupService(walkRepository: SqliteWalkRepository());
+  late final OsmAuthService _authService =
+      widget._authService ?? OsmAuthService();
 
   ActivityType? _selected;
   bool _loading = true;
   String _version = '';
   bool _backupConfigured = false;
   bool _backupBusy = false;
+  bool _loggedIn = false;
+  bool _logoutBusy = false;
 
   @override
   void initState() {
@@ -41,13 +52,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = await SharedPreferences.getInstance();
     final info = await PackageInfo.fromPlatform();
     final backupConfigured = await _backupService.isConfigured();
+    final loggedIn = await _authService.isLoggedIn;
     if (!mounted) return;
     setState(() {
       _selected = ActivityType.fromPrefs(prefs.getString(kActivityTypeKey));
       _version = info.version;
       _backupConfigured = backupConfigured;
+      _loggedIn = loggedIn;
       _loading = false;
     });
+  }
+
+  Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out of OpenStreetMap?'),
+        content: const Text(
+          'You will need to sign in again to keep uploading walks. Your '
+          'walk history on this device is kept either way, so a different '
+          'person can sign in with their own OpenStreetMap account.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _logoutBusy = true);
+    await _authService.logout();
+    if (!mounted) return;
+    unawaited(
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+        (route) => false,
+      ),
+    );
   }
 
   Future<void> _select(ActivityType type) async {
@@ -226,6 +274,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: _backupBusy
                           ? null
                           : () => unawaited(_restoreFromFolder()),
+                    ),
+                    const SizedBox(height: 8),
+                    const Divider(),
+                    const Text(
+                      'OpenStreetMap account',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        _loggedIn
+                            ? Icons.check_circle
+                            : Icons.account_circle_outlined,
+                      ),
+                      title: Text(
+                        _loggedIn ? 'Signed in' : 'Not signed in',
+                      ),
+                      trailing: _loggedIn
+                          ? TextButton(
+                              onPressed: _logoutBusy
+                                  ? null
+                                  : () => unawaited(_logout()),
+                              child: _logoutBusy
+                                  ? const SizedBox(
+                                      height: 16,
+                                      width: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text('Log out'),
+                            )
+                          : null,
                     ),
                     const SizedBox(height: 8),
                     const Divider(),

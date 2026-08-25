@@ -181,20 +181,17 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
-1. **Two small, concrete Phase 2 leftovers, no dependencies on anything else:**
-   - **View a walk's GPX trace on the map** — tap a walk in history to see its route overlaid on
-     the PRoW layer. Requested 2026-07-01 for a real use case (evidence for a council planning
-     department). **Filed twice in this doc** — once under Phase 2 (line ~743, "Tapping a walk in
-     history should show its GPS trace on the map") and once under Phase 3 (line ~1138, "View a
-     walk's GPX trace on the map"), same request, same date, not yet consolidated. Do it once,
-     tick both boxes.
-   - **Account switching — log out of OSM** (line ~891) — no way to log out and switch OSM
-     accounts today. Small, self-contained, found during real field use.
-2. **Phase 2.5's actual remaining gate is outreach, not code.** The map-fundamentals blocker
+1. ~~Two small, concrete Phase 2 leftovers~~ — **both done.**
+   - ~~View a walk's GPX trace on the map~~ — shipped 2026-08-24 (`468b0f5`).
+   - ~~Account switching — log out of OSM~~ — shipped 2026-08-25.
+2. **The actual remaining gate is outreach, not code.** The map-fundamentals blocker
    (footway/User-Agent bugs, colour legend, re-fetch on movement, default zoom) was fully cleared
    2026-07-03 — recruiting 10-20 real testers is Chris's own outreach task (parish walking groups,
    Ramblers), not something to pick up as a coding session. Once recruitment starts, the
-   "instrument and measure" / "write a validation report" items become live.
+   "instrument and measure" / "write a validation report" items become live. No other small,
+   self-contained code items remain queued as of 2026-08-25 — check the Technical Debt section and
+   the Critical — Known Bugs list for anything freshly reported before assuming there's nothing
+   left to pick up.
 3. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
    contribution, distribution) is genuinely future work — the project's own phase gating already
    says Phase 2.5 validation should inform whether Phase 3 proceeds as designed or needs
@@ -916,13 +913,19 @@ Goal: Users can walk a path, record a GPS trace, and upload it to OSM.
       `flutter build apk --debug`. Units preference and accessibility toggles remain deferred
       (not designed yet) — this Settings screen is their natural future home, per the original
       note, but out of scope for this minimal pass.
-- [ ] **Account switching — log out of OSM** *(noted 2026-07-01)* — no way to log out of the
-      OSM OAuth session currently exists. Motivating case: one device shared between different
-      family members, each with their own OSM account — needs a clean log-out (clearing the
-      stored OAuth token) so a different person can log back in with their own credentials.
-      Natural home is the Settings screen alongside the activity-type picker. Needs a decision
-      on what happens to locally-cached walk data belonging to the previous account when
-      switching (keep, or scope to account?).
+- [x] **Account switching — log out of OSM** *(noted 2026-07-01, done 2026-08-25)* — added an
+      "OpenStreetMap account" section to Settings, alongside the activity-type picker, showing
+      sign-in state with a Log out button (confirmation dialog first, then clears the stored OAuth
+      token and returns to the sign-in screen). `OsmAuthService.logout()` already existed — the
+      gap was purely the missing UI. **Decision on local data**: kept as-is on logout, not scoped
+      per account — the walk schema has no per-account column to scope by, and adding one is out
+      of scope for this "small, self-contained" item; a different person signing in on a shared
+      device sees the existing walk history rather than a blank slate. `SettingsScreen`/`MapScreen`
+      both gained an injectable `authService` param matching the existing `backupService` pattern,
+      needed so 10 existing tests that navigate through Settings didn't start hitting real
+      `flutter_secure_storage` platform channels. 5 new widget tests (not-signed-in state,
+      signed-in + button, confirmation dialog, cancel, confirm-clears-and-navigates); 370 tests
+      passing, 83.4% coverage; verified via `flutter build apk --debug`.
 
 ---
 
