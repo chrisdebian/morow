@@ -1532,6 +1532,34 @@ recruitment itself.*
         explicitly (`OGL-3.0` for both — Wiltshire direct, Shropshire via a derived-data exemption,
         see [[project_prow_open_data]]). Two new test assertions added, full 76-test backend suite
         and ruff both clean. Verified against the local dev database.
+      - [x] **Third council ingestion script built: North Somerset (2026-07-27).**
+        `scripts/ingest_north_somerset.py` + `tests/test_ingest_north_somerset.py`, same
+        static-shapefile shape as Shropshire (Aaron Jones, GIS Manager, confirmed 2026-07-27 no
+        live API yet, reviewing WFS/National Data Library options with no timeline). `RouteCode`
+        verified 100% unique (3,232/3,232) and identical to `KeyID`; `PROW_Ref` groups segments
+        the same way Shropshire's `PathCode` does (847 distinct refs across 3,232 segments, 415
+        shared by more than one).
+      - [x] **Real bug found and fixed 2026-08-25, while scoping a Shropshire MapRoulette
+        challenge for [[project_prow_open_data]]: `ingest_shropshire.py` and
+        `ingest_north_somerset.py` both stored `geometry_json` at the wrong nesting depth.**
+        `ingest_wiltshire.py` stores ArcGIS's own `paths` field directly — genuinely
+        `list[list[[lon,lat]]]` (a list of paths, since ArcGIS polylines can be multi-part) — and
+        every downstream consumer (`osm_gap_finder.py`, `cluster_by_settlement.py` in
+        `prow-open-data/scripts/`) was written and tested only against that shape. Both
+        shapefile-based scripts instead stored the flat per-record point list directly
+        (`list[[lon,lat]]`, one level shallower), since `pyshp` naturally yields one simple
+        LineString per record with no multi-part wrapping — internally correct for their own
+        source data, but inconsistent with the column's established contract. Surfaced as a hard
+        `TypeError` the first time `osm_gap_finder.py` was pointed at Shropshire's freshly
+        ingested data (`'float' object is not subscriptable` inside `cell_for()`, since it read a
+        raw `lon` where a `[lon, lat]` pair was expected). No live consumer (MOROW's own map layer
+        doesn't read `geometry_json` yet, confirmed via a full `lib/` grep) was broken by this,
+        but any future one would have been. Fixed by wrapping both scripts' point lists in an
+        outer list (`[points_wgs84]`), matching Wiltshire's convention exactly; both test files'
+        shape assertions updated to match (`geometry_json[0]` → `geometry_json[0][0]` etc.). Full
+        83-test backend suite and ruff both clean; re-ran `ingest_shropshire.py` against the real
+        14,053-record file to correct the already-ingested rows in the local dev database
+        (upsert via `ON CONFLICT`, confirmed via direct query).
 - [x] **Council data licensing "Info" page** *(Chris's own idea, noted 2026-07-12, implemented same
       day)* — an in-app
       page listing which UK councils have released their Rights of Way data under an

@@ -97,7 +97,11 @@ def normalise(record: dict, points_bng: list[tuple[float, float]]) -> dict | Non
         # "0000/1/1" (Footpath) and "0000/1/3" (Bridleway).
         "prow_ref": record.get("PathCode"),
         "designation": designation,
-        "geometry_json": points_wgs84,
+        # Wrapped in an outer list to match Wiltshire's geometry_json convention
+        # (a list of paths, even when there's only one) — ArcGIS's own "paths"
+        # shape is genuinely multi-path, and every consumer (osm_gap_finder.py,
+        # cluster_by_settlement.py) is written against that shape.
+        "geometry_json": [points_wgs84],
         "bbox_min_lon": min_lon,
         "bbox_min_lat": min_lat,
         "bbox_max_lon": max_lon,

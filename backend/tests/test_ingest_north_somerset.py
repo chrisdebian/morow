@@ -52,7 +52,7 @@ def test_normalise_reprojects_bng_to_wgs84() -> None:
     row = normalise(record, [(348663.41, 159269.87)])
 
     assert row is not None
-    lon, lat = row["geometry_json"][0]
+    lon, lat = row["geometry_json"][0][0]
     assert lon == pytest.approx(-2.738218, abs=1e-5)
     assert lat == pytest.approx(51.330195, abs=1e-5)
 
@@ -69,7 +69,7 @@ def test_normalise_maps_fields_correctly() -> None:
     assert row["designation"] == "public_bridleway"
     assert row["licence"] == "OGL-3.0"
     assert "Crown copyright" in row["attribution"]
-    assert len(row["geometry_json"]) == 2
+    assert len(row["geometry_json"][0]) == 2
 
 
 def test_normalise_skips_features_with_no_geometry() -> None:
