@@ -2134,6 +2134,19 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   (still just a warning), but worth tracking — check each plugin's changelog for a Built-in-Kotlin-
   compatible version next time this project is touched.
 
+### CI (found 2026-08-25, while verifying the OSM log-out commit's own CI status)
+
+- [ ] **"Backend — lint, tests, import check" has been failing since 2026-07-27** (commit
+  `93e53f3a` onward, confirmed via the Codeberg Actions run history) — real `ruff` findings
+  (`B008` `Depends()` used directly in a function default, `DTZ007` a naive-datetime
+  construction) in `app/routers/auth.py`, `council_data.py`, `stats.py`, `users.py`. Not caused
+  by, or touched by, the 2026-08-25 session's `042d1bb`/`22e04d6` commits — flagged here rather
+  than fixed as a drive-by, since none of the affected files were part of that session's work.
+- [ ] **"Build debug APK" is intermittently flaky**, alternating success/failure across unrelated
+  commits over several weeks with no consistent correlation to what changed — not yet
+  root-caused. Worth a dedicated investigation session (start with a job-log diff between a
+  passing and failing run on adjacent commits) rather than chasing it reactively.
+
 ### Open bugs (found 2026-08-06, real-world field test of the not-yet-released incremental-persistence fix)
 
 - [x] **`_retryPendingUploads()` never retries a walk stuck at `UploadStatus.uploading`** —
