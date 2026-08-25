@@ -5,7 +5,13 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-24 (header brought current — v0.8.7 through v0.8.10 had shipped
+\*\*Last updated:\*\* 2026-08-25 (**OSM account log-out shipped** — Settings gained a sign-out
+option with confirmation dialog, closing the roadmap's Priority Order item 1; only tester outreach
+remains queued, no more code items. Pre-existing CI debt flagged (not caused by this change):
+"Backend — lint, tests, import check" failing since 2026-07-27, "Build debug APK" intermittently
+flaky — see the Technical Debt section. Two unreleased commits now on `main`: walk-trace-on-map
+and this log-out feature.)
+Previously (2026-08-24): header brought current — v0.8.7 through v0.8.10 had shipped
 without this header being updated to match; see CHANGELOG.md for full detail on each. **v0.8.10**
 (2026-08-22): record-button icon now matches the selected activity type instead of always showing
 a walking person. **v0.8.9** (2026-08-21): fixed a genuine `SQLITE_BUSY` hang during backup
