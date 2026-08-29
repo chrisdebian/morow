@@ -2168,10 +2168,31 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   extraction) naive-datetime construction, fixed with `.replace(tzinfo=timezone.utc)`. All 83
   backend tests, `ruff check`, `ruff format --check`, the import check, the Alembic
   migration-parse check, and `pip-audit` verified clean in a fresh venv matching CI exactly.
-- [ ] **"Build debug APK" is intermittently flaky**, alternating success/failure across unrelated
-  commits over several weeks with no consistent correlation to what changed — not yet
-  root-caused. Worth a dedicated investigation session (start with a job-log diff between a
-  passing and failing run on adjacent commits) rather than chasing it reactively.
+- [x] **"Build debug APK" intermittent flakiness investigated 2026-08-29** — two separate things
+  found, one already-known, one new.
+  - The specific failure traced (2026-08-25 run, commit `ef61af7b`) was the same self-hosted-
+    runner **suspend-mid-job pattern already documented for TrailDigi/PillarPoint** in
+    `project_traildigi_runner` memory — the local `journalctl` for `forgejo-runner-morow.service`
+    showed total silence from 22:05 to past 23:35 BST, and the system-wide journal showed the
+    machine suspended at 22:30:08, ~26 minutes into the job, with no resume logged before the job
+    eventually finished around 23:30. The runner's `systemd-inhibit --mode=block` guard (meant to
+    prevent exactly this) didn't hold this time — same open reliability gap already tracked
+    cross-project, not new, not re-solved here.
+  - **New, independent, and fixed**: the self-hosted `build-debug-apk` job (and `release.yml`'s
+    `release-apk` job, same pattern) downloaded a fresh Flutter SDK tarball from Google on every
+    single run and extracted it straight into `$HOME` — which is Chris's actual local Flutter SDK
+    install (`which flutter` → `/home/chris/flutter/bin/flutter`), silently overwritten by CI on
+    every push. Same collision bug already fixed for PillarPoint/TrailDigi, never applied here.
+    Fixed in both workflow files: version-scoped `git clone --depth 1 --branch` into
+    `${RUNNER_TOOL_CACHE:-$HOME}/morow-flutter-sdk-${FLUTTER_VERSION}`, skipped if it already
+    exists — matching PillarPoint's exact proven pattern.
+  - **Also found and fixed while in this file**: `.flutter-version` still pinned `3.44.0`, even
+    though the 2026-08-10 Gradle-cache-corruption fix above says the upgrade to `3.44.9` was
+    "done" — it was done locally (`flutter --version` confirms 3.44.9 active) but never
+    propagated to the file CI actually reads, so CI had silently been building against a stale
+    version this whole time. Bumped to `3.44.9`. Verified clean on the now-current version:
+    `dart format`, `flutter analyze --fatal-infos`, all 370 tests, coverage 83.4% (well above the
+    75% gate), and a real `flutter build apk --debug` all pass.
 
 ### Open bugs (found 2026-08-06, real-world field test of the not-yet-released incremental-persistence fix)
 

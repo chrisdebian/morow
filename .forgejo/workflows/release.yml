@@ -25,11 +25,18 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up Flutter
+        # Version-scoped, skip-if-exists cache — same self-hosted-runner collision fix as
+        # ci.yml's "Build debug APK" job (see comment there for the full story). This job
+        # also runs on ubuntu-latest (self-hosted), so the same "$HOME/flutter" overwrite
+        # applied here too.
         run: |
           FLUTTER_VERSION=$(cat .flutter-version)
-          curl -fsSL --connect-timeout 30 --retry 3 --retry-connrefused "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
-          tar -xf /tmp/flutter.tar.xz -C "$HOME"
-          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          FLUTTER_SDK="${RUNNER_TOOL_CACHE:-$HOME}/morow-flutter-sdk-${FLUTTER_VERSION}"
+          if [ ! -d "$FLUTTER_SDK" ]; then
+            git clone --depth 1 --branch "$FLUTTER_VERSION" \
+              https://github.com/flutter/flutter.git "$FLUTTER_SDK"
+          fi
+          echo "${FLUTTER_SDK}/bin" >> "${GITHUB_PATH}"
 
       - name: Install dependencies
         run: flutter pub get
