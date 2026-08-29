@@ -22,7 +22,7 @@ def _parse_period(period: str | None) -> tuple[datetime, datetime, str]:
         year, month = now.year, now.month
     else:
         try:
-            parsed = datetime.strptime(period, "%Y-%m")
+            parsed = datetime.strptime(period, "%Y-%m").replace(tzinfo=timezone.utc)
             year, month = parsed.year, parsed.month
         except ValueError:
             raise HTTPException(

@@ -6,7 +6,6 @@ import pytest
 from fastapi import HTTPException, status
 from httpx import AsyncClient
 
-
 EXCHANGE_URL = "/api/v1/auth/exchange"
 
 _VALID_OSM_USER = {"id": 123456, "display_name": "TestUser"}

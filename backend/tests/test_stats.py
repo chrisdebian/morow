@@ -71,13 +71,13 @@ def _fake_pool_with_stats(
         async def fetch(self, query: str, *args: object) -> list:
             return activities
 
-        def transaction(self):  # noqa: ANN201
+        def transaction(self):
             from tests.conftest import _FakeTransaction
 
             return _FakeTransaction()
 
     class _MultiPool:
-        def acquire(self):  # noqa: ANN201
+        def acquire(self):
             return _Ctx()
 
     class _Ctx:

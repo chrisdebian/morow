@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+
 from .database import close_pool
-from .routers import auth, walks, ways, stats, users, council_data
+from .routers import auth, council_data, stats, users, walks, ways
 
 
 @asynccontextmanager

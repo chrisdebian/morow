@@ -2,8 +2,8 @@
 
 from datetime import datetime, timedelta, timezone
 
-from jose import JWTError, jwt
 from fastapi import HTTPException, status
+from jose import JWTError, jwt
 
 from ..config import get_settings
 

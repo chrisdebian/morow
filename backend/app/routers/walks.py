@@ -51,33 +51,32 @@ async def submit_walk(
     breakdown: list[PointsBreakdownItem] = []
     total_points = 0
 
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            await conn.execute(
-                """
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute(
+            """
                 INSERT INTO walks (walk_id, user_id, activity,
                                    started_at, ended_at, distance_m, osm_trace_id)
                 VALUES ($1, $2, $3, $4, $5, $6, $7)
                 """,
-                body.walk_id,
-                user_id,
-                body.activity,
-                body.started_at,
-                body.ended_at,
-                body.distance_m,
-                body.osm_trace_id,
+            body.walk_id,
+            user_id,
+            body.activity,
+            body.started_at,
+            body.ended_at,
+            body.distance_m,
+            body.osm_trace_id,
+        )
+
+        for way in body.ways:
+            row = await conn.fetchrow(
+                "SELECT walk_count FROM ways WHERE osm_way_id = $1",
+                way.osm_way_id,
             )
+            prior_count: int = row["walk_count"] if row else 0
+            multiplier, reason = _tier(prior_count)
 
-            for way in body.ways:
-                row = await conn.fetchrow(
-                    "SELECT walk_count FROM ways WHERE osm_way_id = $1",
-                    way.osm_way_id,
-                )
-                prior_count: int = row["walk_count"] if row else 0
-                multiplier, reason = _tier(prior_count)
-
-                await conn.execute(
-                    """
+            await conn.execute(
+                """
                     INSERT INTO ways (osm_way_id, designation, walk_count,
                                      last_walked_at, first_walked_at, first_walked_by)
                     VALUES ($1, $2, 1, now(), now(), $3)
@@ -87,41 +86,41 @@ async def submit_walk(
                             first_walked_at  = COALESCE(ways.first_walked_at, now()),
                             first_walked_by  = COALESCE(ways.first_walked_by, $3)
                     """,
-                    way.osm_way_id,
-                    way.designation,
-                    user_id,
-                )
+                way.osm_way_id,
+                way.designation,
+                user_id,
+            )
 
-                await conn.execute(
-                    """
+            await conn.execute(
+                """
                     INSERT INTO walk_ways (walk_id, osm_way_id, distance_m)
                     VALUES ($1, $2, $3)
                     """,
-                    body.walk_id,
-                    way.osm_way_id,
-                    way.distance_m,
-                )
+                body.walk_id,
+                way.osm_way_id,
+                way.distance_m,
+            )
 
-                points = _way_points(way.distance_m) * multiplier
-                if points > 0:
-                    await conn.execute(
-                        """
+            points = _way_points(way.distance_m) * multiplier
+            if points > 0:
+                await conn.execute(
+                    """
                         INSERT INTO points_events
                             (user_id, walk_id, osm_way_id, points, reason)
                         VALUES ($1, $2, $3, $4, $5)
                         """,
-                        user_id,
-                        body.walk_id,
-                        way.osm_way_id,
-                        points,
-                        reason,
+                    user_id,
+                    body.walk_id,
+                    way.osm_way_id,
+                    points,
+                    reason,
+                )
+                breakdown.append(
+                    PointsBreakdownItem(
+                        osm_way_id=way.osm_way_id, points=points, reason=reason
                     )
-                    breakdown.append(
-                        PointsBreakdownItem(
-                            osm_way_id=way.osm_way_id, points=points, reason=reason
-                        )
-                    )
-                    total_points += points
+                )
+                total_points += points
 
     return WalkSubmitResponse(
         walk_id=body.walk_id,

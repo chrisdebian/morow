@@ -1,7 +1,7 @@
 """Auth router — OSM token exchange for a MOROW JWT."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
 from asyncpg import Pool
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..database import get_pool
 from ..models.schemas import OsmTokenExchangeRequest, TokenResponse

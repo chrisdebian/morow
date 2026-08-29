@@ -1,0 +1,15 @@
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+# Explicit individual rule codes, not letter-prefix categories: broad categories (e.g.
+# "B", "RUF") pull in siblings we don't want — B904 (raise-from) and RUF002/RUF003
+# (flagging deliberate typographic characters like × and – in docstrings/comments as
+# "ambiguous") were never part of this codebase's actual lint bar.
+#
+# Selected explicitly, not left to ruff's own default set: that default has changed
+# between ruff releases (confirmed 2026-08-29 — a fresh install pulled in a much
+# broader rule set than the one CI was actually passing against), and requirements.txt
+# only pins `ruff>=0.8,<1.0`, so every CI run installs whatever is currently newest. An
+# explicit select here means a future ruff upgrade can't silently start failing CI again.
+select = ["E4", "E7", "E9", "F", "I", "DTZ007", "SIM117", "RUF100", "PYI034"]

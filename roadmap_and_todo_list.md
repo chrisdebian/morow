@@ -5,7 +5,11 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-25 (**OSM account log-out shipped** — Settings gained a sign-out
+\*\*Last updated:\*\* 2026-08-29 (**Backend CI lint failure fixed** — root cause was an unpinned
+`ruff` version range letting ruff's own default rule set drift under CI; added an explicit rule
+selection in `backend/pyproject.toml` plus the real fixes it surfaced. See Technical Debt for
+full detail. "Build debug APK" flakiness still open, not investigated this session.)
+Previously (2026-08-25): **OSM account log-out shipped** — Settings gained a sign-out
 option with confirmation dialog, closing the roadmap's Priority Order item 1; only tester outreach
 remains queued, no more code items. Pre-existing CI debt flagged (not caused by this change):
 "Backend — lint, tests, import check" failing since 2026-07-27, "Build debug APK" intermittently
@@ -2142,12 +2146,28 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### CI (found 2026-08-25, while verifying the OSM log-out commit's own CI status)
 
-- [ ] **"Backend — lint, tests, import check" has been failing since 2026-07-27** (commit
-  `93e53f3a` onward, confirmed via the Codeberg Actions run history) — real `ruff` findings
-  (`B008` `Depends()` used directly in a function default, `DTZ007` a naive-datetime
-  construction) in `app/routers/auth.py`, `council_data.py`, `stats.py`, `users.py`. Not caused
-  by, or touched by, the 2026-08-25 session's `042d1bb`/`22e04d6` commits — flagged here rather
-  than fixed as a drive-by, since none of the affected files were part of that session's work.
+- [x] **"Backend — lint, tests, import check" was failing since 2026-07-27** (commit `93e53f3a`
+  onward). **Fixed 2026-08-29.** Real root cause, only found on reproducing in a fresh venv
+  rather than trusting the pre-existing one: `requirements.txt` pins `ruff>=0.8,<1.0` with no
+  upper-bound tightness, and ruff's own *default* rule set expanded between patch releases —
+  the failing run and today's fresh install resolved to materially different default rule sets
+  from the identical, unpinned constraint. This is what actually broke CI, not a code
+  regression on 2026-07-27 — the flagged code (`B008` `Depends()`-in-default across
+  `auth.py`/`council_data.py`/`stats.py`/`users.py`/`walks.py`/`ways.py`, plus `I001` import
+  ordering, `SIM117` nested-`with`, `RUF100` stale `noqa`s, `PYI034`) had been sitting there the
+  whole time, just never linted against those rules before.
+  Fix: added `backend/pyproject.toml` with an **explicit rule selection** (`E4`, `E7`, `E9`,
+  `F`, `I`, `DTZ007`, `SIM117`, `RUF100`, `PYI034`) instead of relying on ruff's default —
+  this is what actually prevents recurrence, since a future ruff upgrade can no longer
+  silently add new default checks CI was never configured for. `B008` deliberately **not**
+  selected — it's FastAPI's own `Depends()`-in-default dependency-injection idiom, not a real
+  bug, and letter-prefix categories (`B`, `RUF`) were tried first but rejected: they pulled in
+  `B904`/`RUF002`/`RUF003` (flagging this codebase's deliberate `×`/`–` typography as
+  "ambiguous"), noise that was never part of the actual failure. `DTZ007` in `stats.py` was a
+  genuine (if harmless — the naive value was discarded immediately after `.year`/`.month`
+  extraction) naive-datetime construction, fixed with `.replace(tzinfo=timezone.utc)`. All 83
+  backend tests, `ruff check`, `ruff format --check`, the import check, the Alembic
+  migration-parse check, and `pip-audit` verified clean in a fresh venv matching CI exactly.
 - [ ] **"Build debug APK" is intermittently flaky**, alternating success/failure across unrelated
   commits over several weeks with no consistent correlation to what changed — not yet
   root-caused. Worth a dedicated investigation session (start with a job-log diff between a

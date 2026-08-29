@@ -5,10 +5,10 @@ from ..database import get_pool
 from ..dependencies import get_current_user_id
 from ..models.schemas import (
     WayHistoryItem,
+    WaysHistoryResponse,
     WayStatus,
     WayStatusRequest,
     WayStatusResponse,
-    WaysHistoryResponse,
 )
 
 router = APIRouter(tags=["ways"])

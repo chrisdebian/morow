@@ -54,17 +54,16 @@ async def delete_current_user(
     valid and aggregate way statistics (walk_count, first_walked_at) are
     retained — only the display name identifying the user is scrubbed.
     """
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            await conn.execute("DELETE FROM walks WHERE user_id = $1", user_id)
-            await conn.execute(
-                """
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute("DELETE FROM walks WHERE user_id = $1", user_id)
+        await conn.execute(
+            """
                 UPDATE users
                 SET display_name = 'Deleted user', anonymised_at = now()
                 WHERE osm_user_id = $1
                 """,
-                user_id,
-            )
+            user_id,
+        )
 
 
 @router.get("/users/me/export")

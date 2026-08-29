@@ -5,6 +5,7 @@ so they are set here at import time via os.environ.setdefault.
 """
 
 import os
+from typing import Self
 
 os.environ.setdefault(
     "DATABASE_URL", "postgresql://morow:morow@localhost:5432/morow_test"
@@ -13,15 +14,15 @@ os.environ.setdefault("OSM_CLIENT_ID", "test_client_id")
 os.environ.setdefault("OSM_CLIENT_SECRET", "test_client_secret")
 os.environ.setdefault("JWT_SECRET", "test_secret_long_enough_for_hs256_algorithm_ok")
 
-import pytest  # noqa: E402
-from httpx import AsyncClient, ASGITransport  # noqa: E402
+import pytest
+from httpx import ASGITransport, AsyncClient
 
-from app.main import app  # noqa: E402
-from app.database import get_pool  # noqa: E402
+from app.database import get_pool
+from app.main import app
 
 
 class _FakeTransaction:
-    async def __aenter__(self) -> "_FakeTransaction":
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, *args: object) -> None:
