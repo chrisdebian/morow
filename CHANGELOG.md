@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-08-30
+
 ### Added
 - TAPPING A WALK IN ACTIVITY HISTORY NOW SHOWS ITS RECORDED ROUTE ON A MAP, INSTEAD OF ONLY EVER BEING VIEWABLE LIVE WHILE RECORDING — opens a read-only map view of that walk's trace with start/end markers, using the GPS points already saved locally.
 - SETTINGS NOW HAS AN OPENSTREETMAP ACCOUNT SECTION WITH A LOG OUT OPTION — previously there was no way to sign out and switch to a different OSM account on a shared device. Confirms before logging out; your walk history stays on the device either way, so a different person can sign in with their own account.
