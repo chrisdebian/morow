@@ -202,6 +202,37 @@ never deleting), not a queue to work through.
    self-contained code items remain queued as of 2026-08-25 — check the Technical Debt section and
    the Critical — Known Bugs list for anything freshly reported before assuming there's nothing
    left to pick up.
+
+   **Next actions (added 2026-08-31) — the specific emails/posts still to be written**, in
+   suggested order (closed-data-area outreach first, since that's the harder half of the 50%
+   floor; Wiltshire is the easy half and can happen anytime):
+   1. **Write to Furness Ramblers** (furnessramblers.org.uk) — introduce MOROW, closed-data
+      Cumberland/Lake District Area reach (~1,600 members across six local groups). Use the
+      short "why" explainer above, walker-specific wording is fine for this audience.
+   2. **Write to Taff Ely (Llantrisant) Ramblers** (taffelyramblers.org.uk) — introduce MOROW,
+      closed-data Rhondda Cynon Taf. Consider routing via Ramblers Cymru's "Paths to Wellbeing"
+      project (PathstoWellbeing@ramblers.org.uk) instead/as well, since they're already active
+      locally — a warmer entry point than a cold email to the local group.
+   3. **Write to Richmond Ramblers** (richmondramblers.org.uk) — introduce MOROW, closed-data
+      Richmond upon Thames. Richmond Wellbeing Walks (parks@richmond.gov.uk) is an alternative
+      route in if the Ramblers group doesn't respond.
+   4. **Decide on the Ramblers DLYW follow-up** — original email sent 2026-06-07, no reply, a
+      follow-up draft has sat unsent in Gmail since ~2026-06-21 (now ~12 weeks stale). Either
+      send it now or explicitly drop it — don't leave it in limbo another session.
+   5. **Identify and write to Wiltshire contacts** (open-data half of the 50% floor) — not yet
+      scoped at all. Likely lower-effort than the closed-data groups since Chris already walks
+      locally and may have existing contacts; needs a first pass to identify who to actually
+      write to (a local Ramblers group, a walking Facebook group, personal contacts).
+   6. **Write to GLASS** (glass-uk.org) — introduce MOROW's 4×4/byway activity profile.
+   7. **Write to Peter Clark / Amy Goodwin** (Pathways Partnership Carmarthenshire) — the
+      strongest single candidate (a working PRoW surveyor who'd field-validate the core use
+      case directly), not yet contacted.
+   8. **Invite Robert Whitaker to test** — already flagged by Chris personally, just needs the
+      actual invite sent.
+
+   Each of these should use the reusable "why" explainer above (short version for a quick
+   introduction, long version if pitching a partnership or article). None of these are code
+   tasks — draft-and-send only, Chris's own voice throughout.
 3. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
    contribution, distribution) is genuinely future work — the project's own phase gating already
    says Phase 2.5 validation should inform whether Phase 3 proceeds as designed or needs
@@ -990,6 +1021,18 @@ as subdomains (e.g. `pillarpoint.2e0fru.uk`) — no additional server needed.
 Goal: Measure real-world behaviour with real users before committing to Phase 3 investment.
 Pass/fail criteria must be defined and met before Phase 3 begins.
 
+**2026-08-31 investigation, on-device walk confirmation gate**: checked the Pixel 10's local
+`morow.db` directly (`walks`/`walked_ways`/`walk_points` tables) rather than assuming. Recent
+`fourByFour` entries are Chris's own general track-recording while driving (no dedicated "drive"
+mode exists yet — see Parking Lot), not walk-halo tests, so zero `walked_ways` matches for those
+is expected, not a bug. The one real recent walk (177m, 2026-08-30, 44 GPS points) also produced
+zero matches — cross-checked against Overpass and confirmed the route was a different, parallel
+lane to the nearest real PRoW way (CORM80), not a PRoW itself, per Chris. **So this remains
+genuinely unconfirmed, not disproven** — none of the available walk data has actually tested the
+halo-clearing path yet. Still needs: a deliberate walk along a specific footpath already showing
+the amber "needs survey" halo (CORM80, right there in Corsham, would work), checked before and
+after.
+
 - [x] **Pre-recruitment compliance/safety blockers, all resolved same day**
       *(flagged 2026-07-01 — see Part 2, "Still to be decided in Phase 0" — resolved 2026-07-01)*:
       - [x] Link the privacy notice from the first-run consent screen
@@ -1373,6 +1416,18 @@ recruitment itself.*
   default to `true` once Wiltshire's formal reply lands** - see the doc comment on
   `MapScreen.councilGapLayerEnabled` in `lib/map/map_screen.dart`, and
   [[project_prow_open_data]] for the reply's current status.
+
+  **2026-08-31: still hardcoded `false` in current code (verified), 7 weeks with no reply.**
+  Rather than keep waiting indefinitely, Chris sent a direct push to
+  `spatialinformation@wiltshire.gov.uk` (not routed through Barry this time), asking for written
+  confirmation that the PRoW FeatureServer data is OGL v3.0 and that the self-corrected licence
+  field is the intended, authoritative status. Awaiting reply. **Confirmed independently that this
+  gate does not affect the already-published Wiltshire MapRoulette challenges** (project 64407) —
+  those were built and published using the same self-corrected-metadata + Rowmaps-confirmation
+  evidence, which was already [[project_prow_open_data]]'s own operative bar throughout the wider
+  campaign; the stricter "formal reply" requirement here is a deliberately extra caution specific
+  to this in-app feature's stronger reliance (storing/redistributing geometry), not a project-wide
+  rule.
 
   Chris's criteria, captured 2026-07-12, confirmed met below:
   - **Only councils with a confirmed open, OSM-compatible licence** — never a proprietary/
@@ -2113,6 +2168,25 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 **No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
 
+### Walk history has no delete function (found 2026-08-31, capturing README screenshots)
+
+- [ ] **No way to remove a walk from Activity history at all** — checked
+      `lib/walk/walk_history_screen.dart` directly: no delete button, no swipe-to-dismiss, no
+      long-press menu. A stray test walk (0 GPS points, created while capturing README
+      screenshots) is now permanently stuck in a real device's history with no in-app way to
+      remove it. Harmless in this specific case (no location data, never uploaded to OSM — upload
+      requires GPS points, and none were recorded), but a genuine UX gap: any real user who
+      accidentally starts a recording (pocket-press, wrong button) has no way to clean up the
+      resulting entry either. Worth a swipe-to-delete or long-press-to-delete affordance,
+      consistent with the confirm-before-delete pattern already used elsewhere (e.g. the backup
+      restore confirmation dialog).
+- [ ] **Stopping a recording has no dry-run/preview step** — tapping stop immediately commits to
+      the real save-and-upload flow (first-time "Your walk contributes to OpenStreetMap" consent
+      dialog included). No "discard this walk" option presented at that point either, which is
+      the more natural moment to offer one than after-the-fact history deletion. Related to the
+      item above — fixing either one substantially covers the other's use case, so worth deciding
+      together rather than building both independently.
+
 ### Build tooling
 
 - [x] **`flutter build apk --debug`/`assembleRelease` both failed outright — found and fixed
@@ -2463,7 +2537,14 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 - [x] README.md — mission, non-goals, getting started, build instructions, contributing, acknowledgements (✔ 2026-05-24)
 - [x] Launcher icon implemented — forest green circle, white waymarker arrow, four PRoW-colour dots on rim; legacy PNGs at all mipmap densities + adaptive icon (XML foreground/background + mipmap-anydpi-v26); source SVG in `Branding/source/` (✔ 2026-06-01)
 - [x] README hero banner — 1280×400 split-green design with icon, MOROW wordmark, tagline, and PRoW colour legend bar; `img/hero.png` (✔ 2026-06-01)
-- [ ] **README screenshots** — at least 2–3 annotated screenshots showing the map with PRoW overlay, a walk in progress, and the activity profile screen; store in `img/` and embed in README below the hero banner
+- [x] **README screenshots** — 3 screenshots (map with PRoW overlay, walk in progress, activity
+      profile) captured 2026-08-31 from the Pixel 10's release build via adb, panned well away
+      from Chris's home area first per his explicit request. Stored in `img/`, embedded as a table
+      below the status line. **Real gap found during capture, not yet fixed**: stopping a test
+      recording immediately triggers the real save/upload flow (no dry-run/preview mode), and
+      Walk History has no delete function at all — a stray 0-point test entry from this session
+      is now permanently stuck in Chris's real walk history (harmless: 0 GPS points, never
+      uploaded, no location data). Logged as new Technical Debt below.
 - [x] **README backend documentation** — **done 2026-07-26**: added a "Backend (optional, for full-stack development)" subsection to Getting Started — Python/PostgreSQL prerequisites, `docker-compose.dev.yml` for a disposable local DB, venv/alembic/uvicorn steps, points to `ARCHITECTURE.md` for the full picture. Note: this item's own text said "Hetzner" — actually wrong, `ARCHITECTURE.md`'s own settled decision says Mythic Beasts; didn't repeat the host name in the README at all, just linked to `ARCHITECTURE.md` as the source of truth. Verified the exact commands end-to-end: spun up the dev Postgres container, ran `alembic upgrade head` against it, started `uvicorn` and confirmed `/docs` and `/api/v1/stats` both responded, then tore down cleanly.
 - [x] **README "What MOROW is not" section** — surface the non-goals from `requirements.md §Non-Goals` into a visible section of `README.md`; makes scope clear to contributors before they propose features (✔ 2026-06-05)
 - [x] **CONTRIBUTING.md "Suggesting ideas" section** — short paragraph explaining how to propose new features (open an Issue with the Feature Request template, check the non-goals section first) (✔ 2026-06-05)

@@ -10,6 +10,14 @@
 
 > **Status:** Early development — Phase 2 complete; backend live at `https://morow.2e0fru.uk`. Beta APK available on the [releases page](https://codeberg.org/morow/morow/releases).
 
+## Screenshots
+
+| Map with PRoW overlay | Walk in progress | Activity profile |
+|---|---|---|
+| ![Map showing PRoW overlay, with confirmed paths outlined in amber and a candidate way in dashed red](img/screenshot-map-overlay.png) | ![A walk recording in progress, showing the elapsed time and distance banner](img/screenshot-walk-recording.png) | ![The activity profile screen, showing Walker, Cyclist, Horse rider, and 4x4/Byway options](img/screenshot-activity-profile.png) |
+
+---
+
 MOROW is an open source, cross-platform mobile app that gamifies walking Public Rights of Way
 (PRoW) across the UK. It encourages people to use lesser-walked footpaths — for health,
 wellbeing, and path preservation — whilst contributing GPS traces and map quality data back
