@@ -210,10 +210,10 @@ never deleting), not a queue to work through.
    **Next actions (added 2026-08-31) — the specific emails/posts still to be written**, in
    suggested order (closed-data-area outreach first, since that's the harder half of the 50%
    floor; Wiltshire is the easy half and can happen anytime). Also added since first written:
-   **British Horse Society** (access@bhs.org.uk, drafted 2026-08-31 — strong hook via their
-   Project 2026/Check Your Route campaign) and **Cycling UK** (Campaigns team, phone 01483
-   238313, email not yet obtained) — added to balance the list, which previously skewed
-   walker-heavy. See `outreach_tracker.md` for both.
+   **British Horse Society** (access@bhs.org.uk, **sent 2026-08-31**, awaiting reply — strong
+   hook via their Project 2026/Check Your Route campaign) and **Cycling UK** (Campaigns team,
+   phone 01483 238313, email not yet obtained, not yet sent) — added to balance the list, which
+   previously skewed walker-heavy. See `outreach_tracker.md` for both.
    1. **Write to Furness Ramblers** (furnessramblers.org.uk) — introduce MOROW, closed-data
       Cumberland/Lake District Area reach (~1,600 members across six local groups). Use the
       short "why" explainer above, walker-specific wording is fine for this audience.
