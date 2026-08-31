@@ -5,10 +5,23 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-29 (**Backend CI lint failure fixed** — root cause was an unpinned
+\*\*Last updated:\*\* 2026-08-31 (**On-device walk-confirmation gate investigated** — the specific
+walk examined turned out to be a rarely-used lane, not a PRoW (confirmed by Chris), so not a bug;
+gate remains genuinely unconfirmed. **Wiltshire push sent** to their spatial info team requesting
+formal confirmation on the `councilGapLayerEnabled` kill-switch; confirmed this does not affect
+the already-published PRoW Open Data MapRoulette challenges. **Debug/release install consolidated**
+on the Pixel 10 via the app's own file-based backup/restore (manual "Restore from a folder", not
+the automatic SAF dialog — that's scoped per Android application ID and never fires across a
+debug/release package-name change); debug install then uninstalled via adb. **README screenshots
+added** (3, captured live from device, panned away from Chris's home location first) — closes the
+roadmap item; found a real gap while doing it, logged as new Technical Debt: Activity History has
+no delete function at all. **Outreach**: BHS and GLASS emails both drafted, reviewed, and sent;
+`outreach_tracker.md` created to track every contact/reply. See `project_morow_status` memory for
+full detail.)
+Previously (2026-08-29): **Backend CI lint failure fixed** — root cause was an unpinned
 `ruff` version range letting ruff's own default rule set drift under CI; added an explicit rule
 selection in `backend/pyproject.toml` plus the real fixes it surfaced. See Technical Debt for
-full detail. "Build debug APK" flakiness still open, not investigated this session.)
+full detail. "Build debug APK" flakiness still open, not investigated this session.
 Previously (2026-08-25): **OSM account log-out shipped** — Settings gained a sign-out
 option with confirmation dialog, closing the roadmap's Priority Order item 1; only tester outreach
 remains queued, no more code items. Pre-existing CI debt flagged (not caused by this change):
