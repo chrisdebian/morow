@@ -6,18 +6,18 @@ sent or a reply arrives — don't let it drift from `roadmap_and_todo_list.md`'s
 
 **Status values**: `not sent` · `drafted` · `sent` · `replied` · `no reply (Nwk)` · `closed`
 
-| Date | Organisation / Contact | Channel | Status | Reply summary | Notes / thoughts |
-|---|---|---|---|---|---|
-| 2026-06-07 | Ramblers DLYW (national) — dlyw@ramblers.org.uk | Email | no reply (12wk) | — | Follow-up draft has sat unsent in Gmail since ~2026-06-21. Needs a decision: send now or drop it — see roadmap Priority Order item 4. |
-| — | Furness Ramblers (Lake District Area, closed-data) | Email | not sent | — | Draft not yet written. Use short "why" explainer, walker wording fine for this audience. |
-| — | Taff Ely (Llantrisant) Ramblers (Rhondda Cynon Taf, closed-data) | Email | not sent | — | Consider routing via Ramblers Cymru's "Paths to Wellbeing" (PathstoWellbeing@ramblers.org.uk) instead — warmer entry point, already active locally. |
-| — | Richmond Ramblers (Richmond upon Thames, closed-data) | Email | not sent | — | Richmond Wellbeing Walks (parks@richmond.gov.uk) is an alternative if no response. |
-| — | Wiltshire contacts (open-data half of the 50% floor) | — | not sent | — | Not yet scoped at all — needs a first pass to identify who to actually write to. |
-| — | GLASS (glass-uk.org) | Email | not sent | — | 4×4/byway publicity angle. |
-| — | Pathways Partnership Carmarthenshire (Peter Clark / Amy Goodwin) | Email | not sent | — | Strongest single candidate — working PRoW surveyor, would field-validate the core use case directly. |
-| — | Robert Whitaker | Email | not sent | — | Personally flagged by Chris as a candidate tester already — just needs the invite sent. |
-| 2026-08-31 | British Horse Society — access@bhs.org.uk | Email | drafted | — | Strong hook: Project 2026 / Check Your Route campaign is asking riders to verify routes are officially recorded — very close to MOROW's own mission. Draft pitches GPS-trace evidence as a contribution to that specific effort, not a generic app plug. Awaiting Chris's final review before sending. |
-| — | Cycling UK — Campaigns, Policy and Advocacy Team | Email/Phone | not sent | — | Team phone 01483 238313 confirmed. Exact team email not obtained (masked by tooling) — get it directly from cyclinguk.org/contact before drafting. |
+| Date | Organisation / Contact | Primary Use | Channel | Status | Reply summary | Notes / thoughts |
+|---|---|---|---|---|---|---|
+| 2026-06-07 | Ramblers DLYW (national) — dlyw@ramblers.org.uk | Walking | Email | no reply (12wk) | — | Follow-up draft has sat unsent in Gmail since ~2026-06-21. Needs a decision: send now or drop it — see roadmap Priority Order item 4. |
+| — | Furness Ramblers (Lake District Area, closed-data) | Walking | Email | not sent | — | Draft not yet written. Use short "why" explainer, walker wording fine for this audience. |
+| — | Taff Ely (Llantrisant) Ramblers (Rhondda Cynon Taf, closed-data) | Walking | Email | not sent | — | Consider routing via Ramblers Cymru's "Paths to Wellbeing" (PathstoWellbeing@ramblers.org.uk) instead — warmer entry point, already active locally. |
+| — | Richmond Ramblers (Richmond upon Thames, closed-data) | Walking | Email | not sent | — | Richmond Wellbeing Walks (parks@richmond.gov.uk) is an alternative if no response. |
+| — | Wiltshire contacts (open-data half of the 50% floor) | Walking | — | not sent | — | Not yet scoped at all — needs a first pass to identify who to actually write to. |
+| — | GLASS (glass-uk.org) | 4×4/Byway | Email | not sent | — | 4×4/byway publicity angle. |
+| — | Pathways Partnership Carmarthenshire (Peter Clark / Amy Goodwin) | Walking | Email | not sent | — | Strongest single candidate — working PRoW surveyor, would field-validate the core use case directly. |
+| — | Robert Whitaker | Walking | Email | not sent | — | Personally flagged by Chris as a candidate tester already — just needs the invite sent. |
+| 2026-08-31 | British Horse Society — access@bhs.org.uk | Horse riding | Email | drafted | — | Strong hook: Project 2026 / Check Your Route campaign is asking riders to verify routes are officially recorded — very close to MOROW's own mission. Draft pitches GPS-trace evidence as a contribution to that specific effort, not a generic app plug. Awaiting Chris's final review before sending. |
+| — | Cycling UK — Campaigns, Policy and Advocacy Team | Cycling | Email/Phone | not sent | — | Team phone 01483 238313 confirmed. Exact team email not obtained (masked by tooling) — get it directly from cyclinguk.org/contact before drafting. |
 
 ## Thoughts / running notes
 
