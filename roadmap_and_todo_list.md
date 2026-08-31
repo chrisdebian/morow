@@ -231,7 +231,7 @@ never deleting), not a queue to work through.
       scoped at all. Likely lower-effort than the closed-data groups since Chris already walks
       locally and may have existing contacts; needs a first pass to identify who to actually
       write to (a local Ramblers group, a walking Facebook group, personal contacts).
-   6. **Write to GLASS** (glass-uk.org) — introduce MOROW's 4×4/byway activity profile.
+   6. ~~**Write to GLASS**~~ — **sent 2026-08-31**, awaiting reply. See `outreach_tracker.md`.
    7. **Write to Peter Clark / Amy Goodwin** (Pathways Partnership Carmarthenshire) — the
       strongest single candidate (a working PRoW surveyor who'd field-validate the core use
       case directly), not yet contacted.
@@ -1943,10 +1943,12 @@ Goal: App available to a wider audience; community contribution enabled.
       he walks) is the obvious, low-effort source for that half — likely doesn't need the same kind
       of cold-outreach research the closed-data side needed, since local contacts may already
       exist. Don't let future sessions read this section as "the" recruitment plan; it's one half.
-- [ ] **Green Lane Association — publicity contact** *(noted 2026-07-01)* — GLASS
+- [x] **Green Lane Association — publicity contact** *(noted 2026-07-01, sent 2026-08-31)* — GLASS
       (https://www.glass-uk.org/about/who-we-are) represents vehicle/byway users (BOATs,
       restricted byways); a natural publicity channel for MOROW's 4×4/byway activity profile,
-      complementing the walker-focused Ramblers contact above. No outreach made yet.
+      complementing the walker-focused Ramblers contact above. Emailed membership@glass-uk.org,
+      pitched GPS-trace evidence against their own TW2 (TrailWise2) route database. Awaiting
+      reply — see `outreach_tracker.md`.
 - [ ] **Pathways Partnership Carmarthenshire — pilot contact (Peter Clark)** *(noted 2026-07-01,
       via Ramblers newsletter story "Peter's story: Improving paths for my community")* — Peter
       Clark is a volunteer land surveyor with Pathways Partnership Carmarthenshire (Ramblers
