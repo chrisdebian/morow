@@ -17,7 +17,7 @@ sent or a reply arrives — don't let it drift from `roadmap_and_todo_list.md`'s
 | — | Pathways Partnership Carmarthenshire (Peter Clark / Amy Goodwin) | Walking | Email | not sent | — | Strongest single candidate — working PRoW surveyor, would field-validate the core use case directly. |
 | — | Robert Whitaker | Walking | Email | not sent | — | Personally flagged by Chris as a candidate tester already — just needs the invite sent. |
 | 2026-08-31 | British Horse Society — access@bhs.org.uk | Horse riding | Email | sent | — | Strong hook: Project 2026 / Check Your Route campaign is asking riders to verify routes are officially recorded — very close to MOROW's own mission. Pitches GPS-trace evidence as a contribution to that specific effort, not a generic app plug. Reviewed and approved by Chris (added a written-contact-preferred line and a "feedback within MOROW's aims gets worked into the roadmap" line first). Sent 2026-08-31. Awaiting reply. |
-| — | Cycling UK — Campaigns, Policy and Advocacy Team | Cycling | Email/Phone | not sent | — | Team phone 01483 238313 confirmed. Exact team email not obtained (masked by tooling) — get it directly from cyclinguk.org/contact before drafting. |
+| — | Cycling UK — Big Bike Revival (bigbikerevival@cyclinguk.org) | Cycling | Email | not sent | — | Contact supplied by Chris 2026-08-31, corrects the earlier "Campaigns, Policy and Advocacy Team" guess. Big Bike Revival is Cycling UK's community cycling/bike-recycling-and-repair programme — a warmer, more specific entry point than a policy inbox; pitch should lean on route verification for people getting back into cycling through the programme, not a generic policy angle. Draft not yet written — next session. |
 
 ## Thoughts / running notes
 
