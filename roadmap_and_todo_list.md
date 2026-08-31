@@ -203,9 +203,17 @@ never deleting), not a queue to work through.
    the Critical — Known Bugs list for anything freshly reported before assuming there's nothing
    left to pick up.
 
+   **Tracked in `outreach_tracker.md`** (added 2026-08-31) — every contact attempt, its status,
+   any reply, and running notes/thoughts live there now. Update it in the same session an email
+   is sent or a reply arrives; don't let this list and the tracker drift apart.
+
    **Next actions (added 2026-08-31) — the specific emails/posts still to be written**, in
    suggested order (closed-data-area outreach first, since that's the harder half of the 50%
-   floor; Wiltshire is the easy half and can happen anytime):
+   floor; Wiltshire is the easy half and can happen anytime). Also added since first written:
+   **British Horse Society** (access@bhs.org.uk, drafted 2026-08-31 — strong hook via their
+   Project 2026/Check Your Route campaign) and **Cycling UK** (Campaigns team, phone 01483
+   238313, email not yet obtained) — added to balance the list, which previously skewed
+   walker-heavy. See `outreach_tracker.md` for both.
    1. **Write to Furness Ramblers** (furnessramblers.org.uk) — introduce MOROW, closed-data
       Cumberland/Lake District Area reach (~1,600 members across six local groups). Use the
       short "why" explainer above, walker-specific wording is fine for this audience.
