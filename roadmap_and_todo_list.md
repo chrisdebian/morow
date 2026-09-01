@@ -5,7 +5,18 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-08-31 (**On-device walk-confirmation gate investigated** — the specific
+\*\*Last updated:\*\* 2026-09-01 (**`councilGapLayerEnabled` kill-switch flipped on** — Wiltshire's
+GIS Manager confirmed in writing that the PRoW FeatureServer data is genuinely OGL v3.0, the
+formal reply this gate was waiting on since 2026-07-13. Flag now defaults `true` in
+`MapScreen`/`lib/map/map_screen.dart`. Flipping it surfaced a real test gap (the kill-switch/
+disabled-path tests relied on the old implicit default rather than passing the flag explicitly);
+fixed with a new `widgetWithCouncilGapLayerDisabled()` test builder. `dart format`/`flutter
+analyze --fatal-infos`/`flutter test` (370/370) all clean; local `flutter build apk --debug` is
+currently broken by an unrelated, pre-existing toolchain issue (AGP 9+ "new DSL" error, survived a
+clean Gradle cache re-download — logged as new Technical Debt, not caused by this change) so not
+on-device confirmed this session. See `project_prow_open_data` memory for the full Wiltshire
+reply.)
+Previously (2026-08-31): **On-device walk-confirmation gate investigated** — the specific
 walk examined turned out to be a rarely-used lane, not a PRoW (confirmed by Chris), so not a bug;
 gate remains genuinely unconfirmed. **Wiltshire push sent** to their spatial info team requesting
 formal confirmation on the `councilGapLayerEnabled` kill-switch; confirmed this does not affect
@@ -17,7 +28,7 @@ added** (3, captured live from device, panned away from Chris's home location fi
 roadmap item; found a real gap while doing it, logged as new Technical Debt: Activity History has
 no delete function at all. **Outreach**: BHS and GLASS emails both drafted, reviewed, and sent;
 `outreach_tracker.md` created to track every contact/reply. See `project_morow_status` memory for
-full detail.)
+full detail.
 Previously (2026-08-29): **Backend CI lint failure fixed** — root cause was an unpinned
 `ruff` version range letting ruff's own default rule set drift under CI; added an explicit rule
 selection in `backend/pyproject.toml` plus the real fixes it surfaced. See Technical Debt for
