@@ -144,10 +144,11 @@ void main() {
     );
   });
 
-  // Kill-switch defaults off, matching production - see MapScreen's own
-  // doc comment for why (pending Wiltshire's formal licence confirmation).
-  // Tests that specifically exercise the council data gap layer pass
-  // councilGapLayerEnabled: true explicitly via widgetWithCouncilGapLayer().
+  // Kill-switch now defaults on, matching production - see MapScreen's own
+  // doc comment (Wiltshire's formal licence confirmation landed 2026-09-01).
+  // The kill-switch/disabled-state tests below pass councilGapLayerEnabled:
+  // false explicitly via widgetWithCouncilGapLayerDisabled(), since they
+  // exist to cover the disabled path regardless of the current default.
   MapScreen widget() => MapScreen(
     locationService: locationService,
     prowRepository: prowRepository,
@@ -166,7 +167,18 @@ void main() {
     traceUploader: traceUploader,
     walkedWaysRepository: walkedWaysRepository,
     councilWayRepository: councilWayRepository,
-    councilGapLayerEnabled: true,
+    backupService: backupService,
+    authService: authService,
+  );
+
+  MapScreen widgetWithCouncilGapLayerDisabled() => MapScreen(
+    locationService: locationService,
+    prowRepository: prowRepository,
+    walkRepository: walkRepository,
+    traceUploader: traceUploader,
+    walkedWaysRepository: walkedWaysRepository,
+    councilWayRepository: councilWayRepository,
+    councilGapLayerEnabled: false,
     backupService: backupService,
     authService: authService,
   );
@@ -1650,7 +1662,9 @@ void main() {
           () => locationService.getPositionStream(),
         ).thenAnswer((_) => const Stream.empty());
 
-        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpWidget(
+          MaterialApp(home: widgetWithCouncilGapLayerDisabled()),
+        );
         await tester.pumpAndSettle();
 
         expect(
@@ -1677,7 +1691,9 @@ void main() {
           () => locationService.getPositionStream(),
         ).thenAnswer((_) => const Stream.empty());
 
-        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpWidget(
+          MaterialApp(home: widgetWithCouncilGapLayerDisabled()),
+        );
         await tester.pumpAndSettle();
 
         verifyNever(() => councilWayRepository.fetchNearby(any()));

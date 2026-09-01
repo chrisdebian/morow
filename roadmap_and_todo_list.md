@@ -1450,6 +1450,17 @@ recruitment itself.*
   to this in-app feature's stronger reliance (storing/redistributing geometry), not a project-wide
   rule.
 
+  **2026-09-01: gate satisfied — flag flipped to `true`.** James Matthews (Wiltshire GIS Manager)
+  replied to the 2026-08-31 push in writing: confirmed the PRoW FeatureServer data is released
+  under OGL, confirmed the Licence field is the intended authoritative status, and removed a
+  mistaken INSPIRE-licence reference from the dataset metadata. `MapScreen.councilGapLayerEnabled`
+  default changed to `true` in `lib/map/map_screen.dart`; the kill-switch/disabled-path tests
+  (previously relying on the bare `widget()` builder's implicit default) were updated to pass
+  `councilGapLayerEnabled: false` explicitly via a new `widgetWithCouncilGapLayerDisabled()`
+  builder, so they keep covering the disabled path regardless of the production default.
+  `dart format`/`flutter analyze --fatal-infos`/`flutter test` (370/370) all clean. See
+  [[project_prow_open_data]] for the full reply and the licensing thread.
+
   Chris's criteria, captured 2026-07-12, confirmed met below:
   - **Only councils with a confirmed open, OSM-compatible licence** — never a proprietary/
     unlicensed source, matching the discipline already established for the OSM edit work. The
@@ -2240,6 +2251,26 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   support, and "future versions of Flutter will fail to build" if that's not resolved. Not urgent
   (still just a warning), but worth tracking — check each plugin's changelog for a Built-in-Kotlin-
   compatible version next time this project is touched.
+
+- [ ] **`flutter build apk --debug` failing again, 2026-09-01 — same surface symptom as above,
+  but the known fix didn't work this time.** Hit while verifying the `councilGapLayerEnabled` flag
+  flip (see PRoW Open Data entry above). Same "Flutter Fix" AGP 9+ "new DSL" hint, same
+  `assembleDebug` failure at Gradle's project-evaluation stage. Tried the documented 2026-08-10
+  fix exactly (killed the single Gradle daemon found via `ps aux`, cleared
+  `~/.gradle/wrapper/dists/gradle-9.1.0-all` and `~/.gradle/caches/9.1.0`, rebuilt clean) —
+  **failed identically on retry**, ruling out the concurrent-daemon-corruption theory this time.
+  Confirmed not caused by this session's code change: the diff touched only `.dart`/`.md` files,
+  no Gradle/AGP config; `git log` on `android/app/build.gradle.kts` shows no recent changes either.
+  Repo's pinned toolchain matches what built cleanly for the v0.8.11 release just 2 days earlier
+  (Flutter 3.44.9, AGP 9.0.1, Gradle 9.1.0, both JVMs on JDK 21) — nothing in the repo's own config
+  has drifted, so if anything changed it's the wider machine environment (Android
+  SDK/build-tools/Gradle-daemon-adjacent system state), not identified further this session.
+  **Source change itself is not blocked by this** — `dart format`, `flutter analyze
+  --fatal-infos`, and `flutter test` (370/370) are all clean and were committed/pushed on that
+  basis; only the local APK build (and therefore on-device confirmation) is unverified. **Next
+  session touching MOROW's Android build**: try `flutter clean` first (not attempted this time,
+  ran out of budget investigating), then a full `flutter doctor -v` to check for an Android
+  SDK/build-tools update notice, before re-trying the daemon/cache-clear fix again.
 
 ### CI (found 2026-08-25, while verifying the OSM log-out commit's own CI status)
 

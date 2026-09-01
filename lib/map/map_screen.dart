@@ -59,7 +59,7 @@ class MapScreen extends StatefulWidget {
     this.traceUploader,
     this.walkedWaysRepository,
     this.councilWayRepository,
-    this.councilGapLayerEnabled = false,
+    this.councilGapLayerEnabled = true,
     this.backupService,
     this.uploadCoordinator,
     this.authService,
@@ -89,17 +89,15 @@ class MapScreen extends StatefulWidget {
   /// [OsmAuthService].
   final OsmAuthService? authService;
 
-  // Kill-switch, off by default pending a formal confirmation from
+  // Was a kill-switch, off by default pending a formal confirmation from
   // Wiltshire Council that its ArcGIS Open Data Hub PRoW feed is genuinely
   // OGL-licensed - the feed's own structured licence field briefly showed
   // "No License Provided" despite the page text claiming OGL (flagged by
-  // Barry Cornelius/Rowmaps, 2026-07-13). The field has since self-corrected
-  // and Rowmaps has republished the data, but that is not the same as a
-  // formal reply from the council itself, which is what the original
-  // decision required before building anything user-facing on
-  // council_ways data (see roadmap, council data gap layer entry,
-  // 2026-07-13). Flip the default to true once that reply lands -
-  // everything else is already built and tested.
+  // Barry Cornelius/Rowmaps, 2026-07-13). That confirmation landed 2026-09-01:
+  // James Matthews (Wiltshire GIS Manager) replied in writing confirming the
+  // PRoW FeatureServer data is released under OGL and that the Licence field
+  // is the authoritative status going forward (see roadmap, council data gap
+  // layer entry). Flag now defaults on.
   final bool councilGapLayerEnabled;
 
   @override

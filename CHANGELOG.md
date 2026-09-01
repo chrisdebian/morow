@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- THE COUNCIL DATA GAP LAYER IS NOW SWITCHED ON — this map overlay (already built) highlights nearby paths that are recorded in a council's own official Rights of Way register but missing from OpenStreetMap, using council data that's confirmed to be openly licensed. It was held back pending Wiltshire Council's own written confirmation that its data feed is genuinely open — that confirmation has now arrived, so the layer is live for Wiltshire.
+
 ## [0.8.11] - 2026-08-30
 
 ### Added
