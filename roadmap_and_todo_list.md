@@ -1978,12 +1978,19 @@ Goal: App available to a wider audience; community contribution enabled.
       he walks) is the obvious, low-effort source for that half — likely doesn't need the same kind
       of cold-outreach research the closed-data side needed, since local contacts may already
       exist. Don't let future sessions read this section as "the" recruitment plan; it's one half.
-- [x] **Green Lane Association — publicity contact** *(noted 2026-07-01, sent 2026-08-31)* — GLASS
-      (https://www.glass-uk.org/about/who-we-are) represents vehicle/byway users (BOATs,
-      restricted byways); a natural publicity channel for MOROW's 4×4/byway activity profile,
-      complementing the walker-focused Ramblers contact above. Emailed membership@glass-uk.org,
-      pitched GPS-trace evidence against their own TW2 (TrailWise2) route database. Awaiting
-      reply — see `outreach_tracker.md`.
+- [x] **Green Lane Association — publicity contact** *(noted 2026-07-01, sent 2026-08-31, reply
+      exchange concluded 2026-09-03)* — GLASS (https://www.glass-uk.org/about/who-we-are)
+      represents vehicle/byway users (BOATs, restricted byways); emailed membership@glass-uk.org,
+      pitched GPS-trace evidence against their own TW2 (TrailWise2) route database. **Tristan
+      Craddock (TW2 lead) replied 2026-09-02**: TW2 already has BOAT data from councils and
+      digitised UCRs, plus separately-collected legal-closure data most councils don't attribute;
+      raised a real concern that GPS-trace evidence could be read as implying legality of use, not
+      just evidence of use, and asked for a call to discuss. **Chris's call: keep this to email**
+      (standing outreach preference, not a call), and doesn't want a call with this contact
+      specifically. Replied 2026-09-03 acknowledging the concern (a trace shows use, not legal
+      permission — MOROW doesn't make legal determinations, same as OSM itself) and declining the
+      call in favour of email. No further action queued — awaiting his reply, if any. See
+      `outreach_tracker.md`.
 - [ ] **Pathways Partnership Carmarthenshire — pilot contact (Peter Clark)** *(noted 2026-07-01,
       via Ramblers newsletter story "Peter's story: Improving paths for my community")* — Peter
       Clark is a volunteer land surveyor with Pathways Partnership Carmarthenshire (Ramblers
