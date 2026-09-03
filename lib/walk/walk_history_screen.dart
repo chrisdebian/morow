@@ -82,6 +82,45 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
     }
   }
 
+  Future<bool> _confirmDelete(Walk walk) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this walk?'),
+        content: Text(
+          walk.uploadStatus == UploadStatus.uploaded
+              ? 'This removes it from your history on this device. It has '
+                    'already been uploaded to OpenStreetMap, so its trace '
+                    'stays there.'
+              : 'This walk will be permanently removed from your history. '
+                    'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  Future<void> _delete(Walk walk) async {
+    await widget.walkRepository.deleteWalk(walk.id);
+    if (!mounted) return;
+    setState(() {
+      _walksFuture = widget.walkRepository.listWalks();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Walk deleted')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -98,18 +137,36 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: walks.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (_, index) => _WalkTile(
-              walk: walks[index],
-              isRetrying: _retryingWalkIds.contains(walks[index].id),
-              onRetry: widget.traceUploader != null
-                  ? () => unawaited(_retry(walks[index]))
-                  : null,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => WalkTraceScreen(walk: walks[index]),
+            itemBuilder: (_, index) {
+              final walk = walks[index];
+              return Dismissible(
+                key: ValueKey(walk.id),
+                direction: DismissDirection.endToStart,
+                confirmDismiss: (_) => _confirmDelete(walk),
+                onDismissed: (_) => unawaited(_delete(walk)),
+                background: Container(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Icon(
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
                 ),
-              ),
-            ),
+                child: _WalkTile(
+                  walk: walk,
+                  isRetrying: _retryingWalkIds.contains(walk.id),
+                  onRetry: widget.traceUploader != null
+                      ? () => unawaited(_retry(walk))
+                      : null,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => WalkTraceScreen(walk: walk),
+                    ),
+                  ),
+                ),
+              );
+            },
           );
         },
       ),

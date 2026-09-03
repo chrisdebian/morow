@@ -2215,16 +2215,13 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### Walk history has no delete function (found 2026-08-31, capturing README screenshots)
 
-- [ ] **No way to remove a walk from Activity history at all** — checked
-      `lib/walk/walk_history_screen.dart` directly: no delete button, no swipe-to-dismiss, no
-      long-press menu. A stray test walk (0 GPS points, created while capturing README
-      screenshots) is now permanently stuck in a real device's history with no in-app way to
-      remove it. Harmless in this specific case (no location data, never uploaded to OSM — upload
-      requires GPS points, and none were recorded), but a genuine UX gap: any real user who
-      accidentally starts a recording (pocket-press, wrong button) has no way to clean up the
-      resulting entry either. Worth a swipe-to-delete or long-press-to-delete affordance,
-      consistent with the confirm-before-delete pattern already used elsewhere (e.g. the backup
-      restore confirmation dialog).
+- [x] **No way to remove a walk from Activity history at all** (✔ 2026-09-03) — added
+      swipe-to-delete (`Dismissible`, swipe left) on `WalkHistoryScreen`'s list tiles, using the
+      already-existing `WalkRepository.deleteWalk()` (previously only called internally for
+      negligible/orphaned walks). Confirm dialog matches the Settings OSM-logout pattern; wording
+      differs for an already-uploaded walk (notes the OSM trace stays put, only the local record
+      is removed) vs. a non-uploaded one (permanent, cannot be undone). 6 new widget tests, full
+      suite 375/375, 83.6% coverage.
 - [ ] **Stopping a recording has no dry-run/preview step** — tapping stop immediately commits to
       the real save-and-upload flow (first-time "Your walk contributes to OpenStreetMap" consent
       dialog included). No "discard this walk" option presented at that point either, which is

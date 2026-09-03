@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- YOU CAN NOW DELETE A WALK FROM YOUR ACTIVITY HISTORY — swipe a walk left in the Activity history list and confirm to remove it. If it was already uploaded to OpenStreetMap, the trace stays there; this only removes the local record. Fixes the gap where an accidental recording (pocket-press, wrong button) had no way to be cleaned up.
+
 ## [0.8.12] - 2026-09-02
 
 ### Added

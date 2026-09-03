@@ -369,6 +369,113 @@ void main() {
 
       expect(find.byType(WalkTraceScreen), findsNothing);
     });
+
+    testWidgets('swiping a walk shows a delete confirmation dialog', (
+      tester,
+    ) async {
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete this walk?'), findsOneWidget);
+      verifyNever(() => repo.deleteWalk(any()));
+    });
+
+    testWidgets(
+      'delete confirmation for a non-uploaded walk warns it cannot be undone',
+      (tester) async {
+        when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+        await tester.pumpWidget(_wrap(repo));
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'This walk will be permanently removed from your history. '
+            'This cannot be undone.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'delete confirmation for an uploaded walk notes the OSM trace stays',
+      (tester) async {
+        when(() => repo.listWalks()).thenAnswer(
+          (_) async => [
+            Walk(
+              id: '1',
+              activityType: ActivityType.walker,
+              startedAt: DateTime(2026),
+              uploadStatus: UploadStatus.uploaded,
+            ),
+          ],
+        );
+        await tester.pumpWidget(_wrap(repo));
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'This removes it from your history on this device. It has '
+            'already been uploaded to OpenStreetMap, so its trace stays '
+            'there.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'cancelling the confirmation keeps the walk and never deletes it',
+      (tester) async {
+        final walk = _walk();
+        when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
+        await tester.pumpWidget(_wrap(repo));
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(Dismissible), findsOneWidget);
+        verifyNever(() => repo.deleteWalk(any()));
+      },
+    );
+
+    testWidgets(
+      'confirming delete calls the repository and removes the walk',
+      (tester) async {
+        final walk = _walk(id: 'to-delete');
+        var listCalls = 0;
+        when(() => repo.listWalks()).thenAnswer((_) async {
+          listCalls++;
+          return listCalls == 1 ? [walk] : [];
+        });
+        when(() => repo.deleteWalk(any())).thenAnswer((_) async {});
+
+        await tester.pumpWidget(_wrap(repo));
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+
+        verify(() => repo.deleteWalk('to-delete')).called(1);
+        expect(find.text('Walk deleted'), findsOneWidget);
+        expect(find.text('No walks recorded yet.'), findsOneWidget);
+      },
+    );
   });
 
   group('formatters', () {
