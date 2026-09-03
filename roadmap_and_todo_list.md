@@ -5,7 +5,11 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-09-01 (**`councilGapLayerEnabled` kill-switch flipped on** — Wiltshire's
+\*\*Last updated:\*\* 2026-09-03 (**v0.8.12 released** — the Wiltshire kill-switch flip below,
+finally cut as a release. **Same day, unreleased**: walk-history swipe-to-delete shipped
+(`d66e55c`), and the new standalone OSM diary entry decided independent of the 1.0 milestone. Full
+detail in `project_morow_status` memory.)
+Previously (2026-09-01): **`councilGapLayerEnabled` kill-switch flipped on** — Wiltshire's
 GIS Manager confirmed in writing that the PRoW FeatureServer data is genuinely OGL v3.0, the
 formal reply this gate was waiting on since 2026-07-13. Flag now defaults `true` in
 `MapScreen`/`lib/map/map_screen.dart`. Flipping it surfaced a real test gap (the kill-switch/
