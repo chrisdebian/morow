@@ -1914,17 +1914,17 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] **OSM diary entry** — announce MOROW on osm.org diary; describe the PRoW mission,
       OSM contribution mechanic, and link to Codeberg repo. *(Gating condition — "when MVP is
       working and there is a sideload APK to share" — is now satisfied; v0.7.0 is a real released
-      APK. Not yet actioned, timing not yet decided by Chris.)*
+      APK. Not yet actioned.)*
       **Related, checked 2026-07-13**: this is a separate, new standalone entry - distinct from
       the existing diary entry #401813 ("Using Gamification to Increase the Use of
       Footpaths/Rights of Way", 2023, already carries a June 2026 MOROW update, see the completed
       item in Part 4 below). A further update to *that* existing entry was drafted this session
       (v0.7.0 + the council data gap layer, tying back to the entry's original CHIP108/tagging-gap
       theme) but **Chris's decision: hold it until MOROW reaches 1.0** rather than post
-      incremental progress now — a 1.0 milestone is a stronger, more complete diary moment. Applies
-      to that existing-entry update specifically; whether *this* new standalone entry should also
-      wait for 1.0, or go out independently once the app bar/legend/consent-screen work settles, is
-      still an open question for Chris to decide, not assumed either way here.
+      incremental progress now — a 1.0 milestone is a stronger, more complete diary moment.
+      **2026-09-03: Chris decided *this* new standalone entry is independent of that** — doesn't
+      need to wait for 1.0, can go out once the app bar/legend/consent-screen work settles. Not
+      actioned yet, but no longer gated on the 1.0 timing question.
 - [ ] **UK OSM community forum** — post in the UK OSM forum (community.openstreetmap.org/c/communities/gb)
       to introduce MOROW; PRoW improvement and rights-of-way logging are directly relevant to UK
       mappers. Cross-post with the OSM diary entry. *(Same timing — sideload APK ready.)*
