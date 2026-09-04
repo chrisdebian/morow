@@ -1,0 +1,58 @@
+name: Refresh council open-data asset
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # weekly, Monday 06:00 UTC — safety-net regeneration
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: Regenerate council_open_data.json from prow-open-data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone prow-open-data (public, read-only source)
+        run: git clone --depth 1 https://codeberg.org/chris_debian/prow-open-data.git tmp-prow-open-data
+
+      - name: Regenerate asset
+        run: |
+          python3 tmp-prow-open-data/scripts/generate_morow_asset.py \
+            --tracker tmp-prow-open-data/council-open-data-tracker.md \
+            --output assets/council_open_data.json
+          rm -rf tmp-prow-open-data
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet -- assets/council_open_data.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit refreshed asset to a new branch
+        if: steps.diff.outputs.changed == 'true'
+        id: commit
+        env:
+          TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+        run: |
+          BRANCH="bot/council-data-refresh-$(date -u +%Y%m%d)"
+          git config user.name "morow-bot"
+          git config user.email "cjhandrew@gmail.com"
+          git checkout -b "$BRANCH"
+          git add assets/council_open_data.json
+          git commit -m "chore: regenerate council_open_data.json from prow-open-data tracker"
+          git push "https://chris_debian:${TOKEN}@codeberg.org/morow/morow.git" "$BRANCH"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+
+      - name: Open PR with the refreshed asset
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ steps.commit.outputs.branch }}
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+        run: python3 scripts/open_council_data_pr.py
