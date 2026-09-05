@@ -212,6 +212,16 @@ confirmed paths, 0 Tier 2 candidates in a 2km radius) suggests the confirmed/unc
 alone may already be "good enough," pending the three remaining fixes above. 188 tests pass;
 lint and build are clean.
 
+**Release gate: app/UI accessibility (Phase 6) is a blocker for v1.0.** Decided 2026-09-05,
+following the same decision on TrailDigi's roadmap after a gesture-discoverability audit there.
+This is a **different concern from Phase 5's "Accessibility & Broader Path Users"** — Phase 5 is
+about which physical Rights of Way are usable by which mobility types (a domain/content feature,
+correctly deferred: v1 serves walkers, per the Philosophy section above), not about whether someone
+using a screen reader can operate the app itself. That second kind — TalkBack, font scaling, touch
+targets, UI colour contrast — had zero coverage anywhere in this roadmap before today; see the new
+item under Phase 6 below. There is no fixed v1.0 date yet — this governs what "done" means when
+that tag is eventually cut, matching TrailDigi's identical framing.
+
 ### Priority Order
 
 **New 2026-08-24** — this roadmap never had one (unlike TrailDigi/neomutt); added now per a
@@ -1835,6 +1845,25 @@ This phase is explicitly committed to; these users are equal citizens in MOROW's
 
 Goal: App available to a wider audience; community contribution enabled.
 
+- [ ] **App/UI accessibility review (blocker for v1.0, added 2026-09-05)** — distinct from Phase
+      5's path-user-type accessibility (which paths are usable by which mobility types); this is
+      whether the app itself is operable by someone using a screen reader or other assistive
+      technology. Zero `Semantics`/screen-reader work confirmed anywhere in the codebase as of this
+      writing (not yet independently verified with a grep, unlike PillarPoint's equivalent item —
+      do that first). Minimum checklist, following PillarPoint's model (`roadmap_and_todo_list.md`
+      P10) and TrailDigi's 7.4:
+  - [ ] Content descriptions / semantic labels on all interactive widgets, especially map markers
+        and custom-painted elements (the path overlay, any custom icons)
+  - [ ] TalkBack test pass on the map screen, walk logging flow, and settings
+  - [ ] Any gesture-only actions (long-press, swipe) audited for a non-gesture fallback — this is
+        exactly the class of bug the TrailDigi audit found (swipe-only row actions with no
+        alternative are likely unreachable under TalkBack); check before this app grows any
+        swipe/long-press interactions, not after
+  - [ ] Touch targets ≥48×48dp throughout
+  - [ ] Respect system font-scaling setting; test at 200%
+  - [ ] Colour contrast / colour-blind review of UI chrome (buttons, text, icons) — separate from
+        Phase 5's path-overlay-specific contrast audit above, which only covers the map colours
+  - [ ] High-contrast / outdoor-sunlight readability (relevant given the app is used outdoors)
 - [ ] F-Droid submission (FOSS build flavour, no proprietary dependencies)
 - [ ] Play Store submission (if desired)
 - [ ] App Store (iOS) submission
