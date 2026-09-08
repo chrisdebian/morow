@@ -2054,6 +2054,20 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Walk detail view should list which confirmed ways a walk actually matched** *(noted
+  2026-09-08, found while investigating why a driven byway hadn't visibly changed on the map)*
+  — Walk History (`walk_history_screen.dart`) shows date, activity type, score, and upload
+  status per walk, but nothing about which `WayMatcher` matches (if any) that walk actually
+  produced. The map itself can't answer this either: a confirmed way's colour is always its
+  fixed designation colour (`ProwDesignation.colour`); only a separate translucent halo
+  distinguishes "confirmed but never walked" from "walked" (`map_screen.dart`'s
+  `unwalkedHalo`), and that halo simply disappears the first time any walk matches — there's no
+  way to tell from the map whether a *specific* walk contributed, only whether the way has ever
+  been walked at all. A user (or Chris, debugging) currently has no way to confirm "did today's
+  walk actually count" without reading the source. Would need `WayMatcher.match()`'s result
+  (or at least the matched `osmWayId`s) persisted per-walk, then surfaced in the walk detail
+  view — e.g. a "Ways covered" list with distance-on-each-way, mirroring what
+  `_walkedWaysRepo.submitWalk()` already sends to the backend.
 - **"Record my drive" — casual background track recording while driving** *(noted 2026-08-06,
   Chris's own idea, self-sent email)* — a different persona from MOROW's current walking/PRoW
   focus: some users may just want a quick way to record a drive and contribute the general track
