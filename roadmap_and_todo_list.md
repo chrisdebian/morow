@@ -257,10 +257,12 @@ never deleting), not a queue to work through.
       Footpath Coordinator role is vacant and the Secretary has no listed email, only a phone
       number. Drafted in Gmail, Chris stripped the URL redirect wrapper and sent it. Awaiting
       reply. See `outreach_tracker.md` for the full entry.
-   2. **Write to Taff Ely (Llantrisant) Ramblers** (taffelyramblers.org.uk) — introduce MOROW,
-      closed-data Rhondda Cynon Taf. Consider routing via Ramblers Cymru's "Paths to Wellbeing"
-      project (PathstoWellbeing@ramblers.org.uk) instead/as well, since they're already active
-      locally — a warmer entry point than a cold email to the local group.
+   2. ~~**Write to Taff Ely (Llantrisant) Ramblers**~~ — **drafted 2026-09-08**, routed via
+      Ramblers Cymru's "Paths to Wellbeing" project (PathstoWellbeing@ramblers.org.uk) instead of
+      a cold email to the local group directly, since Paths to Wellbeing has already run in
+      Treherbert (an RCT community) — a warmer entry point. Mentions Taff Ely Ramblers as area
+      context. Sitting in Gmail awaiting Chris to strip the URL redirect wrapper and send. See
+      `outreach_tracker.md` for the full entry.
    3. **Write to Richmond Ramblers** (richmondramblers.org.uk) — introduce MOROW, closed-data
       Richmond upon Thames. Richmond Wellbeing Walks (parks@richmond.gov.uk) is an alternative
       route in if the Ramblers group doesn't respond.
