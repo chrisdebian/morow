@@ -272,13 +272,12 @@ never deleting), not a queue to work through.
       fresh, referencing the app's progress since the original June email (now v0.8.13, real
       releases) and re-asking the same three original questions. Awaiting reply. See
       `outreach_tracker.md` for the full entry.
-   5. **Wiltshire contacts** (open-data half of the 50% floor) — **scoped 2026-09-08, deliberately
-      not sent**: all 5 Wiltshire Ramblers groups only offer a web contact form (no listed email
-      address anywhere on wiltsswindonramblers.org.uk), so this doesn't fit the email-draft
-      workflow the way the closed-data groups did. Chris chose to skip rather than submit a form
-      himself or supply a personal contact this session. Revisit if a personal contact comes to
-      mind, or via the West Wiltshire form directly
-      (wiltsswindonramblers.org.uk/index.php/west-wiltshire/west-contact-us).
+   5. ~~**Wiltshire contacts**~~ (open-data half of the 50% floor) — **sent 2026-09-08** to
+      Corsham Wanderers (Pete Smith, petesmith11ok@gmail.com), a free monthly community walking
+      group near Corsham/Wiltshire/Somerset — Chris found this one himself after the Wiltshire
+      Ramblers groups turned out to be web-form-only (no listed email on any of the 5 local group
+      pages). Chris is local to Corsham himself, mentioned in the email. Awaiting reply. See
+      `outreach_tracker.md` for the full entry.
    6. ~~**Write to GLASS**~~ — **sent 2026-08-31**, awaiting reply. See `outreach_tracker.md`.
    7. ~~**Write to Peter Clark / Amy Goodwin**~~ (Pathways Partnership Carmarthenshire) —
       **sent 2026-09-08** to Amy Goodwin (amy.goodwin@ramblers.org.uk, Project Officer); no email
