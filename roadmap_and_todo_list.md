@@ -268,9 +268,11 @@ never deleting), not a queue to work through.
       address. Skipped rather than pursued by phone (Chris's written-contact preference). Richmond
       Wellbeing Walks (parks@richmond.gov.uk) remains available as a council-route alternative if
       revisited. See `outreach_tracker.md` for the full entry.
-   4. **Decide on the Ramblers DLYW follow-up** — original email sent 2026-06-07, no reply, a
-      follow-up draft has sat unsent in Gmail since ~2026-06-21 (now ~12 weeks stale). Either
-      send it now or explicitly drop it — don't leave it in limbo another session.
+   4. ~~**Decide on the Ramblers DLYW follow-up**~~ — **sent 2026-09-08.** The follow-up draft
+      previously noted as unsent since 2026-06-21 no longer existed in Gmail on checking; redrafted
+      fresh, referencing the app's progress since the original June email (now v0.8.13, real
+      releases) and re-asking the same three original questions. Awaiting reply. See
+      `outreach_tracker.md` for the full entry.
    5. **Identify and write to Wiltshire contacts** (open-data half of the 50% floor) — not yet
       scoped at all. Likely lower-effort than the closed-data groups since Chris already walks
       locally and may have existing contacts; needs a first pass to identify who to actually
