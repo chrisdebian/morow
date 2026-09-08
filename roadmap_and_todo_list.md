@@ -278,9 +278,11 @@ never deleting), not a queue to work through.
       locally and may have existing contacts; needs a first pass to identify who to actually
       write to (a local Ramblers group, a walking Facebook group, personal contacts).
    6. ~~**Write to GLASS**~~ — **sent 2026-08-31**, awaiting reply. See `outreach_tracker.md`.
-   7. **Write to Peter Clark / Amy Goodwin** (Pathways Partnership Carmarthenshire) — the
-      strongest single candidate (a working PRoW surveyor who'd field-validate the core use
-      case directly), not yet contacted.
+   7. ~~**Write to Peter Clark / Amy Goodwin**~~ (Pathways Partnership Carmarthenshire) —
+      **sent 2026-09-08** to Amy Goodwin (amy.goodwin@ramblers.org.uk, Project Officer); no email
+      found for Peter Clark. The strongest single candidate — a working PRoW surveyor group who'd
+      field-validate the core use case directly. Awaiting reply. See `outreach_tracker.md` for the
+      full entry.
    8. **Invite Robert Whitaker to test** — already flagged by Chris personally, just needs the
       actual invite sent.
 
