@@ -257,11 +257,11 @@ never deleting), not a queue to work through.
       Footpath Coordinator role is vacant and the Secretary has no listed email, only a phone
       number. Drafted in Gmail, Chris stripped the URL redirect wrapper and sent it. Awaiting
       reply. See `outreach_tracker.md` for the full entry.
-   2. **Write to Taff Ely (Llantrisant) Ramblers** — **the Paths to Wellbeing routing bounced**
-      (`550 5.1.1 User unknown`, 2026-09-08): PathstoWellbeing@ramblers.org.uk doesn't accept mail,
-      so the "warmer entry point" plan failed at the first step. Needs a decision: find a correct
-      Paths to Wellbeing contact, or write to Taff Ely Ramblers directly instead (the original plan
-      before the routing detour). See `outreach_tracker.md` for the full entry.
+   2. ~~**Write to Taff Ely (Llantrisant) Ramblers**~~ — **sent 2026-09-08** to info@taffelyramblers.org.uk
+      (the group's own general enquiries address, found on their site), after the Paths to Wellbeing
+      routing attempt bounced (`550 5.1.1 User unknown` — that address doesn't exist). Chris chose
+      to go direct to the group rather than chase a working Paths to Wellbeing contact. Awaiting
+      reply. See `outreach_tracker.md` for the full entry.
    3. **Richmond Ramblers** (richmondramblers.org.uk) — **blocked, checked 2026-09-08**: contacts
       page lists phone numbers only for every officer, no email addresses and no general enquiry
       address. Skipped rather than pursued by phone (Chris's written-contact preference). Richmond
