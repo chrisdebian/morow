@@ -257,12 +257,11 @@ never deleting), not a queue to work through.
       Footpath Coordinator role is vacant and the Secretary has no listed email, only a phone
       number. Drafted in Gmail, Chris stripped the URL redirect wrapper and sent it. Awaiting
       reply. See `outreach_tracker.md` for the full entry.
-   2. ~~**Write to Taff Ely (Llantrisant) Ramblers**~~ — **sent 2026-09-08**, routed via Ramblers
-      Cymru's "Paths to Wellbeing" project (PathstoWellbeing@ramblers.org.uk) instead of a cold
-      email to the local group directly, since Paths to Wellbeing has already run in Treherbert
-      (an RCT community) — a warmer entry point. Mentions Taff Ely Ramblers as area context. Chris
-      stripped the URL redirect wrapper and sent it. Awaiting reply. See `outreach_tracker.md` for
-      the full entry.
+   2. **Write to Taff Ely (Llantrisant) Ramblers** — **the Paths to Wellbeing routing bounced**
+      (`550 5.1.1 User unknown`, 2026-09-08): PathstoWellbeing@ramblers.org.uk doesn't accept mail,
+      so the "warmer entry point" plan failed at the first step. Needs a decision: find a correct
+      Paths to Wellbeing contact, or write to Taff Ely Ramblers directly instead (the original plan
+      before the routing detour). See `outreach_tracker.md` for the full entry.
    3. **Richmond Ramblers** (richmondramblers.org.uk) — **blocked, checked 2026-09-08**: contacts
       page lists phone numbers only for every officer, no email addresses and no general enquiry
       address. Skipped rather than pursued by phone (Chris's written-contact preference). Richmond
