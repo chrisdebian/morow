@@ -292,7 +292,28 @@ never deleting), not a queue to work through.
    Each of these should use the reusable "why" explainer above (short version for a quick
    introduction, long version if pitching a partnership or article). None of these are code
    tasks — draft-and-send only, Chris's own voice throughout.
-3. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
+
+   **2026-09-08: all 8 items above now resolved** (6 sent and awaiting reply, 1 blocked — Richmond,
+   no email contact exists — 1 superseded — Wiltshire routed via Corsham Wanderers instead). The
+   outreach queue itself is genuinely clear for the first time since this list was created; next
+   session should re-check for replies before assuming there's nothing to do here, not treat the
+   queue as permanently empty.
+3. **Two small, self-contained code items, added 2026-09-08 (Chris's own ideas)**:
+   - **"What's Changed" sheet auto-shown after an update** — cross-project convention, see root
+     `~/dev/CLAUDE.md` § Cross-project rules. TrailDigi (`WhatsNewChecker.kt`) and PillarPoint
+     (`lib/settings/whats_new.dart`/`whats_new_sheet.dart`) both already have this; MOROW is the
+     one gap. Already scoped in detail as a Parking Lot idea below (`shared_preferences`
+     last-seen-version pattern) — promoting it here rather than rewriting the scoping.
+   - **Link to the PRoW Open Data MapRoulette challenges from within MOROW** — Chris's idea
+     2026-09-08: MOROW's own audience (walkers already engaged with PRoW evidence-gathering) is a
+     natural fit for the MapRoulette tagging-mismatch campaign (`project_prow_open_data` memory,
+     `maproulette-rollout-tracker.md`) — surface it so users can see where their local knowledge
+     could add value on OSM directly, not just via MOROW's own GPS-trace mechanic. Not yet scoped
+     (where in the app — About/Settings link-out, or something map-integrated; which
+     challenges/area to link given MapRoulette challenges are per-council, not national). First
+     session picking this up should scope it properly before writing any code, same as any other
+     new feature here.
+4. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
    contribution, distribution) is genuinely future work — the project's own phase gating already
    says Phase 2.5 validation should inform whether Phase 3 proceeds as designed or needs
    iteration first, so starting Phase 3 code before that feedback exists risks building the wrong
@@ -2088,7 +2109,8 @@ These are worth keeping but not yet prioritised:
   machinery. Would need its own simple start/stop UI, probably a much lighter GPX-upload-only
   path than the full walk-tracking flow. Not scoped or prioritised yet — capturing the idea before
   it's lost, same as the other Parking Lot entries.
-- **Auto-show "What's New" after an update** *(noted 2026-07-21)* — no changelog screen exists; Settings only shows a static version number via `PackageInfo.fromPlatform()` (`settings_screen.dart`), no history, and `_showAboutDialog` (`map_screen.dart:454-477`) is a static app blurb with no changelog content. Cross-project convention item (PillarPoint's CLAUDE.md already lists "changelog screen" among the things to check against MOROW/TrailDigi before implementing). Store the last-seen version in `shared_preferences` (already used elsewhere for one-off explainer flags, e.g. `council_gap_layer_explained`), compare on launch, show a changelog dialog once per update.
+- **Auto-show "What's New" after an update** *(noted 2026-07-21, promoted to Priority Order item 3 on 2026-09-08)* — no changelog screen exists; Settings only shows a static version number via `PackageInfo.fromPlatform()` (`settings_screen.dart`), no history, and `_showAboutDialog` (`map_screen.dart:454-477`) is a static app blurb with no changelog content. Cross-project convention item (PillarPoint's CLAUDE.md already lists "changelog screen" among the things to check against MOROW/TrailDigi before implementing; both TrailDigi and PillarPoint now have it, see root `~/dev/CLAUDE.md`). Store the last-seen version in `shared_preferences` (already used elsewhere for one-off explainer flags, e.g. `council_gap_layer_explained`), compare on launch, show a changelog dialog once per update.
+- **Link to PRoW Open Data MapRoulette challenges from within MOROW** *(noted 2026-09-08, promoted to Priority Order item 3)* — Chris's idea: MOROW's audience is a natural fit for the MapRoulette tagging-mismatch campaign, surfaced so users can see where they could add value on OSM directly. See Priority Order item 3 above for the not-yet-scoped detail.
 - **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
 - **Ko-fi text should name the project, not say "this project"** *(noted 2026-07-24)* — Ko-fi/monetisation is still deferred (see Current Status), so there's no code to fix yet. Style note for when it's built: TrailDigi's About dialog originally said "Support this project on Ko-fi" and was changed to name the app explicitly ("Support TrailDigi on Ko-fi"); MOROW should follow the same pattern (all-caps per branding, e.g. "SUPPORT MOROW ON KO-FI") rather than generic phrasing.
 - **Parish volunteer path group support** *(noted 2026-07-03, from Wiltshire Council's "Footpath
