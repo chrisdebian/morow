@@ -282,8 +282,10 @@ never deleting), not a queue to work through.
       found for Peter Clark. The strongest single candidate — a working PRoW surveyor group who'd
       field-validate the core use case directly. Awaiting reply. See `outreach_tracker.md` for the
       full entry.
-   8. **Invite Robert Whitaker to test** — already flagged by Chris personally, just needs the
-      actual invite sent.
+   8. ~~**Invite Robert Whitaker to test**~~ — **sent 2026-09-08** to Robert Whittaker (spelled
+      with double-t; robert@mathmos.net, found via email search — his PRoW/OSM comparison tool is
+      the same one the PRoW Open Data campaign cross-references). Awaiting reply. See
+      `outreach_tracker.md` for the full entry.
 
    Each of these should use the reusable "why" explainer above (short version for a quick
    introduction, long version if pitching a partnership or article). None of these are code
