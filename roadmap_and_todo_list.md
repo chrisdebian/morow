@@ -252,9 +252,11 @@ never deleting), not a queue to work through.
    hook via their Project 2026/Check Your Route campaign) and **Cycling UK** (Campaigns team,
    phone 01483 238313, email not yet obtained, not yet sent) — added to balance the list, which
    previously skewed walker-heavy. See `outreach_tracker.md` for both.
-   1. **Write to Furness Ramblers** (furnessramblers.org.uk) — introduce MOROW, closed-data
-      Cumberland/Lake District Area reach (~1,600 members across six local groups). Use the
-      short "why" explainer above, walker-specific wording is fine for this audience.
+   1. ~~**Write to Furness Ramblers**~~ — **drafted 2026-09-08**, not yet sent. Chairman George
+      Cubiss (georgecubiss@aol.com) is the only viable written-contact route found — the group's
+      Footpath Coordinator role is vacant and the Secretary has no listed email, only a phone
+      number. Draft created in Gmail (not sent) so Chris can strip the URL redirect wrapper
+      first, same as GLASS's email. See `outreach_tracker.md` for the full entry.
    2. **Write to Taff Ely (Llantrisant) Ramblers** (taffelyramblers.org.uk) — introduce MOROW,
       closed-data Rhondda Cynon Taf. Consider routing via Ramblers Cymru's "Paths to Wellbeing"
       project (PathstoWellbeing@ramblers.org.uk) instead/as well, since they're already active
