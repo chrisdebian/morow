@@ -263,9 +263,11 @@ never deleting), not a queue to work through.
       (an RCT community) — a warmer entry point. Mentions Taff Ely Ramblers as area context. Chris
       stripped the URL redirect wrapper and sent it. Awaiting reply. See `outreach_tracker.md` for
       the full entry.
-   3. **Write to Richmond Ramblers** (richmondramblers.org.uk) — introduce MOROW, closed-data
-      Richmond upon Thames. Richmond Wellbeing Walks (parks@richmond.gov.uk) is an alternative
-      route in if the Ramblers group doesn't respond.
+   3. **Richmond Ramblers** (richmondramblers.org.uk) — **blocked, checked 2026-09-08**: contacts
+      page lists phone numbers only for every officer, no email addresses and no general enquiry
+      address. Skipped rather than pursued by phone (Chris's written-contact preference). Richmond
+      Wellbeing Walks (parks@richmond.gov.uk) remains available as a council-route alternative if
+      revisited. See `outreach_tracker.md` for the full entry.
    4. **Decide on the Ramblers DLYW follow-up** — original email sent 2026-06-07, no reply, a
       follow-up draft has sat unsent in Gmail since ~2026-06-21 (now ~12 weeks stale). Either
       send it now or explicitly drop it — don't leave it in limbo another session.
