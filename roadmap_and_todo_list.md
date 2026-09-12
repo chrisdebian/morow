@@ -5,10 +5,15 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-\*\*Last updated:\*\* 2026-09-03 (**v0.8.12 released** — the Wiltshire kill-switch flip below,
+**Last updated:** 2026-09-12 ("What's Changed" sheet shipped, commit `4c8339e` — closes the last
+cross-project convention gap vs TrailDigi/PillarPoint. Found, not fixed: `flutter build apk
+--debug` now fails on AGP 9+, same class as PillarPoint's own break. In-app update checker
+promoted to Priority Order item 4 same session — real gap confirmed live, Chris was two releases
+behind with zero prompt. Full detail in `project_morow_status` memory.)
+Previously (2026-09-03): **v0.8.12 released** — the Wiltshire kill-switch flip below,
 finally cut as a release. **Same day, unreleased**: walk-history swipe-to-delete shipped
 (`d66e55c`), and the new standalone OSM diary entry decided independent of the 1.0 milestone. Full
-detail in `project_morow_status` memory.)
+detail in `project_morow_status` memory.
 Previously (2026-09-01): **`councilGapLayerEnabled` kill-switch flipped on** — Wiltshire's
 GIS Manager confirmed in writing that the PRoW FeatureServer data is genuinely OGL v3.0, the
 formal reply this gate was waiting on since 2026-07-13. Flag now defaults `true` in
