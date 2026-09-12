@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- YOU NOW SEE A "WHAT'S CHANGED" SUMMARY THE FIRST TIME YOU OPEN THE APP AFTER AN UPDATE — a short sheet highlighting what's new, instead of having to dig through the project's own changelog. Also reachable any time from Settings via a new "Changelog" row.
+
 ## [0.8.13] - 2026-09-04
 
 ### Added

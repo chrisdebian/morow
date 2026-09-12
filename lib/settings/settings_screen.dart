@@ -6,9 +6,15 @@ import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/onboarding/activity_type_picker.dart';
+import 'package:morow/settings/release_notes.dart';
+import 'package:morow/settings/whats_new_sheet.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _kNoReleaseNotesFallback =
+    'No highlights recorded for this version — see CHANGELOG.md on the '
+    'MOROW repository for the full technical changelog.';
 
 /// Settings screen — activity type, local backup, OSM account, and app
 /// version. Natural home for the deferred units and accessibility
@@ -318,6 +324,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Version'),
                       trailing: Text(_version.isEmpty ? '…' : _version),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Changelog'),
+                      subtitle: const Text("What's new in this version"),
+                      trailing: const Icon(
+                        Icons.new_releases_outlined,
+                        size: 16,
+                      ),
+                      onTap: () => unawaited(
+                        showWhatsNewSheet(
+                          context,
+                          version: _version,
+                          notes:
+                              releaseNotesFor(_version) ??
+                              const [_kNoReleaseNotesFallback],
+                        ),
+                      ),
                     ),
                   ],
                 ),

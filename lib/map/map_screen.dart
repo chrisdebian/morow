@@ -16,7 +16,10 @@ import 'package:morow/map/map_legend.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
+import 'package:morow/settings/release_notes.dart';
 import 'package:morow/settings/settings_screen.dart';
+import 'package:morow/settings/whats_new.dart';
+import 'package:morow/settings/whats_new_sheet.dart';
 import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
@@ -26,6 +29,7 @@ import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
 import 'package:morow/walk/way_matcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pure decision logic for the GPS staleness watchdog - no I/O, no wall-clock
@@ -216,6 +220,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     unawaited(_loadLocalWalkedWayIds());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowAccessDisclaimer());
+      unawaited(_checkWhatsNew());
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads());
     });
@@ -357,6 +362,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (!_prowFetchErrorShowing) return;
     _prowFetchErrorShowing = false;
     ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+  }
+
+  Future<void> _checkWhatsNew() async {
+    final info = await PackageInfo.fromPlatform();
+    final version = await nextWhatsNewVersion(info.version);
+    if (!mounted || version == null) return;
+    final notes = releaseNotesFor(version);
+    if (notes == null) return;
+    await showWhatsNewSheet(context, version: version, notes: notes);
   }
 
   Future<void> _maybeShowAccessDisclaimer() async {

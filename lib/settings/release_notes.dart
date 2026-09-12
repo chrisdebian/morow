@@ -1,0 +1,13 @@
+/// Curated "top changes" highlights per version, shown in the What's Changed
+/// bottom sheet. Deliberately shorter and plainer than `CHANGELOG.md` — this
+/// is a quick user-facing summary, not the full technical changelog.
+///
+/// Keep in sync with `CHANGELOG.md` when tagging a release: add an entry
+/// here for any version worth surfacing to users. A version with no entry
+/// simply shows no What's Changed sheet for that update.
+const Map<String, List<String>> releaseNotes = {
+  '0.8.13': ['YOU CAN NOW DELETE A WALK FROM YOUR ACTIVITY HISTORY'],
+};
+
+/// Returns the curated highlights for [version], or `null` if none exist.
+List<String>? releaseNotesFor(String version) => releaseNotes[version];

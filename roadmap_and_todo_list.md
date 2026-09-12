@@ -299,11 +299,18 @@ never deleting), not a queue to work through.
    session should re-check for replies before assuming there's nothing to do here, not treat the
    queue as permanently empty.
 3. **Two small, self-contained code items, added 2026-09-08 (Chris's own ideas)**:
-   - **"What's Changed" sheet auto-shown after an update** — cross-project convention, see root
-     `~/dev/CLAUDE.md` § Cross-project rules. TrailDigi (`WhatsNewChecker.kt`) and PillarPoint
-     (`lib/settings/whats_new.dart`/`whats_new_sheet.dart`) both already have this; MOROW is the
-     one gap. Already scoped in detail as a Parking Lot idea below (`shared_preferences`
-     last-seen-version pattern) — promoting it here rather than rewriting the scoping.
+   - ~~**"What's Changed" sheet auto-shown after an update**~~ — **done 2026-09-12.** Mirrors
+     PillarPoint's `lib/settings/whats_new.dart`/`whats_new_sheet.dart` pattern exactly (same
+     Flutter/Dart stack): `lib/settings/release_notes.dart` (curated per-version highlights,
+     seeded with v0.8.13's), `lib/settings/whats_new.dart` (`nextWhatsNewVersion()`,
+     `SharedPreferences`-backed, fresh installs never trigger it), `lib/settings/
+     whats_new_sheet.dart` (the bottom sheet). Wired into `MapScreen.initState`'s
+     post-frame-callback list (mirrors the existing `_maybeShowAccessDisclaimer` pattern) and into
+     Settings as an on-demand "Changelog" row, matching PillarPoint's dual entry points. 7 new
+     tests, all passing; `flutter analyze --fatal-infos` clean; coverage 83.7% (well above the 75%
+     gate). **Found and logged separately** (Technical Debt): `flutter build apk --debug` now
+     genuinely fails on AGP 9+ — pre-existing, confirmed via clean-tree reproduction, same class of
+     issue already found on PillarPoint 2026-09-10, not caused by this change.
    - **Link to the PRoW Open Data MapRoulette challenges from within MOROW** — Chris's idea
      2026-09-08: MOROW's own audience (walkers already engaged with PRoW evidence-gathering) is a
      natural fit for the MapRoulette tagging-mismatch campaign (`project_prow_open_data` memory,
@@ -2131,7 +2138,7 @@ These are worth keeping but not yet prioritised:
   layer. Implementation sketch: bin trace density (MOROW's own collected traces, or OSM's public
   GPS trace dump for the area) into a grid, shade/highlight cells below a coverage threshold. Not
   scoped in detail or prioritised yet.
-- **Auto-show "What's New" after an update** *(noted 2026-07-21, promoted to Priority Order item 3 on 2026-09-08)* — no changelog screen exists; Settings only shows a static version number via `PackageInfo.fromPlatform()` (`settings_screen.dart`), no history, and `_showAboutDialog` (`map_screen.dart:454-477`) is a static app blurb with no changelog content. Cross-project convention item (PillarPoint's CLAUDE.md already lists "changelog screen" among the things to check against MOROW/TrailDigi before implementing; both TrailDigi and PillarPoint now have it, see root `~/dev/CLAUDE.md`). Store the last-seen version in `shared_preferences` (already used elsewhere for one-off explainer flags, e.g. `council_gap_layer_explained`), compare on launch, show a changelog dialog once per update.
+- ~~**Auto-show "What's New" after an update**~~ *(noted 2026-07-21, promoted to Priority Order item 3 on 2026-09-08, **done 2026-09-12** — see Priority Order item 3 above for full implementation detail)*.
 - **Link to PRoW Open Data MapRoulette challenges from within MOROW** *(noted 2026-09-08, promoted to Priority Order item 3)* — Chris's idea: MOROW's audience is a natural fit for the MapRoulette tagging-mismatch campaign, surfaced so users can see where they could add value on OSM directly. See Priority Order item 3 above for the not-yet-scoped detail.
 - **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
 - **Ko-fi text should name the project, not say "this project"** *(noted 2026-07-24)* — Ko-fi/monetisation is still deferred (see Current Status), so there's no code to fix yet. Style note for when it's built: TrailDigi's About dialog originally said "Support this project on Ko-fi" and was changed to name the app explicitly ("Support TrailDigi on Ko-fi"); MOROW should follow the same pattern (all-caps per branding, e.g. "SUPPORT MOROW ON KO-FI") rather than generic phrasing.
@@ -2342,6 +2349,21 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### Build tooling
 
+- [ ] **`flutter build apk --debug` now genuinely fails on AGP 9+'s new DSL (found 2026-09-12,
+  same underlying issue as PillarPoint's own 2026-09-10 finding)** — `[!] Starting AGP 9+, only
+  the new DSL interface will be read... build failure when applying the Flutter Gradle plugin at
+  android/app/build.gradle.kts`. **Not the 2026-08-10 false lead below** (that one's error
+  signature was Gradle-cache corruption — `NullPointerException`/`IllegalStateException: Could
+  not deserialize` — from two daemons racing the same `~/.gradle` cache; this one is a clean,
+  deterministic message with no corruption stack trace, and two daemons were confirmed running on
+  *separate* cache homes this time — `.gradle-ci-runner` vs `.gradle` — ruling that class of
+  confounder out before concluding). Confirmed pre-existing and unrelated to the What's Changed
+  sheet work via a clean-tree (`git stash`) reproduction — identical failure on unmodified `main`.
+  Needs a deliberate Flutter/AGP toolchain decision (upgrade or an explicit
+  `android.newDsl=false` opt-out), not a blind version bump. `flutter analyze`/`flutter test`
+  remain sufficient verification for any non-Android-build-surface change until this is resolved,
+  matching how PillarPoint's own entry is worded — but the real release-build gate is currently
+  broken on both apps, flag before the next MOROW version bump too.
 - [x] **`flutter build apk --debug`/`assembleRelease` both failed outright — found and fixed
   2026-08-10.** Discovered while trying to install the duplicate-upload fix above. Failed at
   Gradle's project-evaluation stage (before any task runs, so identically for debug/release, and
