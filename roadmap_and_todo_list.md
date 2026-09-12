@@ -2121,6 +2121,16 @@ These are worth keeping but not yet prioritised:
   machinery. Would need its own simple start/stop UI, probably a much lighter GPX-upload-only
   path than the full walk-tracking flow. Not scoped or prioritised yet — capturing the idea before
   it's lost, same as the other Parking Lot entries.
+- **Trace-coverage-gap map layer** *(noted 2026-09-12, Chris's own idea)* — show areas with no GPS
+  trace coverage at all (e.g. new roads, housing developments), making the gaps obvious so users
+  know where to walk/drive to capture something useful for OSM. Deliberately scoped to "no traces
+  exist yet" (a coverage-density gap, computable from trace data alone), not "roads/buildings
+  missing from OSM entirely" — the latter needs an external reference dataset (satellite imagery
+  or an authoritative dataset like OS building data) cross-checked against current OSM data, a
+  much bigger batch geospatial pipeline closer to PRoW Open Data's own approach than an in-app
+  layer. Implementation sketch: bin trace density (MOROW's own collected traces, or OSM's public
+  GPS trace dump for the area) into a grid, shade/highlight cells below a coverage threshold. Not
+  scoped in detail or prioritised yet.
 - **Auto-show "What's New" after an update** *(noted 2026-07-21, promoted to Priority Order item 3 on 2026-09-08)* — no changelog screen exists; Settings only shows a static version number via `PackageInfo.fromPlatform()` (`settings_screen.dart`), no history, and `_showAboutDialog` (`map_screen.dart:454-477`) is a static app blurb with no changelog content. Cross-project convention item (PillarPoint's CLAUDE.md already lists "changelog screen" among the things to check against MOROW/TrailDigi before implementing; both TrailDigi and PillarPoint now have it, see root `~/dev/CLAUDE.md`). Store the last-seen version in `shared_preferences` (already used elsewhere for one-off explainer flags, e.g. `council_gap_layer_explained`), compare on launch, show a changelog dialog once per update.
 - **Link to PRoW Open Data MapRoulette challenges from within MOROW** *(noted 2026-09-08, promoted to Priority Order item 3)* — Chris's idea: MOROW's audience is a natural fit for the MapRoulette tagging-mismatch campaign, surfaced so users can see where they could add value on OSM directly. See Priority Order item 3 above for the not-yet-scoped detail.
 - **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
