@@ -313,7 +313,16 @@ never deleting), not a queue to work through.
      challenges/area to link given MapRoulette challenges are per-council, not national). First
      session picking this up should scope it properly before writing any code, same as any other
      new feature here.
-4. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
+4. **In-app update checker — promoted here 2026-09-12, real gap confirmed live.** Chris was two
+   releases behind (v0.8.11, current was v0.8.13) with zero prompt from the app — MOROW has no
+   equivalent to TrailDigi's `UpdateChecker.kt` (Retrofit + Moshi, queries the Codeberg Forgejo
+   releases API once per 24h, suppressed for F-Droid installs) or PillarPoint's dismissable-banner
+   version of the same idea (✔ 2026-06-13). Since MOROW is sideload-only (no app store), a user has
+   no other way to learn a new version exists — this isn't a nice-to-have, it's the only update
+   signal that could ever reach them. Follow PillarPoint's pattern (same Flutter/Dart stack) rather
+   than reinventing it. Full detail still under Phase 6 — Distribution & Community below; this
+   entry just promotes its priority, doesn't duplicate the scoping.
+5. **Everything in Phase 3 onward** (gamification tiers, leaderboards, accessibility, OSM quality
    contribution, distribution) is genuinely future work — the project's own phase gating already
    says Phase 2.5 validation should inform whether Phase 3 proceeds as designed or needs
    iteration first, so starting Phase 3 code before that feedback exists risks building the wrong
@@ -1904,12 +1913,15 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] Fastlane metadata
 - [ ] Woodpecker CI or equivalent for automated builds
 - [x] CHANGELOG.md (commit a498e46)
-- [ ] **In-app update checker** — checked 2026-07-13, MOROW has no equivalent yet. TrailDigi has
-      `UpdateChecker.kt` (Retrofit + Moshi, queries the Codeberg Forgejo releases API, once per
-      24h, suppressed for F-Droid installs); PillarPoint has the same idea implemented as a
-      non-intrusive dismissable banner (✔ 2026-06-13). MOROW should follow PillarPoint's pattern
-      (same stack, Flutter/Dart) rather than reinventing it — sideload APK users have no other way
-      to learn a new version exists.
+- [ ] **In-app update checker** *(checked 2026-07-13, promoted to Priority Order item 4 on
+      2026-09-12)* — MOROW has no equivalent yet. TrailDigi has `UpdateChecker.kt` (Retrofit +
+      Moshi, queries the Codeberg Forgejo releases API, once per 24h, suppressed for F-Droid
+      installs); PillarPoint has the same idea implemented as a non-intrusive dismissable banner
+      (✔ 2026-06-13). MOROW should follow PillarPoint's pattern (same stack, Flutter/Dart) rather
+      than reinventing it — sideload APK users have no other way to learn a new version exists.
+      **2026-09-12: real-world confirmation** — Chris was running v0.8.11 (two releases behind
+      v0.8.13) with zero indication a newer build existed; only found out by asking why MOROW
+      hadn't told him. See Priority Order item 4 above and `project_morow_status` memory.
 - [ ] ROADMAP.md (public-facing, simplified version of this document)
 - [ ] Issue templates (bug report, feature request, path report)
 - [ ] CODE_OF_CONDUCT.md
