@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Backend: fourth council ingestion script (West Berkshire) — `scripts/ingest_west_berkshire.py`, same static-shapefile shape as Shropshire/North Somerset (no live feature service offered). Reprojects British National Grid to WGS84 locally via `pyproj`. Validated end-to-end against the real 3,060-record file: zero skipped, zero `source_id` collisions, designation counts match the council's own provenance record exactly. **Not yet run against any database** — same "must be run manually" state as every other council's script, and this council isn't wired into the app UI either.
+
 ## [0.8.14] - 2026-09-13
 
 ### Added
