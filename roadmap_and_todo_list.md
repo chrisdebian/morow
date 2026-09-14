@@ -418,6 +418,26 @@ never deleting), not a queue to work through.
 
 ### Critical — Known Bugs
 
+- [ ] **Core PRoW path data fetched directly from the public Overpass API on every map pan, with no
+  backend proxy or caching — causing regular "Couldn't load path data" failures in real use**
+  *(reported 2026-09-14, Chris seeing the retry banner regularly on his Pixel 10)*. Root cause,
+  confirmed by reading the code: `ProwService.fetchNearby()` (`lib/prow/prow_service.dart:14`)
+  posts an Overpass QL query straight to `overpass-api.de` — a shared, rate-limited community
+  resource — from the phone itself, once per debounced map move, with no retry/backoff on failure
+  and nothing cached server-side. `overpass-api.de` is well known for capacity limits and 429s
+  under load; hitting it raw like this, once per app instance per pan, is a plausible and likely
+  cause of frequent failures, distinct from `council_ways` (which already goes through MOROW's own
+  backend — see `council_way_api_service.dart` — and doesn't have this problem).
+  **Not yet built** — Chris chose to log this properly rather than patch around it tonight. Real
+  fix: route PRoW fetches through MOROW's own backend the same way `council_ways` already works —
+  add a `GET /api/v1/prow-ways?min_lon=...` endpoint that queries Overpass server-side (one shared
+  connection instead of one per client, room for actual caching/rate-limiting/backoff, and a config
+  point to switch Overpass mirrors if `overpass-api.de` itself is the bottleneck) and point
+  `ProwService` at it instead of Overpass directly. A quick client-side retry-with-backoff was
+  considered as a stopgap and explicitly declined — it would reduce how often the banner shows but
+  wouldn't address the underlying rate-limit exposure, so not worth building only to redo properly
+  later.
+
 - [x] **`SqliteWalkRepository` used `singleInstance: false` on the real on-disk database, causing
   a genuine `SQLITE_BUSY` lockup/hang** *(found and fixed 2026-08-21, live on Chris's Pixel 10
   during a v0.8.8 install + backup restore)* — the app creates three separate
