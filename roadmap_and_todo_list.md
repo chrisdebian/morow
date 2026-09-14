@@ -1600,6 +1600,42 @@ recruitment itself.*
         `assets/council_open_data.json` is generated from) changes even less often — a quarterly
         manual review is enough, since that's driven by policy decisions (a council adopting OGL),
         not routine data updates. Both should support a manual force-refresh regardless of cadence.
+
+        **Refined for Rowmaps-sourced authorities, 2026-09-14.** The monthly cadence above was
+        written assuming MOROW's own pull hits each council's live source directly. For an
+        authority ingested via Rowmaps, MOROW isn't polling the council at all — it's polling a
+        third-party republisher whose own per-authority refresh timing is unknown and, per the
+        Swindon integrity pass, genuinely inconsistent: Shropshire's snapshot was ~2 months old,
+        Swindon's was ~2 years old, at the same moment. Polling monthly doesn't mean getting
+        monthly-fresh data; it means checking monthly whether Rowmaps *has* fresher data yet.
+
+        - **Same monthly check frequency, but cheap and non-destructive by design.** Every
+          Rowmaps-sourced feature already carries a "date of this data" string in its `Attribution`
+          text (e.g. "The date of this data is 14th July 2026") — parse this once per authority per
+          check (not per feature) and compare against what's already stored. Only re-normalise and
+          write if the date has genuinely changed. A monthly check that finds nothing new costs one
+          small HTTP fetch per authority and a string comparison, not a full re-ingest — this is
+          what makes checking *every* Rowmaps authority monthly reasonable even though most checks
+          will find nothing.
+        - **`council_ways.source_updated_at` already exists in the schema** (added in the original
+          `0002_council_ways` migration) but has never actually been populated by any of the 5
+          direct-ingestion scripts. `ingest_rowmaps.py` should parse Rowmaps' "date of this data"
+          text into a real date and store it here — the natural place for exactly this comparison,
+          no new migration needed.
+        - **Per-authority cadence is not something to design or tune** — it's an inherent property
+          of Rowmaps' own (unpublished, unpredictable) update behaviour, not something MOROW's
+          polling schedule controls. The uniform monthly *check* stays the same for every
+          authority; the *actual refresh outcome* will naturally vary per authority, and that's
+          expected, not a bug to fix.
+        - **Worth building, not urgent**: a simple staleness view/report (authorities whose
+          `source_updated_at` hasn't moved in, say, 12+ months) — not to chase Rowmaps for an
+          update, just visibility that a given authority's underlying source might genuinely be
+          old, the same caveat surfaced for Swindon today, without needing a manual integrity pass
+          like this one every time someone wants to know.
+        - **Not yet built** — this is the cadence design for the Rowmaps path specifically,
+          layered on top of the existing monthly-recheck decision above, not a replacement for it
+          (direct-ingestion authorities like Shropshire/Wiltshire/etc. still poll their own live
+          source, not Rowmaps).
       - **Attribution tracking.** OGL requires attribution per source; the pipeline needs to carry
         each council's required attribution text through to wherever the data surfaces in-app.
         **Concrete example, not hypothetical (2026-07-14):** Shropshire Council replied directly
