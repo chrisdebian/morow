@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .database import close_pool
-from .routers import auth, council_data, stats, users, walks, ways
+from .routers import auth, council_data, prow_data, stats, users, walks, ways
 
 
 @asynccontextmanager
@@ -30,6 +30,7 @@ app.include_router(ways.router, prefix="/api/v1")
 app.include_router(stats.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(council_data.router, prefix="/api/v1")
+app.include_router(prow_data.router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["meta"])

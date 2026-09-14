@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Council data gap layer, community stats, activity history, and settings were pushed behind the app bar's other icons on narrow phones, shrinking the MOROW title down to "M…". Only the two most-used toggles (map legend, council data gap layer) now sit directly in the app bar; everything else moved behind a "More" menu so the title always shows in full.
+- The map's core rights-of-way data was queried directly from the public Overpass API on every map pan, causing regular "Couldn't load path data" failures. Moved server-side — the backend now proxies the same query (`GET /api/v1/prow-ways`), so the phone talks to MOROW's own backend instead of a shared, rate-limited third-party service directly.
 
 ## [0.8.14] - 2026-09-13
 

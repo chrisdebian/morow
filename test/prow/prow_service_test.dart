@@ -53,11 +53,7 @@ void main() {
 
   test('returns null on network exception', () async {
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenThrow(Exception('no network'));
 
     final ways = await service.fetchNearby(_centre);
@@ -66,11 +62,7 @@ void main() {
 
   test('returns null on non-200 status', () async {
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response('error', 503));
 
     final ways = await service.fetchNearby(_centre);
@@ -85,11 +77,7 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -116,11 +104,7 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -137,11 +121,7 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -156,11 +136,7 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -178,11 +154,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -204,11 +176,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -229,11 +197,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -253,11 +217,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -273,11 +233,7 @@ void main() {
       ),
     ]);
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);
@@ -298,11 +254,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -325,11 +277,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -347,11 +295,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -373,11 +317,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -399,11 +339,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -426,11 +362,7 @@ void main() {
         ),
       ]);
       when(
-        () => mockClient.post(
-          any(),
-          headers: any(named: 'headers'),
-          body: any(named: 'body'),
-        ),
+        () => mockClient.get(any()),
       ).thenAnswer((_) async => http.Response(body, 200));
 
       final ways = await service.fetchNearby(_centre);
@@ -450,11 +382,7 @@ void main() {
       ],
     });
     when(
-      () => mockClient.post(
-        any(),
-        headers: any(named: 'headers'),
-        body: any(named: 'body'),
-      ),
+      () => mockClient.get(any()),
     ).thenAnswer((_) async => http.Response(body, 200));
 
     final ways = await service.fetchNearby(_centre);

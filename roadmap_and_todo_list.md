@@ -418,25 +418,33 @@ never deleting), not a queue to work through.
 
 ### Critical — Known Bugs
 
-- [ ] **Core PRoW path data fetched directly from the public Overpass API on every map pan, with no
+- [x] **Core PRoW path data fetched directly from the public Overpass API on every map pan, with no
   backend proxy or caching — causing regular "Couldn't load path data" failures in real use**
-  *(reported 2026-09-14, Chris seeing the retry banner regularly on his Pixel 10)*. Root cause,
-  confirmed by reading the code: `ProwService.fetchNearby()` (`lib/prow/prow_service.dart:14`)
-  posts an Overpass QL query straight to `overpass-api.de` — a shared, rate-limited community
-  resource — from the phone itself, once per debounced map move, with no retry/backoff on failure
-  and nothing cached server-side. `overpass-api.de` is well known for capacity limits and 429s
-  under load; hitting it raw like this, once per app instance per pan, is a plausible and likely
-  cause of frequent failures, distinct from `council_ways` (which already goes through MOROW's own
-  backend — see `council_way_api_service.dart` — and doesn't have this problem).
-  **Not yet built** — Chris chose to log this properly rather than patch around it tonight. Real
-  fix: route PRoW fetches through MOROW's own backend the same way `council_ways` already works —
-  add a `GET /api/v1/prow-ways?min_lon=...` endpoint that queries Overpass server-side (one shared
-  connection instead of one per client, room for actual caching/rate-limiting/backoff, and a config
-  point to switch Overpass mirrors if `overpass-api.de` itself is the bottleneck) and point
-  `ProwService` at it instead of Overpass directly. A quick client-side retry-with-backoff was
-  considered as a stopgap and explicitly declined — it would reduce how often the banner shows but
-  wouldn't address the underlying rate-limit exposure, so not worth building only to redo properly
-  later.
+  *(reported 2026-09-14, Chris seeing the retry banner regularly on his Pixel 10; fixed 2026-09-15)*.
+  Root cause, confirmed by reading the code: `ProwService.fetchNearby()` posted an Overpass QL
+  query straight to `overpass-api.de` — a shared, rate-limited community resource — from the phone
+  itself, once per debounced map move, with no retry/backoff on failure and nothing cached
+  server-side. `overpass-api.de` is well known for capacity limits and 429s under load; hitting it
+  raw like this, once per app instance per pan, is a plausible and likely cause of frequent
+  failures, distinct from `council_ways` (which already goes through MOROW's own backend — see
+  `council_way_api_service.dart` — and doesn't have this problem).
+  **Fixed**: added `GET /api/v1/prow-ways?min_lon=...` (`backend/app/routers/prow_data.py`,
+  `backend/app/services/overpass_service.py`), the same shape as `council_ways`. The backend builds
+  the identical Overpass QL query server-side (ported faithfully, same highway-type list and
+  designation clauses) and proxies Overpass's raw JSON response back unchanged — a deliberate
+  choice to avoid duplicating the classification logic (confirmed/candidate detection, designation
+  mapping) in two languages; that logic stays entirely in `ProwService`, untouched. `ProwService`
+  now does a `GET` to our own backend instead of a `POST` to Overpass directly; everything after
+  the request (parsing, classification) is unchanged. Added `overpass_url` to backend `Settings`
+  (default `https://overpass-api.de/api/interpreter`) as the "switch mirrors without an app
+  release" config point the original scoping asked for. Caching/rate-limiting/backoff were scoped
+  as "room for" future work, not built now — the one-shared-connection change alone (was: one
+  connection per client, now: one per backend instance) is the fix for tonight's actual reported
+  symptom. 8 new backend tests (`test_prow_data.py`, `test_overpass_service.py`), all 18 existing
+  `ProwService` tests updated (mock `.get()` instead of `.post()`, same assertions — the response
+  shape they test against is unchanged since the backend proxies it verbatim). 125 backend tests,
+  382 Flutter tests, 83.7% coverage (above the 75% floor), `flutter analyze`/`ruff check` both
+  clean, debug APK builds.
 
 - [x] **`SqliteWalkRepository` used `singleInstance: false` on the real on-disk database, causing
   a genuine `SQLITE_BUSY` lockup/hang** *(found and fixed 2026-08-21, live on Chris's Pixel 10

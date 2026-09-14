@@ -7,18 +7,22 @@ import 'package:morow/prow/prow_designation.dart';
 import 'package:morow/prow/prow_repository.dart';
 
 class ProwService implements ProwRepository {
-  ProwService({http.Client? client}) : _client = client ?? http.Client();
+  ProwService({http.Client? client, String? baseUrl})
+    : _client = client ?? http.Client(),
+      _baseUrl =
+          baseUrl ??
+          const String.fromEnvironment(
+            'MOROW_API_BASE_URL',
+            defaultValue: 'http://10.0.2.2:8000',
+          );
 
   final http.Client _client;
+  final String _baseUrl;
 
-  static const _overpassUrl = 'https://overpass-api.de/api/interpreter';
+  // Same fetch radius as CouncilWayApiService, so both fetches cover the
+  // same viewport - gap-matching would be misleading if one source had a
+  // wider area covered than the other.
   static const _radiusDegrees = 0.018; // ≈ 2 km
-  // `footway` is the OSM-standard tag for a paved pedestrian path; `footpath`
-  // is a rare non-standard synonym. Confirmed via Overpass 2026-07-03: 10/10
-  // sampled prow_ref-tagged ways near a real test location were `footway`,
-  // zero were `footpath` — omitting it meant confirmed PRoW paths were
-  // silently invisible regardless of GPS position or fetch radius.
-  static const _highwayTypes = r'^(footway|footpath|bridleway|cycleway)$';
 
   // Tier 2 candidate detection (see roadmap "Candidate PRoW detection").
   // Positive signal: fixme/note text mentioning a right of way. Deliberately
@@ -35,44 +39,27 @@ class ProwService implements ProwRepository {
     final north = centre.latitude + _radiusDegrees;
     final west = centre.longitude - _radiusDegrees;
     final east = centre.longitude + _radiusDegrees;
-    final bbox = '$south,$west,$north,$east';
 
-    final query =
-        '[out:json][timeout:25];\n'
-        '(\n'
-        '  way["designation"="public_footpath"]($bbox);\n'
-        '  way["designation"="public_bridleway"]($bbox);\n'
-        '  way["designation"="byway_open_to_all_traffic"]($bbox);\n'
-        '  way["designation"="restricted_byway"]($bbox);\n'
-        '  way["designation"="public_cycleway"]($bbox);\n'
-        // Many genuine UK PRoW in OSM only carry a `prow_ref` (Definitive
-        // Map cross-reference) with no `designation` tag at all — catch
-        // those too, regardless of highway subtype (same as the designation
-        // clauses above having no highway restriction). Also include bare
-        // highway=footway/footpath/bridleway/cycleway with neither signal,
-        // classified as unconfirmed below, so users can still see (and help
-        // tag) paths that may be PRoW but aren't yet confirmed.
-        '  way["prow_ref"]($bbox);\n'
-        '  way["highway"~"$_highwayTypes"]($bbox);\n'
-        ');\n'
-        'out geom;\n';
+    // Routed through MOROW's own backend since 2026-09-15 (see roadmap
+    // "Critical — Known Bugs") — this used to POST straight to the public
+    // overpass-api.de from the phone on every map pan, with no shared
+    // connection or caching, a plausible cause of frequent "Couldn't load
+    // path data" failures. The backend builds the identical Overpass query
+    // server-side and forwards Overpass's own JSON response unchanged, so
+    // everything below this point (classification, points, etc.) is
+    // untouched from when this parsed Overpass's response directly.
+    final uri = Uri.parse('$_baseUrl/api/v1/prow-ways').replace(
+      queryParameters: {
+        'min_lon': west.toString(),
+        'min_lat': south.toString(),
+        'max_lon': east.toString(),
+        'max_lat': north.toString(),
+      },
+    );
 
     final http.Response response;
     try {
-      response = await _client.post(
-        Uri.parse(_overpassUrl),
-        // Overpass (like the wider OSM ecosystem) expects API clients to
-        // self-identify with a descriptive User-Agent; the Dart http
-        // package sends none by default, unlike curl. Observed 2026-07-03:
-        // identical queries from this app consistently got HTTP 406 while
-        // the same query from a browser/curl succeeded — a missing or
-        // generic User-Agent is a plausible cause.
-        headers: const {
-          'User-Agent': 'MOROW/0.4 (codeberg.org/morow/morow)',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: query,
-      );
+      response = await _client.get(uri);
     } on Exception catch (e) {
       debugPrint('ProwService.fetchNearby: request failed: $e');
       return null;

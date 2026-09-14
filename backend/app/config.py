@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 43200  # 30 days
     privacy_notice_version: int = 1
+    # Configurable so a busy/unreachable overpass-api.de can be swapped for
+    # another public Overpass mirror without an app release — see
+    # services/overpass_service.py.
+    overpass_url: str = "https://overpass-api.de/api/interpreter"
 
 
 @lru_cache
