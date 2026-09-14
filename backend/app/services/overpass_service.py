@@ -1,6 +1,6 @@
 """Server-side Overpass proxy for PRoW-candidate way data.
 
-Moved server-side 2026-09-15 in response to a real reliability bug (see
+Moved server-side 2026-09-14 in response to a real reliability bug (see
 roadmap "Critical — Known Bugs"): the Flutter client used to POST this
 exact query straight to the public overpass-api.de from the phone, once
 per map pan, with no shared connection or caching — a plausible cause of

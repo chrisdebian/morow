@@ -40,7 +40,7 @@ class ProwService implements ProwRepository {
     final west = centre.longitude - _radiusDegrees;
     final east = centre.longitude + _radiusDegrees;
 
-    // Routed through MOROW's own backend since 2026-09-15 (see roadmap
+    // Routed through MOROW's own backend since 2026-09-14 (see roadmap
     // "Critical — Known Bugs") — this used to POST straight to the public
     // overpass-api.de from the phone on every map pan, with no shared
     // connection or caching, a plausible cause of frequent "Couldn't load

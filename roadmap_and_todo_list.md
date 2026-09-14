@@ -420,7 +420,7 @@ never deleting), not a queue to work through.
 
 - [x] **Core PRoW path data fetched directly from the public Overpass API on every map pan, with no
   backend proxy or caching — causing regular "Couldn't load path data" failures in real use**
-  *(reported 2026-09-14, Chris seeing the retry banner regularly on his Pixel 10; fixed 2026-09-15)*.
+  *(reported and fixed 2026-09-14, Chris seeing the retry banner regularly on his Pixel 10)*.
   Root cause, confirmed by reading the code: `ProwService.fetchNearby()` posted an Overpass QL
   query straight to `overpass-api.de` — a shared, rate-limited community resource — from the phone
   itself, once per debounced map move, with no retry/backoff on failure and nothing cached
