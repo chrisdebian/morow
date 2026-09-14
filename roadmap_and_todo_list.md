@@ -1726,14 +1726,54 @@ recruitment itself.*
         rows afterward, not 28,206 — the `ON CONFLICT (council, source_id) DO UPDATE` path is
         genuinely idempotent, not just designed to look that way. Container torn down
         (`docker compose down -v`) after validation, nothing left running.
-      - **Not yet backfilled to the other ~139 open authorities, and not yet run against
-        production for any authority** — both the parser and the write path are now proven, not
-        just designed. The remaining work is entirely: build the authority-code mapping table from
-        `council-open-data-tracker.md`'s existing Rowmaps notes, then decide which real authorities
-        to actually ingest into production first (candidates with *no* existing direct-ingestion
-        coverage, so nothing already-good gets replaced) and confirm each one's Rowmaps data looks
-        sane before trusting it blind for an authority with no direct source to cross-check
-        against. Chris to confirm before production writes start.
+      - [x] **First candidate authority picked and put through a full integrity pass, 2026-09-14
+        — Swindon (`SD`).** Chosen specifically because it's genuinely near Chris's own area
+        (borders Wiltshire), letting a real person sanity-check the result against paths they might
+        actually know, and because — unlike Shropshire — it has **no existing direct-ingestion
+        coverage**, so this is scoping a genuinely new authority, not re-validating one already
+        proven. Chris's explicit instruction: prove integrity and accuracy as thoroughly as
+        possible before any production write, since (unlike Shropshire) there's no already-verified
+        direct-source count to diff Swindon's result against.
+
+        **Checks run, each independent of the others**:
+        - **Structural**: 684 raw features, 683 unique `source_id`s after fixing a real bug found
+          in the process (see below), zero coordinates outside plausible UK bounds.
+        - **Found and fixed a genuine data-quality gap**: 1 feature (`SD:4`,
+          "Bishopstone and Hinton Parva|BH1") is a real zero-length, single-point "LineString" in
+          the source (start == end coordinate, length `0`) — `normalise()` didn't filter these out
+          before this check. Confirmed **not Swindon-specific**: re-running Shropshire's own
+          already-verified data with the fix applied also skips exactly one (14,103 → 14,102) —
+          same underlying Rowmaps data-export quirk, not something specific to a less-checked
+          authority. Fixed in `normalise()`, regression test added, committed separately
+          (`25ba697`) before this integrity pass was considered complete.
+        - **Place-name spot-check against independently-known geography**: the `Name` field carries
+          genuine Swindon civil parish/ward names — "Bishopstone and Hinton Parva" and
+          "Central Swindon South" are both real, independently verifiable (not invented or
+          misattributed from a different authority). Stronger evidence than a bbox check alone that
+          this data is genuinely about Swindon.
+        - **Density cross-check against already-verified data**: Swindon (684 ways ÷ ~230 km²
+          borough area) ≈ 3.0 ways/km²; West Berkshire (3,060 ways ÷ 704 km², already verified in
+          production) ≈ 4.3 ways/km² — same order of magnitude, plausible given Swindon's
+          larger urban-core share of its land area, not a red flag.
+        - **Independent third-party cross-check**: Robert Whittaker's own PRoW/OSM tracker
+          (`osm.mathmos.net/prow/open-data/`) blocks automated fetches (403 via `WebFetch`) but
+          loaded fine via a real Chrome session — his row for Swindon shows the "GIS Data" licence
+          column blank (he hasn't independently audited the licence himself, consistent with — not
+          contradicting — the tracker's existing "confirmed via Rowmaps only" caveat), and links a
+          2017 FOI request confirming Swindon genuinely holds PRoW data in a MapInfo GIS system.
+          Genuine corroboration that the data is real, not confirmation of Rowmaps' specific licence
+          claim beyond what was already known.
+        - **Real caveat surfaced, not glossed over**: Swindon's Rowmaps snapshot is dated **23rd
+          August 2024** — Shropshire's, by contrast, is "14th July 2026", current within the same
+          year. Roughly two years old. PRoW definitive map changes happen via slow legal processes
+          (Definitive Map Modification Orders), so this isn't necessarily wrong, but it's real,
+          unresolved staleness risk worth weighing before trusting it for production — this
+          pipeline has no way to independently confirm freshness beyond what Rowmaps' own
+          attribution string states.
+
+        **Not yet written to production** — this was integrity verification only. Chris to decide,
+        with the freshness caveat specifically in view, whether Swindon proceeds to a production
+        write as-is, or whether a fresher-dated authority should be tried first.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
