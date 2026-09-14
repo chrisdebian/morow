@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.15] - 2026-09-14
+
 ### Added
 - Backend: fourth council ingestion script (West Berkshire) — `scripts/ingest_west_berkshire.py`, same static-shapefile shape as Shropshire/North Somerset (no live feature service offered). Reprojects British National Grid to WGS84 locally via `pyproj`. Validated end-to-end against the real 3,060-record file: zero skipped, zero `source_id` collisions, designation counts match the council's own provenance record exactly. **Not yet run against any database** — same "must be run manually" state as every other council's script, and this council isn't wired into the app UI either.
 - Backend: fifth council ingestion script (Enfield) — `scripts/ingest_enfield.py`, a genuinely different shape from every prior council: the source is MapInfo TAB format (not a shapefile) split into three separate layers (footpaths/bridleways/boats), read via `ogr2ogr` since `pyshp` can't parse TAB files, with designation determined by which layer a feature is in rather than a field value. Handles two real, previously-unencountered data-quality gaps: 10 of 338 footpath records have no per-segment id at all (falls back to a synthetic one), and one genuine pair of records shares an id despite covering different geometry (a new dedup pass added to guard against it). Validated end-to-end against the real 346-record file: zero skipped, all IDs unique after dedup, designation counts match the council's own provenance record exactly. **Not yet run against any database.**
