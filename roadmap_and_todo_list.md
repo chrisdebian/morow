@@ -1711,14 +1711,29 @@ recruitment itself.*
         `ruff check` shows the same 2 pre-existing findings (`RUF100`, `SIM117`) already present
         in `ingest_shropshire.py` — not new debt introduced by this file, deliberately left
         matching the existing pattern rather than diverging from it unprompted.
-        **Not yet written to the database** — `--write-to-db` exists but wasn't passed; this
-        validation run was read+normalise only, matching how Wiltshire's own first vertical
-        slice was proven before ever touching production.
-      - **Not yet backfilled to the other ~139 open authorities** — the validated next step is
-        building the authority-code mapping table from `council-open-data-tracker.md`'s existing
-        Rowmaps notes, then running this same script per authority. Chris to confirm before that
-        starts, given it supersedes the 2026-07-12 "not currently pursued" call with two months of
-        real evidence, not a casual revisit.
+      - [x] **Write path proven end-to-end 2026-09-14, against a disposable local Postgres only —
+        never production.** Deliberate choice: Shropshire already has good, verified, *live*
+        production data from `ingest_shropshire.py`'s direct source; writing the Rowmaps copy over
+        it in production would have silently replaced already-good data with a third-hand copy,
+        which is not what this exercise was for. Used `docker-compose.dev.yml` (already existed
+        from Wiltshire's original 2026-07-12 slice — reproducible, deliberately isolated port/db
+        name), ran `alembic upgrade head` (confirmed at `0003`, matching production), then
+        `ingest_rowmaps.py --write-to-db` for real. **Results**: 14,103 rows, 14,103 distinct
+        `source_id`s (zero constraint collisions), designation split exactly matching the dry-run
+        (10,982/2,598/282/241), geometry correctly wrapped as `[[lon,lat],...]` per the existing
+        convention, attribution stored at full length (1,226 chars, not truncated). **Re-ran the
+        same ingest a second time to prove the monthly-refresh assumption**: still exactly 14,103
+        rows afterward, not 28,206 — the `ON CONFLICT (council, source_id) DO UPDATE` path is
+        genuinely idempotent, not just designed to look that way. Container torn down
+        (`docker compose down -v`) after validation, nothing left running.
+      - **Not yet backfilled to the other ~139 open authorities, and not yet run against
+        production for any authority** — both the parser and the write path are now proven, not
+        just designed. The remaining work is entirely: build the authority-code mapping table from
+        `council-open-data-tracker.md`'s existing Rowmaps notes, then decide which real authorities
+        to actually ingest into production first (candidates with *no* existing direct-ingestion
+        coverage, so nothing already-good gets replaced) and confirm each one's Rowmaps data looks
+        sane before trusting it blind for an authority with no direct source to cross-check
+        against. Chris to confirm before production writes start.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
