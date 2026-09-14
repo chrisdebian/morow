@@ -1807,9 +1807,15 @@ recruitment itself.*
           pipeline has no way to independently confirm freshness beyond what Rowmaps' own
           attribution string states.
 
-        **Not yet written to production** — this was integrity verification only. Chris to decide,
-        with the freshness caveat specifically in view, whether Swindon proceeds to a production
-        write as-is, or whether a fresher-dated authority should be tried first.
+        **Written to production 2026-09-14**, freshness caveat noted and accepted by Chris.
+        `deploy.sh` re-run on the server (picked up the `ingest_rowmaps.py` commit, migration
+        already applied), then `python -m scripts.ingest_rowmaps --authority-code SD --council
+        Swindon --write-to-db` run directly — 683 ways ingested, exact match to the dry-run
+        (684 raw, 1 skipped by the degenerate-single-point fix). Confirmed live via the public
+        `GET /api/v1/council-ways` bbox endpoint (586 Swindon ways returned in a spot-check bbox;
+        partial by design, the bbox was an approximate guess, not the full authority extent).
+        Swindon is now the first Rowmaps-sourced authority genuinely live in production, alongside
+        the 5 directly-ingested councils.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
