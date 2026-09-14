@@ -1,0 +1,151 @@
+"""Tests for scripts/ingest_rowmaps.py's pure transformation logic.
+
+No network or database access - normalise()/_prow_ref()/extract_attribution()
+operate on plain dicts, same as every other ingest_*.py test file (fetch_file()/
+ingest() aren't covered here, same reasoning as ingest_shropshire.py's own tests).
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts.ingest_rowmaps import (
+    DESIGNATION_BY_FILE_INDEX,
+    _bbox,
+    _prow_ref,
+    extract_attribution,
+    normalise,
+)
+
+
+def _feature(name: str, description: str, coordinates: list[list[float]]) -> dict:
+    return {
+        "type": "Feature",
+        "properties": {"Name": name, "Description": description, "Attribution": ""},
+        "geometry": {"type": "LineString", "coordinates": coordinates},
+    }
+
+
+def test_designation_by_file_index_covers_all_four_types() -> None:
+    assert DESIGNATION_BY_FILE_INDEX[1] == ("public_footpath", "Fo")
+    assert DESIGNATION_BY_FILE_INDEX[2] == ("public_bridleway", "Br")
+    assert DESIGNATION_BY_FILE_INDEX[3] == ("restricted_byway", "Re")
+    assert DESIGNATION_BY_FILE_INDEX[4] == ("byway_open_to_all_traffic", "BO")
+
+
+def test_bbox_across_multiple_points() -> None:
+    points = [(-2.10, 51.46), (-2.11, 51.47), (-2.09, 51.45), (-2.12, 51.48)]
+    min_lon, min_lat, max_lon, max_lat = _bbox(points)
+    assert min_lon == -2.12
+    assert min_lat == 51.45
+    assert max_lon == -2.09
+    assert max_lat == 51.48
+
+
+def test_prow_ref_numeric_path_group() -> None:
+    # Real Shropshire example: "SH|0000|1/1" -> "0000/1", matching
+    # ingest_shropshire.py's own PathCode convention exactly.
+    assert _prow_ref("SH|0000|1/1") == "0000/1"
+
+
+def test_prow_ref_alpha_path_group() -> None:
+    # Real West Berkshire example - confirms the middle field isn't always numeric
+    # (found 2026-09-14 comparing two real authorities before writing this parser).
+    assert _prow_ref("WB|ALDE|1/3") == "ALDE/1"
+
+
+def test_prow_ref_returns_none_for_malformed_name() -> None:
+    assert _prow_ref("not-pipe-delimited") is None
+
+
+def test_normalise_maps_fields_correctly() -> None:
+    feature = _feature(
+        "SH|0000|1/1",
+        "Fo|SH:1|0.026|44|-2.51375|52.97150|-2.51360|52.97187|365595,341695|365605,341736",
+        [[-2.51375, 52.97150], [-2.51360, 52.97187]],
+    )
+
+    row = normalise(feature, "Shropshire", "public_footpath", "Fo")
+
+    assert row is not None
+    assert row["council"] == "Shropshire"
+    assert row["source_id"] == "SH:1"
+    assert row["prow_ref"] == "0000/1"
+    assert row["designation"] == "public_footpath"
+    assert row["licence"] == "OGL-3.0"
+    assert row["geometry_json"] == [[(-2.51375, 52.9715), (-2.5136, 52.97187)]]
+
+
+def test_normalise_skips_when_type_code_does_not_match_expected_file() -> None:
+    # Description says "Br" (bridleway) but this feature came from the footpaths
+    # file (expected_designation/expected_type_code = footpath) - a real safety
+    # net, not a hypothetical: catches a future authority whose file order differs
+    # from the two already confirmed (Shropshire, West Berkshire).
+    feature = _feature(
+        "SH|0000|1/1",
+        "Br|SH:1|0.026|44|-2.51375|52.97150|-2.51360|52.97187|365595,341695|365605,341736",
+        [[-2.51375, 52.97150], [-2.51360, 52.97187]],
+    )
+
+    assert normalise(feature, "Shropshire", "public_footpath", "Fo") is None
+
+
+def test_normalise_skips_features_with_no_geometry() -> None:
+    feature = _feature(
+        "SH|0000|1/1",
+        "Fo|SH:1|0.026|44|-2.51375|52.97150|-2.51360|52.97187|365595,341695|365605,341736",
+        [],
+    )
+    assert normalise(feature, "Shropshire", "public_footpath", "Fo") is None
+
+
+def test_normalise_skips_non_linestring_geometry() -> None:
+    feature = _feature(
+        "SH|0000|1/1",
+        "Fo|SH:1|0.026|44|-2.51375|52.97150|-2.51360|52.97187|365595,341695|365605,341736",
+        [[-2.51375, 52.97150]],
+    )
+    feature["geometry"]["type"] = "Point"
+    assert normalise(feature, "Shropshire", "public_footpath", "Fo") is None
+
+
+def test_two_segments_sharing_a_path_group_get_distinct_source_ids() -> None:
+    """Regression test for the same class of bug ingest_wiltshire.py's/
+    ingest_shropshire.py's own CHIP116/0000-1 tests guard against: two segments of
+    one path, sharing a prow_ref, must keep distinct source_ids so neither gets
+    silently dropped on (council, source_id) conflict.
+    """
+    footpath = _feature(
+        "SH|0000|1/1",
+        "Fo|SH:1|0.026|44|-2.51375|52.97150|-2.51360|52.97187|365595,341695|365605,341736",
+        [[-2.51375, 52.97150], [-2.51360, 52.97187]],
+    )
+    bridleway = _feature(
+        "SH|0000|1/3",
+        "Br|SH:2|0.075|114|-2.51360|52.97187|-2.51340|52.97210|365605,341736|365630,341760",
+        [[-2.51360, 52.97187], [-2.51340, 52.97210]],
+    )
+
+    footpath_row = normalise(footpath, "Shropshire", "public_footpath", "Fo")
+    bridleway_row = normalise(bridleway, "Shropshire", "public_bridleway", "Br")
+
+    assert footpath_row["prow_ref"] == bridleway_row["prow_ref"] == "0000/1"
+    assert footpath_row["source_id"] != bridleway_row["source_id"]
+    assert footpath_row["designation"] == "public_footpath"
+    assert bridleway_row["designation"] == "public_bridleway"
+
+
+def test_extract_attribution_finds_the_one_non_empty_string() -> None:
+    features = [
+        _feature("SH|0000|1/1", "Fo|SH:1|0.026|44|1|2|3|4|5|6", [[1, 2], [3, 4]]),
+        _feature("SH|0000|1/2", "Fo|SH:2|0.026|44|1|2|3|4|5|6", [[1, 2], [3, 4]]),
+    ]
+    features[1]["properties"]["Attribution"] = "The real attribution text"
+
+    assert extract_attribution(features) == "The real attribution text"
+
+
+def test_extract_attribution_returns_none_when_all_blank() -> None:
+    features = [_feature("SH|0000|1/1", "Fo|SH:1|0.026|44|1|2|3|4|5|6", [[1, 2], [3, 4]])]
+    assert extract_attribution(features) is None

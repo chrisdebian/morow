@@ -1616,13 +1616,109 @@ recruitment itself.*
         job scheduling, API shape) before either dependent feature can be built. Revisit once
         there's a concrete decision to build the augmentation layer; not worth doing speculatively
         ahead of a confirmed need.
-      - **Known alternative, not currently pursued (noted 2026-07-12)**: Barry Cornelius's
-        Rowmaps (`rowmaps.com`) already provides standardised KML/GPX/CSV/GeoJSON exports for 149
-        of 161 authorities, all individually OGL-confirmed (see [[project_prow_open_data]]
-        roadmap Part 10) — a single consistent format instead of ~149 different council-specific
-        integrations. Chris's explicit call: "we don't necessarily need to use that pipeline, just
-        be aware of it." Worth reconsidering if the bespoke per-council schema-normalisation work
-        above turns out to be more effort than expected.
+      - **Revisited 2026-09-14 — the bespoke-per-council path has now been empirically shown to be
+        materially more effort than expected, exactly the trigger noted below for reconsidering
+        Rowmaps.** Real numbers as of today: 144 of 161 English & Wales authorities are confirmed
+        open-licence (`prow-open-data/council-open-data-tracker.md`), but only **5** have ever
+        been ingested into `council_ways` — each one a genuinely bespoke ~200-line script
+        (Wiltshire's ArcGIS FeatureServer, Shropshire's shapefile with DBF-truncated field names,
+        Enfield's three-layer MapInfo TAB requiring GDAL, each with its own multi-segment/id
+        quirks needing individual discovery and a dedicated regression test). At that real,
+        demonstrated cost per council, ingesting the other 139 one at a time is not a realistic
+        path to "maximise local authority data visible on the map."
+
+        **Rowmaps re-verified directly against live data 2026-09-14** (not just re-stating the
+        2026-07-12 note): pulled Shropshire's actual `mutated1.json` (footpaths) from
+        `rowmaps.com/jsons/SH/` — 10,982 real `LineString` features, already in WGS84
+        (`CRS84`, no reprojection needed, unlike every direct council source ingested so far).
+        Every feature has exactly the same shape:
+        ```json
+        {
+          "properties": {
+            "Name": "SH|0000|1/1",
+            "Description": "Fo|SH:1|0.026|44|-2.51375|52.97150|-2.51360|52.97187|365595,341695|365605,341736",
+            "Attribution": "The data in this GeoJSON file has been obtained under licence from the council of Shropshire... released with the Open Government Licence... The date of this data is 14th July 2026."
+          },
+          "geometry": {"type": "LineString", "coordinates": [[lon, lat], ...]}
+        }
+        ```
+        `Description` is a pipe-delimited packed string: path-type code (`Fo`/`Br`/`Re`/`BO` —
+        maps directly onto MOROW's existing 4 designations, and onto Rowmaps' own file-per-type
+        split, `mutated1.json`–`mutated4.json`), an `authority:id` source identifier (`SH:1` —
+        the same kind of stable per-segment id the Wiltshire `CHIP116` bug taught this project to
+        key on), length in miles, an unidentified numeric field, start/end lon/lat (redundant with
+        `geometry.coordinates`, useful as a sanity check), and start/end OS grid references.
+        **Attribution is a full legal text block already embedded per feature** (Shropshire's
+        copy visibly includes the exact same "working copy... not the legal record... 1:10,000 or
+        coarser" caveat already hand-captured for the direct-ingestion script) — confirmed
+        identical across all 10,982 features bar a handful of blanks, not something requiring
+        separate per-council tracking the way a raw council source would. **Scale cross-check**:
+        Shropshire's direct-source ingestion (already verified, live in production) found 14,053
+        ways across all 4 designations combined; Rowmaps' footpaths-only file alone has 10,982 —
+        a plausible ~78% footpath share of the total, not a red flag.
+
+        **What this means for the pipeline**: instead of up to 139 more bespoke integrations, one
+        generic parser reads the same predictable shape 139 times, with only a per-authority
+        2-letter code as configuration (already sitting in
+        `council-open-data-tracker.md`'s existing "confirmed via Rowmaps (rowmaps.com/datasets/XX/)"
+        notes for most of the 144 open authorities — no separate research needed to build that
+        mapping). Proposed shape, not yet built:
+        - `scripts/ingest_rowmaps.py --authority-code SH --council "Shropshire"`: fetch
+          `rowmaps.com/jsons/<CODE>/mutated{1,2,3,4}.json` (one HTTP GET per designation, no
+          auth, no pagination), parse `Description` for the `authority:id` source key, map
+          file-index → designation, take `geometry.coordinates` directly (already WGS84), take
+          the one non-empty `Attribution` string as that authority's stored caveat/attribution
+          text. Uses `(council, source_id)` as the uniqueness key from day one, avoiding the
+          `CHIP116`-class bug rather than rediscovering it a sixth time.
+        - **No `council_ways` schema change expected** — same designation/geometry/attribution
+          shape the 5 existing scripts already populate.
+        - A small authority-code mapping table (council name → Rowmaps 2-letter code), built once
+          from the tracker's existing notes, is the only real per-authority "config" — not code.
+        - Run once per authority to backfill, then on the existing recommended monthly cadence
+          for refresh, same as already planned for the direct-ingestion scripts.
+
+        **Real trade-offs, not glossed over**:
+        - Third-hand data (council → Rowmaps → MOROW) — worth spot-checking a freshly-ingested
+          Rowmaps authority against its direct-source equivalent (Shropshire/West Berkshire, both
+          already ingested directly) before trusting Rowmaps alone for an authority with no direct
+          source to cross-check against.
+        - Doesn't cover the 12 authorities Rowmaps doesn't carry (149 of 161) — those would still
+          need direct, bespoke ingestion if wanted, same as today; a small residual, not the main
+          effort.
+        - `Description`'s exact field order/meaning was reverse-engineered from one real file, not
+          documented anywhere on rowmaps.com — worth a second authority's file compared
+          byte-for-byte before writing the real parser, in case Description's shape varies for
+          e.g. BOATs vs footpaths.
+        - Freshness: each attribution string carries its own "date of this data" — worth
+          surfacing that date per authority in the pipeline's own logging/metadata rather than
+          silently trusting it's current, since Rowmaps' own refresh cadence per authority isn't
+          published anywhere checked so far.
+
+      - [x] **Vertical slice built and validated 2026-09-14, `scripts/ingest_rowmaps.py`.** Ran
+        against Shropshire specifically — one of the two authorities already ingested directly, so
+        this had a real verified number (14,053 ways) to diff against rather than trusting Rowmaps
+        blind. **Live result: 14,103 normalised ways, 0 skipped, 0 `source_id` collisions** —
+        a 50-way (0.36%) difference from the direct-ingestion figure, well within what two
+        independently-republished snapshots of the same council source would plausibly differ by.
+        Attribution extracted correctly, including the same "date of this data is 14th July 2026"
+        Julie Edwards' own direct shapefile was dated. Designation split (10,982 footpath / 2,598
+        bridleway / 282 restricted byway / 241 BOAT) and overall bbox (lon -3.23 to -2.24, lat
+        52.31 to 53.00) both land exactly where real Shropshire geography and a typical PRoW
+        network composition would put them — not just a plausible count, a plausible shape.
+        12 new unit tests on the pure `normalise()`/`_prow_ref()`/`extract_attribution()`
+        functions, including a regression test confirming the West Berkshire `Name`-field
+        surprise (path-group isn't always numeric) doesn't break the reference reconstruction.
+        `ruff check` shows the same 2 pre-existing findings (`RUF100`, `SIM117`) already present
+        in `ingest_shropshire.py` — not new debt introduced by this file, deliberately left
+        matching the existing pattern rather than diverging from it unprompted.
+        **Not yet written to the database** — `--write-to-db` exists but wasn't passed; this
+        validation run was read+normalise only, matching how Wiltshire's own first vertical
+        slice was proven before ever touching production.
+      - **Not yet backfilled to the other ~139 open authorities** — the validated next step is
+        building the authority-code mapping table from `council-open-data-tracker.md`'s existing
+        Rowmaps notes, then running this same script per authority. Chris to confirm before that
+        starts, given it supersedes the 2026-07-12 "not currently pursued" call with two months of
+        real evidence, not a casual revisit.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
