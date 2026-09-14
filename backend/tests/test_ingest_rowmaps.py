@@ -91,6 +91,18 @@ def test_normalise_skips_when_type_code_does_not_match_expected_file() -> None:
     assert normalise(feature, "Shropshire", "public_footpath", "Fo") is None
 
 
+def test_normalise_skips_single_point_degenerate_linestring() -> None:
+    # Regression test for a real feature found 2026-09-14 checking Swindon:
+    # "SD:4" is a genuine zero-length LineString, start == end coordinate,
+    # length "0" in Description. Can't be rendered as a path.
+    feature = _feature(
+        "SD|Bishopstone and Hinton Parva|BH1",
+        "Fo|SD:4|0|none|-1.66386|51.54847|-1.66386|51.54847|423404,183340|423404,183340",
+        [[-1.66386, 51.54847]],
+    )
+    assert normalise(feature, "Swindon", "public_footpath", "Fo") is None
+
+
 def test_normalise_skips_features_with_no_geometry() -> None:
     feature = _feature(
         "SH|0000|1/1",

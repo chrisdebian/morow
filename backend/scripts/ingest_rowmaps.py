@@ -101,6 +101,15 @@ def normalise(
     if not name or not description or geometry.get("type") != "LineString" or not coordinates:
         return None
 
+    if len(coordinates) < 2:
+        # Real data quality issue found 2026-09-14 checking Swindon: a genuine
+        # zero-length, single-point "LineString" in the source (start == end
+        # coordinate, length 0 in Description). A single point can't be rendered
+        # as a path and would otherwise reach council_ways as a degenerate
+        # geometry_json entry - skip it rather than write something the map
+        # layer can't draw.
+        return None
+
     desc_parts = description.split("|")
     if len(desc_parts) < 2 or desc_parts[0] != expected_type_code:
         # Type code doesn't match the file it came from - either a Rowmaps data
