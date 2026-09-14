@@ -241,10 +241,12 @@ never deleting), not a queue to work through.
    (footway/User-Agent bugs, colour legend, re-fetch on movement, default zoom) was fully cleared
    2026-07-03 — recruiting 10-20 real testers is Chris's own outreach task (parish walking groups,
    Ramblers), not something to pick up as a coding session. Once recruitment starts, the
-   "instrument and measure" / "write a validation report" items become live. No other small,
-   self-contained code items remain queued as of 2026-08-25 — check the Technical Debt section and
-   the Critical — Known Bugs list for anything freshly reported before assuming there's nothing
-   left to pick up.
+   "instrument and measure" / "write a validation report" items become live. **Re-confirmed
+   2026-09-14** — the Critical — Known Bugs list is back to zero open items (the app bar
+   title-truncation and Overpass reliability bugs found and fixed same session, v0.8.15 released)
+   and the Rowmaps ingestion pipeline (see "Council GIS data ingestion pipeline") is its own
+   separate, code-flavoured thread if Chris wants that instead of outreach — check both sections
+   for anything freshly reported before assuming there's nothing left to pick up.
 
    **Tracked in `outreach_tracker.md`** (added 2026-08-31) — every contact attempt, its status,
    any reply, and running notes/thoughts live there now. Update it in the same session an email
