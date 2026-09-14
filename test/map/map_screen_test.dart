@@ -1378,7 +1378,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.tap(find.byKey(const Key('more_actions_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('about_menu_item')));
     await tester.pumpAndSettle();
 
     expect(
@@ -1597,6 +1599,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('more_actions_button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings_button')));
     await tester.pumpAndSettle();
 
@@ -1628,6 +1632,8 @@ void main() {
       );
       expect(fab.tooltip, 'Start walk');
 
+      await tester.tap(find.byKey(const Key('more_actions_button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings_button')));
       await tester.pumpAndSettle();
 

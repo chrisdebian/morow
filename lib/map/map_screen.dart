@@ -624,6 +624,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          backupService: widget.backupService,
+          authService: widget.authService,
+        ),
+      ),
+    );
+    await _reloadActivityType();
+  }
+
   Future<void> _maybeShowLicenceNoticeAndUpload(Walk walk) async {
     final prefs = await SharedPreferences.getInstance();
     if (!(prefs.getBool('osm_data_licence_shown') ?? false) && mounted) {
@@ -854,48 +866,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       appBar: AppBar(
         title: const Text('MOROW'),
         actions: [
+          // Only the two most-frequently-tapped toggles stay as direct
+          // icons - a long actions list was squeezing the title down to
+          // "M…" on narrow phones (real user report, 2026-09-14). Everything
+          // else moves behind the overflow menu below so the title never
+          // truncates.
           IconButton(
             key: const Key('map_legend_button'),
             icon: const Icon(Icons.legend_toggle),
             tooltip: 'Map legend',
             onPressed: () => unawaited(showMapLegend(context)),
-          ),
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            tooltip: 'About MOROW',
-            onPressed: _showAboutDialog,
-          ),
-          IconButton(
-            icon: const Icon(Icons.bar_chart),
-            tooltip: 'Community stats',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const CommunityStatsScreen(),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'Activity history',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => WalkHistoryScreen(
-                  walkRepository: _walkRepo,
-                  traceUploader: _traceUploader,
-                  uploadCoordinator: _uploadCoordinator,
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            key: const Key('council_data_button'),
-            icon: const Icon(Icons.policy_outlined),
-            tooltip: 'Council data licensing',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const CouncilOpenDataScreen(),
-              ),
-            ),
           ),
           if (widget.councilGapLayerEnabled)
             IconButton(
@@ -908,21 +888,67 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   : 'Show council data gaps',
               onPressed: () => unawaited(_toggleCouncilGapLayer()),
             ),
-          IconButton(
-            key: const Key('settings_button'),
-            icon: const Icon(Icons.settings),
-            tooltip: 'Settings',
-            onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SettingsScreen(
-                    backupService: widget.backupService,
-                    authService: widget.authService,
+          PopupMenuButton<void>(
+            key: const Key('more_actions_button'),
+            tooltip: 'More',
+            itemBuilder: (_) => [
+              PopupMenuItem<void>(
+                key: const Key('about_menu_item'),
+                onTap: _showAboutDialog,
+                child: const ListTile(
+                  leading: Icon(Icons.info_outline),
+                  title: Text('About MOROW'),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const Key('community_stats_menu_item'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const CommunityStatsScreen(),
                   ),
                 ),
-              );
-              await _reloadActivityType();
-            },
+                child: const ListTile(
+                  leading: Icon(Icons.bar_chart),
+                  title: Text('Community stats'),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const Key('activity_history_menu_item'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => WalkHistoryScreen(
+                      walkRepository: _walkRepo,
+                      traceUploader: _traceUploader,
+                      uploadCoordinator: _uploadCoordinator,
+                    ),
+                  ),
+                ),
+                child: const ListTile(
+                  leading: Icon(Icons.history),
+                  title: Text('Activity history'),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const Key('council_data_button'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const CouncilOpenDataScreen(),
+                  ),
+                ),
+                child: const ListTile(
+                  leading: Icon(Icons.policy_outlined),
+                  title: Text('Council data licensing'),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const Key('settings_button'),
+                onTap: () => unawaited(_openSettings()),
+                child: const ListTile(
+                  leading: Icon(Icons.settings),
+                  title: Text('Settings'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
