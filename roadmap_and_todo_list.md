@@ -453,9 +453,33 @@ never deleting), not a queue to work through.
   contains `/api/v1/prow-ways`, no `overpass-api.de`) but its embedded version string read "0.8.14",
   causing real confusion when Chris re-checked Settings after installing it. Re-built and
   re-verified (extracted and read the manifest's version string *before* uploading, not just
-  trusting the build step) and released as **v0.8.16** — same code, correct version label. No
-  further action needed, but worth remembering: verify a release APK's embedded version directly
-  before publishing, don't assume a clean `flutter build` ran against the commit you think it did.
+  trusting the build step) and released as **v0.8.16** — same code, correct version label.
+
+  **Second follow-up, same day**: v0.8.16's own rebuild introduced a genuinely worse bug —
+  `flutter build apk --release` was run without `--dart-define=MOROW_API_BASE_URL`, so every
+  network-facing service (`ProwService`, `CouncilWayApiService`, `MorowApiService`,
+  `CommunityStatsService`) silently defaulted to the Android emulator's loopback alias
+  (`http://10.0.2.2:8000`) — meaningless on a real phone. Chris installed it and reported "no
+  retry messages, but neither am I getting downloaded map data" — a live `adb logcat` capture
+  while he panned the map showed every fetch failing with `SocketException: Connection timed
+  out ... address = 10.0.2.2`, confirming the app wasn't even attempting to reach production.
+  This is exactly the class of bug already documented at the "Real-device test builds silently
+  point at the wrong backend" entry further down this file (found 2026-07-01, fixed via
+  `scripts/build_debug_device.sh` for **debug** builds) — the release build path
+  (`.forgejo/workflows/release.yml`) always passes the dart-define correctly, but a manual
+  `flutter build apk --release` run outside that workflow does not, and nothing catches the
+  omission short of noticing the app doesn't work. **Fixed and released as v0.8.17**: rebuilt with
+  the flag, verified via `strings` that the compiled binary contains `morow.2e0fru.uk` and no
+  `10.0.2.2` anywhere, installed on Chris's Pixel 10, and confirmed live via `adb logcat` that a
+  real map pan now returns genuine Overpass data (318 elements, 316 ways after classification).
+
+  **How to apply next**: any manual (non-`release.yml`) release build of MOROW must pass
+  `--dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk` explicitly — consider adding a
+  `scripts/build_release.sh` wrapper (mirroring `build_debug_device.sh`) so this can't be
+  forgotten a third time, since it's now happened once for debug builds (2026-07-01) and once for
+  a manual release build (2026-09-15). Always verify both the version string AND the base URL are
+  correctly baked into a release APK before publishing — checking one without the other missed
+  this exact bug.
 
 - [x] **`SqliteWalkRepository` used `singleInstance: false` on the real on-disk database, causing
   a genuine `SQLITE_BUSY` lockup/hang** *(found and fixed 2026-08-21, live on Chris's Pixel 10
