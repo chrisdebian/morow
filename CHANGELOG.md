@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.17] - 2026-09-15
+
+### Fixed
+- The v0.8.16 release APK was built without the production backend URL baked in, so on a real phone it tried to reach the Android emulator's local-loopback address instead of `morow.2e0fru.uk` — every path-data and council-data fetch failed silently (no retry banner, no data). Rebuilt with `--dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk` and confirmed the correct URL is compiled into the binary before releasing.
+
 ## [0.8.16] - 2026-09-15
 
 ### Fixed
