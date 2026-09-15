@@ -196,6 +196,25 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   // re-enabled by starting a new recording or tapping recentre.
   bool _followingPosition = true;
 
+  // Guards against two overlapping _retryPendingUploads() scans, not just
+  // two overlapping uploads of the same walk (UploadCoordinator already
+  // covers that). initState's post-frame callback and
+  // didChangeAppLifecycleState(resumed) both call _retryPendingUploads() --
+  // and on a genuine cold start, Android's normal activity lifecycle fires
+  // resumed shortly after onCreate regardless, so *every* launch triggers
+  // both, not just a return from background. Each call takes its own fresh
+  // listWalks() snapshot; if both snapshots are taken before either scan's
+  // first upload has written back, both see the same walk as still pending
+  // with no osmTraceId. UploadCoordinator's per-walk lock only blocks a
+  // *concurrent* second upload -- it does nothing once the first scan has
+  // already finished and released the lock, which is exactly what happened
+  // here: the second scan reached the same walk ~3.4s after the first had
+  // already completed it, using its own now-stale copy that still showed no
+  // osmTraceId. See roadmap 2026-09-15 (fifth duplicate-upload recurrence) --
+  // the diagnostics screen caught two clean `success` entries for the same
+  // walk ID, ruling out the previously-suspected transport-layer retry.
+  bool _retryScanInFlight = false;
+
   @override
   void initState() {
     super.initState();
@@ -735,35 +754,48 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// No-ops if a scan is already running -- see [_retryScanInFlight]'s docs
+  /// for why this is needed on top of [_uploadCoordinator]'s per-walk lock.
   Future<void> _retryPendingUploads() async {
-    debugPrint('MapScreen: _retryPendingUploads triggered');
-    await _recoverInterruptedWalks();
-    final walks = await _walkRepo.listWalks();
-    // A walk still live in _walkRecorder has uploadStatus == pending (the
-    // default set at startWalk) regardless of endedAt, so without this
-    // exclusion it would match the loop below and get uploaded to OSM as
-    // an incomplete trace on every AppLifecycleState.resumed while still
-    // being actively recorded - the second half of the 2026-08-14 bug
-    // alongside _recoverInterruptedWalks' own guard above.
-    final liveWalkId = _walkRecorder.isRecording
-        ? _walkRecorder.currentWalk?.id
-        : null;
-    for (final walk in walks) {
-      if (walk.id == liveWalkId) continue;
-      // uploading is included so a walk left stuck mid-upload by a prior
-      // killed session gets retried too - safe now that _uploadWalk itself
-      // guards against a genuinely-still-in-flight upload via the
-      // coordinator, and against a genuinely-already-succeeded upload via
-      // osmTraceId, rather than trusting the persisted status alone.
-      if (walk.uploadStatus == UploadStatus.pending ||
-          walk.uploadStatus == UploadStatus.failed ||
-          walk.uploadStatus == UploadStatus.uploading) {
-        debugPrint(
-          'MapScreen: _retryPendingUploads picking up walk ${walk.id} '
-          '(status=${walk.uploadStatus})',
-        );
-        await _uploadWalk(walk);
+    if (_retryScanInFlight) {
+      debugPrint(
+        'MapScreen: _retryPendingUploads already in flight, skipping',
+      );
+      return;
+    }
+    _retryScanInFlight = true;
+    try {
+      debugPrint('MapScreen: _retryPendingUploads triggered');
+      await _recoverInterruptedWalks();
+      final walks = await _walkRepo.listWalks();
+      // A walk still live in _walkRecorder has uploadStatus == pending (the
+      // default set at startWalk) regardless of endedAt, so without this
+      // exclusion it would match the loop below and get uploaded to OSM as
+      // an incomplete trace on every AppLifecycleState.resumed while still
+      // being actively recorded - the second half of the 2026-08-14 bug
+      // alongside _recoverInterruptedWalks' own guard above.
+      final liveWalkId = _walkRecorder.isRecording
+          ? _walkRecorder.currentWalk?.id
+          : null;
+      for (final walk in walks) {
+        if (walk.id == liveWalkId) continue;
+        // uploading is included so a walk left stuck mid-upload by a prior
+        // killed session gets retried too - safe now that _uploadWalk itself
+        // guards against a genuinely-still-in-flight upload via the
+        // coordinator, and against a genuinely-already-succeeded upload via
+        // osmTraceId, rather than trusting the persisted status alone.
+        if (walk.uploadStatus == UploadStatus.pending ||
+            walk.uploadStatus == UploadStatus.failed ||
+            walk.uploadStatus == UploadStatus.uploading) {
+          debugPrint(
+            'MapScreen: _retryPendingUploads picking up walk ${walk.id} '
+            '(status=${walk.uploadStatus})',
+          );
+          await _uploadWalk(walk);
+        }
       }
+    } finally {
+      _retryScanInFlight = false;
     }
   }
 

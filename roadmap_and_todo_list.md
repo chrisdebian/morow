@@ -2925,12 +2925,39 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   **Installed as a release build via `adb install -r`** (same signing key as every release,
   in-place update — confirmed safe, doesn't wipe local data, unlike a debug-build install which
   uses a different key and would have required an uninstall first, destroying the very evidence
-  being chased). **Next real step**: open the new screen on-device and check whether today's
-  entry for this walk shows an unusually long `durationMs` on a `success` outcome, which would
-  finally confirm the transport-layer-retry theory 5 weeks after it was first proposed. If the
-  entry instead looks completely normal, that disproves the theory and means a fresh investigation
-  is needed — don't assume the theory is right just because it's the leading candidate; check the
-  actual evidence now that it's finally reachable.
+  being chased).
+
+  **Evidence read on-device, transport-layer-retry theory disproved.** The top two diagnostic
+  entries were for the *identical* walk ID: both `success`, both completely normal durations
+  (816ms and 1022ms), timestamps 3.4 seconds apart. A hidden transport-layer retry would show as
+  **one** entry with an anomalously long duration, not two clean, separate, successful calls — so
+  that 5-week-old leading theory is now ruled out by direct evidence, not just superseded by a
+  better one.
+
+  **Real root cause, found by tracing the trigger paths, not guessed**:
+  `MapScreen._retryPendingUploads()` is called from two places —
+  `initState()`'s post-frame callback, and `didChangeAppLifecycleState(AppLifecycleState.resumed)`.
+  On a genuine cold start, Android's normal activity lifecycle fires `resumed` shortly after
+  `onCreate` regardless of whether the app is actually returning from background — so **every
+  single launch triggers both**, not just a real foreground return. Each call takes its own fresh
+  `listWalks()` snapshot; if both snapshots are taken before either scan's first upload has written
+  back, both see the same walk as still pending with no `osmTraceId`. `UploadCoordinator`'s
+  per-walk lock only blocks a *concurrent* second upload — it does nothing once the first scan has
+  already finished and released the lock, which is exactly what happened here: the second scan
+  reached the same walk ~3.4s after the first had already completed it, using its own now-stale
+  copy that still showed no `osmTraceId`. This is a genuinely different mechanism from all four
+  previous fixes (uncoordinated retry paths, State-scoped coordinator, TOCTOU-on-kill, and the
+  disproven transport-retry theory) — none of those four are regressing; this is a fifth,
+  previously-unconsidered gap.
+
+  **Fixed**: added `_retryScanInFlight`, a simple in-progress guard on the whole scan (not just
+  the per-walk lock) — a second `_retryPendingUploads()` call while one is already running now
+  no-ops immediately rather than taking its own independent, stale snapshot. New regression test
+  in `map_screen_test.dart` reproduces the exact race (a `resumed` event fired while the first
+  scan's upload is still in flight) and confirms `uploadTrace` is called exactly once. All four
+  mandatory checks pass, coverage 83.8%.
+
+  **Not yet released** — sitting on `main`, ships in the next MOROW release.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 

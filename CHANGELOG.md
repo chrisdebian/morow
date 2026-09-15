@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Upload diagnostics screen** (map menu → "Upload diagnostics") — shows the rolling upload-timing log recorded on every OSM trace upload attempt, most recent first (walk, timestamp, outcome, duration). Added to read this data back off a real device without needing a debug/rooted build — the previous extraction method (`run-as`) doesn't work on the release build most people actually run day to day.
 
+### Fixed
+- **A walk could still be uploaded to OSM twice** — on a genuine cold start, Android's normal activity lifecycle fires a "resumed" event shortly after launch regardless of whether the app is actually returning from the background, so the automatic pending-upload retry scan could run twice in quick succession. If both scans took their snapshot of pending walks before either one's upload had written back, the same walk could get uploaded a second time once the first scan had already finished. The retry scan is now guarded against running twice at once.
+
 ## [0.8.17] - 2026-09-15
 
 ### Fixed

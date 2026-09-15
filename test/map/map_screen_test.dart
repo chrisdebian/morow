@@ -1552,6 +1552,57 @@ void main() {
     verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
   });
 
+  testWidgets(
+    'a resumed event that fires while the cold-start scan is still running '
+    'does not re-upload the same walk a second time',
+    (tester) async {
+      // Regression test for the fifth duplicate-upload recurrence
+      // (2026-09-15): on a genuine cold start, Android's normal activity
+      // lifecycle fires `resumed` shortly after onCreate regardless of
+      // whether the app is actually returning from the background. If that
+      // happens while initState's own retry scan is still awaiting
+      // listWalks()/uploadTrace(), the second scan used to take its own
+      // independent (and by then stale) snapshot and re-upload the same
+      // walk once the first scan had already finished and released its
+      // per-walk lock — see the diagnostics screen entries in the roadmap
+      // write-up (two clean `success` calls, ~3.4s apart, same walk ID).
+      final pendingWalk = Walk(
+        id: 'pending-1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+      );
+      when(
+        () => walkRepository.listWalks(),
+      ).thenAnswer((_) async => [pendingWalk]);
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+      final uploadStarted = Completer<void>();
+      final uploadResult = Completer<int?>();
+      when(() => traceUploader.uploadTrace(pendingWalk)).thenAnswer((_) {
+        uploadStarted.complete();
+        return uploadResult.future;
+      });
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      // Let initState's post-frame callback reach the in-flight upload
+      // call, but no further — this is the moment a genuine cold-start
+      // `resumed` event could plausibly land, before the first scan's
+      // upload (and its status/osmTraceId write-back) has completed.
+      await uploadStarted.future;
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      // Now let the first upload actually finish.
+      uploadResult.complete(12345);
+      await tester.pumpAndSettle();
+
+      verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
+    },
+  );
+
   testWidgets('does not retry on non-resumed lifecycle transitions', (
     tester,
   ) async {
