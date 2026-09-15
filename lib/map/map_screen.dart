@@ -23,6 +23,7 @@ import 'package:morow/settings/whats_new_sheet.dart';
 import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
+import 'package:morow/walk/upload_diagnostics_screen.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
@@ -926,6 +927,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: const ListTile(
                   leading: Icon(Icons.history),
                   title: Text('Activity history'),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const Key('upload_diagnostics_menu_item'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const UploadDiagnosticsScreen(),
+                  ),
+                ),
+                child: const ListTile(
+                  leading: Icon(Icons.bug_report_outlined),
+                  title: Text('Upload diagnostics'),
                 ),
               ),
               PopupMenuItem<void>(

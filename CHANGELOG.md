@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Upload diagnostics screen** (map menu → "Upload diagnostics") — shows the rolling upload-timing log recorded on every OSM trace upload attempt, most recent first (walk, timestamp, outcome, duration). Added to read this data back off a real device without needing a debug/rooted build — the previous extraction method (`run-as`) doesn't work on the release build most people actually run day to day.
+
 ## [0.8.17] - 2026-09-15
 
 ### Fixed

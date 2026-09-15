@@ -2904,15 +2904,33 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   TOCTOU self-heal gap, uncoordinated retry paths) are still genuinely fixed — this doesn't look
   like any of them regressing.
 
-  **Blocked on device access**: the Pixel 10 wasn't connected via `adb` when this was
-  investigated. **Next real step, not more code review**: pull `upload_diagnostics_log` off the
-  device (`readUploadDiagnostics()` was built exactly for this —
-  `run-as com.morow.morow cat shared_prefs/*.xml`, or a debug-build screen if one's ever added) and
-  check whether today's entry for this walk shows an unusually long `durationMs` on a `success`
-  outcome, which would finally confirm the transport-layer-retry theory 5 weeks after it was first
-  proposed. If the diagnostic instead shows a completely normal single entry, that would disprove
-  the theory and mean a fresh investigation is needed — don't assume the theory is right just
-  because it's the leading candidate; check the actual evidence this time now that it exists.
+  **Package name correction while investigating**: it's `org.morow.morow`, not `com.morow.morow`
+  as an earlier attempt assumed.
+
+  **`run-as` extraction blocked — real device found not debuggable.** The Pixel 10's currently
+  installed build is a release APK (the one Chris actually uses day to day); `run-as` requires a
+  debuggable build and failed with `package not debuggable`. `adb backup` (the non-root
+  fallback) was tried twice and both times produced only a 47-byte empty archive — Android's own
+  on-device backup-consent flow appears to reject or not support this for the app as configured,
+  not a timing issue on either attempt.
+
+  **Built a proper on-device answer instead of forcing extraction**: new
+  `UploadDiagnosticsScreen` (`lib/walk/upload_diagnostics_screen.dart`), reachable from the map's
+  menu ("Upload diagnostics"), lists `readUploadDiagnostics()`'s entries directly on-screen —
+  walk ID, timestamp, outcome, duration, most recent first. This also permanently fixes the
+  extraction problem for any *future* recurrence, not just today's — no debug build or root ever
+  needed again. 5 new widget tests (`test/walk/upload_diagnostics_screen_test.dart`). All four
+  mandatory checks pass, coverage 83.8%.
+
+  **Installed as a release build via `adb install -r`** (same signing key as every release,
+  in-place update — confirmed safe, doesn't wipe local data, unlike a debug-build install which
+  uses a different key and would have required an uninstall first, destroying the very evidence
+  being chased). **Next real step**: open the new screen on-device and check whether today's
+  entry for this walk shows an unusually long `durationMs` on a `success` outcome, which would
+  finally confirm the transport-layer-retry theory 5 weeks after it was first proposed. If the
+  entry instead looks completely normal, that disproves the theory and means a fresh investigation
+  is needed — don't assume the theory is right just because it's the leading candidate; check the
+  actual evidence now that it's finally reachable.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 
