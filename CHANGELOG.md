@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.16] - 2026-09-15
+
+### Fixed
+- The v0.8.15 release APK asset was built from a stale checkout that had the app bar and Overpass-proxy fixes but not the version bump — it correctly ran the fixed code but reported itself as "0.8.14" in Settings. This release re-builds and re-verifies the same v0.8.15 code with the correct version embedded; no functional change from v0.8.15.
+
 ## [0.8.15] - 2026-09-14
 
 ### Added
