@@ -61,9 +61,12 @@ uploading the in-progress recording; field-checked over 6 real journeys, no recu
 added a **Priority Order** section below, since this roadmap never had one — matching the
 TrailDigi/neomutt pattern.)
 
-Earlier: 2026-08-13 (**v0.8.6 released** — the fourth duplicate-upload fix
-field-confirmed on a real drive, verified at the database level: unique OSM trace ID, zero
-duplicates anywhere in walk history. Closes the recurring duplicate-upload saga.)
+Earlier: 2026-08-13 (**v0.8.6 released** — ships the diagnostics from 2026-08-12 below, nothing
+more. **Correction, 2026-09-15**: this line previously said the field check "closes the recurring
+duplicate-upload saga" — wrong. `git show` confirms v0.8.6 only shipped the diagnostics commit
+(`6fe0188`) plus unrelated docs commits; the transport-layer-retry theory itself was never tested
+or fixed. The 2026-08-15 "6 journeys, no duplicates" check was a quiet week, not a fix — see the
+**fifth recurrence, 2026-09-15** entry below.)
 Earlier: 2026-08-12 (a **fourth** duplicate-upload recurrence — this time both prior
 mechanisms ruled out by direct code review, landed on a network-layer-retry working theory, added
 durable `SharedPreferences`-backed upload-timing diagnostics to test it on the next occurrence.
@@ -2885,6 +2888,31 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   real device (`run-as ... cat shared_prefs/*.xml`) without needing a live logcat session. 6 new
   tests (`osm_trace_uploader_test.dart`), 356/356 total, coverage 81.5%, `flutter analyze
   --fatal-infos` clean.
+
+- [ ] **A fifth duplicate-upload recurrence, found 2026-09-15 — the diagnostics built for exactly
+  this moment haven't been pulled off the device yet.** Chris noticed OSM's "My Traces" page
+  showing the same "MOROW drive" `trace.gpx` (840 points) twice, both tagged `morow,fourByFour`,
+  timestamps a few minutes apart in OSM's own relative-time display. This is the first genuine
+  recurrence since the diagnostics from 2026-08-12 (`upload_diagnostics_log`) were installed —
+  **the exact evidence needed to confirm or rule out the transport-layer-retry theory has never
+  actually been collected**, since no recurrence happened between then and today.
+
+  **Code re-reviewed this session, nothing new found**: `UploadCoordinator` is still correctly
+  app-lifetime (`main.dart`), still correctly threaded through to both `MapScreen._uploadWalk()`
+  and `WalkHistoryScreen`'s manual retry, `tryAcquire`/`release` still atomic, the `osmTraceId`
+  self-heal check still in place. All three previously-fixed mechanisms (State-scoped coordinator,
+  TOCTOU self-heal gap, uncoordinated retry paths) are still genuinely fixed — this doesn't look
+  like any of them regressing.
+
+  **Blocked on device access**: the Pixel 10 wasn't connected via `adb` when this was
+  investigated. **Next real step, not more code review**: pull `upload_diagnostics_log` off the
+  device (`readUploadDiagnostics()` was built exactly for this —
+  `run-as com.morow.morow cat shared_prefs/*.xml`, or a debug-build screen if one's ever added) and
+  check whether today's entry for this walk shows an unusually long `durationMs` on a `success`
+  outcome, which would finally confirm the transport-layer-retry theory 5 weeks after it was first
+  proposed. If the diagnostic instead shows a completely normal single entry, that would disprove
+  the theory and mean a fresh investigation is needed — don't assume the theory is right just
+  because it's the leading candidate; check the actual evidence this time now that it exists.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 
