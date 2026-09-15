@@ -448,6 +448,15 @@ never deleting), not a queue to work through.
   382 Flutter tests, 83.7% coverage (above the 75% floor), `flutter analyze`/`ruff check` both
   clean, debug APK builds.
 
+  **Follow-up, 2026-09-15**: the v0.8.15 release APK asset uploaded to Codeberg was built from a
+  stale checkout — it ran the fixed code correctly (confirmed via `strings` on the compiled binary:
+  contains `/api/v1/prow-ways`, no `overpass-api.de`) but its embedded version string read "0.8.14",
+  causing real confusion when Chris re-checked Settings after installing it. Re-built and
+  re-verified (extracted and read the manifest's version string *before* uploading, not just
+  trusting the build step) and released as **v0.8.16** — same code, correct version label. No
+  further action needed, but worth remembering: verify a release APK's embedded version directly
+  before publishing, don't assume a clean `flutter build` ran against the commit you think it did.
+
 - [x] **`SqliteWalkRepository` used `singleInstance: false` on the real on-disk database, causing
   a genuine `SQLITE_BUSY` lockup/hang** *(found and fixed 2026-08-21, live on Chris's Pixel 10
   during a v0.8.8 install + backup restore)* — the app creates three separate
