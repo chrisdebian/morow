@@ -2402,6 +2402,10 @@ These are worth keeping but not yet prioritised:
   layer. Implementation sketch: bin trace density (MOROW's own collected traces, or OSM's public
   GPS trace dump for the area) into a grid, shade/highlight cells below a coverage threshold. Not
   scoped in detail or prioritised yet.
+- **Show all captured tracks on request, filterable by type** *(noted 2026-09-16, Chris's own
+  idea, self-sent email)* — let a user optionally display all their captured tracks at once
+  (not a permanent view setting, an on-request toggle), with the ability to filter/switch
+  between track types (e.g. walking, cycling). Not scoped or prioritised yet.
 - ~~**Auto-show "What's New" after an update**~~ *(noted 2026-07-21, promoted to Priority Order item 3 on 2026-09-08, **done 2026-09-12** — see Priority Order item 3 above for full implementation detail)*.
 - **Link to PRoW Open Data MapRoulette challenges from within MOROW** *(noted 2026-09-08, promoted to Priority Order item 3)* — Chris's idea: MOROW's audience is a natural fit for the MapRoulette tagging-mismatch campaign, surfaced so users can see where they could add value on OSM directly. See Priority Order item 3 above for the not-yet-scoped detail.
 - **Invite Robert Whitaker into testing** *(noted 2026-07-05)* — flagged by Chris as a candidate for future testing; his geo/mapping work has been drawn on for MOROW. Not urgent; revisit when ready to expand the tester pool.
