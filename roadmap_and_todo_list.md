@@ -1882,6 +1882,21 @@ recruitment itself.*
         partial by design, the bbox was an approximate guess, not the full authority extent).
         Swindon is now the first Rowmaps-sourced authority genuinely live in production, alongside
         the 5 directly-ingested councils.
+
+        **Three more written to production 2026-09-18** — Bournemouth/Christchurch/Poole (799
+        ways, code B2), Brighton and Hove (169 ways, code BH), Cardiff (520 ways, code CD, 1
+        raw feature skipped by the same degenerate-point fix). All three dry-run + disposable-DB
+        write-path verified first (per-authority `source_id`s all unique, row counts matched
+        exactly), then written directly via SSH by Chris (he was on Remote Control from his
+        phone at the time the commands were prepared, ran them once back at a laptop). Confirmed
+        live via the public bbox endpoint: exact count match for all three. Cardiff is the first
+        Welsh authority ingested via this pipeline. Bournemouth/Christchurch/Poole's data is the
+        stalest yet seen (~23 months old per Rowmaps' own attribution string) — same
+        can't-independently-verify-freshness caveat as Swindon, not a defect. **Live coverage now
+        9 of 161 authorities** (144 confirmed open-licence). Picked deliberately for geographic/
+        format spread (south coast x2, Wales) rather than proximity to Chris — no further batch
+        picked yet; the ~135 remaining Rowmaps-covered authorities are the obvious next targets
+        whenever picked back up.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
