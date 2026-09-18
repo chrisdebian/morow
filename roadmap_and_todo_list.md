@@ -2893,7 +2893,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   tests (`osm_trace_uploader_test.dart`), 356/356 total, coverage 81.5%, `flutter analyze
   --fatal-infos` clean.
 
-- [ ] **A fifth duplicate-upload recurrence, found 2026-09-15 — the diagnostics built for exactly
+- [x] **A fifth duplicate-upload recurrence, found 2026-09-15 — the diagnostics built for exactly
   this moment haven't been pulled off the device yet.** Chris noticed OSM's "My Traces" page
   showing the same "MOROW drive" `trace.gpx` (840 points) twice, both tagged `morow,fourByFour`,
   timestamps a few minutes apart in OSM's own relative-time display. This is the first genuine
@@ -2961,7 +2961,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   scan's upload is still in flight) and confirms `uploadTrace` is called exactly once. All four
   mandatory checks pass, coverage 83.8%.
 
-  **Not yet released** — sitting on `main`, ships in the next MOROW release.
+  **Released in v0.8.18 (2026-09-18).**
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 
