@@ -3013,10 +3013,17 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   lock wouldn't catch this either, since the first attempt had already finished and released the
   lock about a second before the second one started.
 
-  **Not yet root-caused or fixed** — would need a live logcat capture during a real recurrence (or
-  a targeted regression test reproducing the stop-handler/resume-retry pair) to confirm the
-  hypothesis before writing a fix, the same evidence-before-fix discipline as the fifth
-  recurrence.
+  **Not yet root-caused or fixed.** Confirming the hypothesis would have needed a live logcat
+  capture during a real recurrence — impractical for something that happens mid-drive with no
+  laptop nearby. **Fixed the evidence gap instead, same session**: `UploadDiagnostic` now carries a
+  `trigger` field (`cold_start`/`app_resumed`/`drive_stop`/`manual_retry`) recording which of the
+  four call sites started each upload attempt, threaded through `uploadTrace()`,
+  `_retryPendingUploads()`, `_uploadWalk()`, and `WalkHistoryScreen`'s manual retry. Legacy log
+  entries with no `trigger` key read back as `'unknown'` rather than crashing. The next recurrence
+  is now self-diagnosing straight from `UploadDiagnosticsScreen` — no adb/logcat session needed to
+  see which two trigger paths raced. New tests: `UploadDiagnostic.fromJson` legacy-entry fallback,
+  trigger round-trips through `uploadTrace()`, diagnostics screen displays it. All four mandatory
+  checks pass, coverage 83.9%.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 

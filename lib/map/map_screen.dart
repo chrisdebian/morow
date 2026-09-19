@@ -242,7 +242,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       unawaited(_maybeShowAccessDisclaimer());
       unawaited(_checkWhatsNew());
       unawaited(_initialiseLocation());
-      unawaited(_retryPendingUploads());
+      unawaited(_retryPendingUploads(trigger: 'cold_start'));
     });
   }
 
@@ -263,7 +263,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // forever, not just locally".
     if (state == AppLifecycleState.resumed) {
       debugPrint('MapScreen: app resumed, triggering upload retry');
-      unawaited(_retryPendingUploads());
+      unawaited(_retryPendingUploads(trigger: 'app_resumed'));
     }
   }
 
@@ -684,17 +684,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       );
       await prefs.setBool('osm_data_licence_shown', true);
     }
-    await _uploadWalk(walk);
+    await _uploadWalk(walk, trigger: 'drive_stop');
   }
 
   /// No-ops (returns immediately) if [walk] already has an upload in flight
   /// from another trigger path (the automatic on-resume retry below, or
   /// `WalkHistoryScreen`'s manual retry-tap) - see `UploadCoordinator`.
-  Future<void> _uploadWalk(Walk walk) async {
+  ///
+  /// [trigger] identifies which code path called this - recorded on the
+  /// diagnostic log (see `UploadDiagnostic.trigger`) so a future duplicate-
+  /// upload recurrence shows which two trigger paths raced directly on
+  /// `UploadDiagnosticsScreen`, without needing a live adb/logcat capture.
+  /// Added after the sixth recurrence (roadmap, found 2026-09-19).
+  Future<void> _uploadWalk(Walk walk, {required String trigger}) async {
     if (!_uploadCoordinator.tryAcquire(walk.id)) return;
     debugPrint(
       'MapScreen: upload lock acquired for walk ${walk.id}'
-      ' (status=${walk.uploadStatus}, osmTraceId=${walk.osmTraceId})',
+      ' (status=${walk.uploadStatus}, osmTraceId=${walk.osmTraceId}, '
+      'trigger=$trigger)',
     );
     try {
       // walk.osmTraceId is only ever set once OSM's API has actually
@@ -716,7 +723,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
       await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
       debugPrint('MapScreen: calling uploadTrace for walk ${walk.id}');
-      final traceId = await _traceUploader.uploadTrace(walk);
+      final traceId = await _traceUploader.uploadTrace(walk, trigger: trigger);
       debugPrint(
         'MapScreen: uploadTrace for walk ${walk.id} returned '
         'osmTraceId=$traceId',
@@ -756,7 +763,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   /// No-ops if a scan is already running -- see [_retryScanInFlight]'s docs
   /// for why this is needed on top of [_uploadCoordinator]'s per-walk lock.
-  Future<void> _retryPendingUploads() async {
+  /// [trigger] identifies which caller started this scan (`cold_start` or
+  /// `app_resumed`) - forwarded to every upload the scan performs.
+  Future<void> _retryPendingUploads({required String trigger}) async {
     if (_retryScanInFlight) {
       debugPrint(
         'MapScreen: _retryPendingUploads already in flight, skipping',
@@ -791,7 +800,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             'MapScreen: _retryPendingUploads picking up walk ${walk.id} '
             '(status=${walk.uploadStatus})',
           );
-          await _uploadWalk(walk);
+          await _uploadWalk(walk, trigger: trigger);
         }
       }
     } finally {

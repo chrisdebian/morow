@@ -22,6 +22,7 @@ class UploadDiagnostic {
     required this.timestamp,
     required this.durationMs,
     required this.outcome,
+    required this.trigger,
   });
 
   factory UploadDiagnostic.fromJson(Map<String, dynamic> json) =>
@@ -30,6 +31,9 @@ class UploadDiagnostic {
         timestamp: DateTime.parse(json['timestamp'] as String),
         durationMs: json['durationMs'] as int,
         outcome: json['outcome'] as String,
+        // Entries written before this field existed (pre-2026-09-19) have no
+        // 'trigger' key — label them rather than crash reading old logs.
+        trigger: json['trigger'] as String? ?? 'unknown',
       );
 
   final String walkId;
@@ -39,11 +43,20 @@ class UploadDiagnostic {
   /// One of `success`, `http_error`, `unparseable`, `network_exception`.
   final String outcome;
 
+  /// Which code path called `uploadTrace()`: one of `cold_start`,
+  /// `app_resumed`, `drive_stop`, `manual_retry`, or `unknown` for entries
+  /// written before this field existed. Exists specifically so a sixth
+  /// duplicate-upload recurrence (roadmap, found 2026-09-19) is
+  /// self-diagnosing from this screen alone — no live adb/logcat capture
+  /// needed to see which two trigger paths raced.
+  final String trigger;
+
   Map<String, dynamic> toJson() => {
     'walkId': walkId,
     'timestamp': timestamp.toIso8601String(),
     'durationMs': durationMs,
     'outcome': outcome,
+    'trigger': trigger,
   };
 }
 
@@ -83,7 +96,7 @@ abstract interface class OsmTraceUploader {
   /// on failure. The ID is proof of a successful upload, independent of
   /// whether the caller's own status bookkeeping for it completes — see
   /// `WalkRepository.markUploaded`.
-  Future<int?> uploadTrace(Walk walk);
+  Future<int?> uploadTrace(Walk walk, {required String trigger});
 }
 
 class OsmApiTraceUploader implements OsmTraceUploader {
@@ -96,7 +109,7 @@ class OsmApiTraceUploader implements OsmTraceUploader {
   final http.Client _client;
 
   @override
-  Future<int?> uploadTrace(Walk walk) async {
+  Future<int?> uploadTrace(Walk walk, {required String trigger}) async {
     if (walk.points.length < 2) return null;
 
     final token = await authService.accessToken;
@@ -129,6 +142,7 @@ class OsmApiTraceUploader implements OsmTraceUploader {
               timestamp: DateTime.now().toUtc(),
               durationMs: stopwatch.elapsedMilliseconds,
               outcome: 'http_error',
+              trigger: trigger,
             ),
           ),
         );
@@ -153,6 +167,7 @@ class OsmApiTraceUploader implements OsmTraceUploader {
             timestamp: DateTime.now().toUtc(),
             durationMs: stopwatch.elapsedMilliseconds,
             outcome: traceId == null ? 'unparseable' : 'success',
+            trigger: trigger,
           ),
         ),
       );
@@ -166,6 +181,7 @@ class OsmApiTraceUploader implements OsmTraceUploader {
             timestamp: DateTime.now().toUtc(),
             durationMs: stopwatch.elapsedMilliseconds,
             outcome: 'network_exception',
+            trigger: trigger,
           ),
         ),
       );

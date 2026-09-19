@@ -55,14 +55,20 @@ void main() {
   test(
     'returns null and does not send request when fewer than 2 points',
     () async {
-      final result = await uploader.uploadTrace(_walk(pointCount: 1));
+      final result = await uploader.uploadTrace(
+        _walk(pointCount: 1),
+        trigger: 'test',
+      );
       expect(result, isNull);
       verifyNever(() => client.send(any()));
     },
   );
 
   test('returns null and does not send request when no points', () async {
-    final result = await uploader.uploadTrace(_walk(pointCount: 0));
+    final result = await uploader.uploadTrace(
+      _walk(pointCount: 0),
+      trigger: 'test',
+    );
     expect(result, isNull);
     verifyNever(() => client.send(any()));
   });
@@ -71,7 +77,7 @@ void main() {
     'returns null and does not send request when no access token',
     () async {
       when(() => authService.accessToken).thenAnswer((_) async => null);
-      final result = await uploader.uploadTrace(_walk());
+      final result = await uploader.uploadTrace(_walk(), trigger: 'test');
       expect(result, isNull);
       verifyNever(() => client.send(any()));
     },
@@ -81,7 +87,7 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
-    await uploader.uploadTrace(_walk());
+    await uploader.uploadTrace(_walk(), trigger: 'test');
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
@@ -96,7 +102,7 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'mytoken');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
-    await uploader.uploadTrace(_walk());
+    await uploader.uploadTrace(_walk(), trigger: 'test');
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
@@ -107,7 +113,7 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
-    await uploader.uploadTrace(_walk());
+    await uploader.uploadTrace(_walk(), trigger: 'test');
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
@@ -118,7 +124,7 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
-    await uploader.uploadTrace(_walk());
+    await uploader.uploadTrace(_walk(), trigger: 'test');
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
@@ -136,6 +142,7 @@ void main() {
 
       await uploader.uploadTrace(
         _walk(activityType: ActivityType.fourByFour),
+        trigger: 'test',
       );
 
       final captured = verify(() => client.send(captureAny())).captured;
@@ -148,7 +155,7 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
-    await uploader.uploadTrace(_walk());
+    await uploader.uploadTrace(_walk(), trigger: 'test');
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
@@ -160,7 +167,7 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));
 
-    await uploader.uploadTrace(_walk());
+    await uploader.uploadTrace(_walk(), trigger: 'test');
 
     final captured = verify(() => client.send(captureAny())).captured;
     final request = captured.first as http.MultipartRequest;
@@ -175,7 +182,7 @@ void main() {
       () => client.send(any()),
     ).thenAnswer((_) async => _response(200, body: '98765'));
 
-    expect(await uploader.uploadTrace(_walk()), 98765);
+    expect(await uploader.uploadTrace(_walk(), trigger: 'test'), 98765);
   });
 
   test(
@@ -187,7 +194,7 @@ void main() {
         () => client.send(any()),
       ).thenAnswer((_) async => _response(200, body: 'not-a-number'));
 
-      expect(await uploader.uploadTrace(_walk()), isNull);
+      expect(await uploader.uploadTrace(_walk(), trigger: 'test'), isNull);
     },
   );
 
@@ -195,14 +202,14 @@ void main() {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenThrow(Exception('network failure'));
 
-    expect(await uploader.uploadTrace(_walk()), isNull);
+    expect(await uploader.uploadTrace(_walk(), trigger: 'test'), isNull);
   });
 
   test('returns null on non-200 response', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(500));
 
-    expect(await uploader.uploadTrace(_walk()), isNull);
+    expect(await uploader.uploadTrace(_walk(), trigger: 'test'), isNull);
   });
 
   group('upload diagnostics', () {
@@ -218,7 +225,7 @@ void main() {
       ).thenAnswer((_) async => _response(200, body: '42'));
 
       final walk = _walk();
-      await uploader.uploadTrace(walk);
+      await uploader.uploadTrace(walk, trigger: 'test');
       await flush();
 
       final entries = await readUploadDiagnostics();
@@ -228,11 +235,23 @@ void main() {
       expect(entries.single.durationMs, greaterThanOrEqualTo(0));
     });
 
+    test('records the trigger the caller passed in', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(
+        () => client.send(any()),
+      ).thenAnswer((_) async => _response(200, body: '42'));
+
+      await uploader.uploadTrace(_walk(), trigger: 'drive_stop');
+      await flush();
+
+      expect((await readUploadDiagnostics()).single.trigger, 'drive_stop');
+    });
+
     test('records network_exception on a thrown exception', () async {
       when(() => authService.accessToken).thenAnswer((_) async => 'tok');
       when(() => client.send(any())).thenThrow(Exception('network failure'));
 
-      await uploader.uploadTrace(_walk());
+      await uploader.uploadTrace(_walk(), trigger: 'test');
       await flush();
 
       final entries = await readUploadDiagnostics();
@@ -243,7 +262,7 @@ void main() {
       when(() => authService.accessToken).thenAnswer((_) async => 'tok');
       when(() => client.send(any())).thenAnswer((_) async => _response(500));
 
-      await uploader.uploadTrace(_walk());
+      await uploader.uploadTrace(_walk(), trigger: 'test');
       await flush();
 
       final entries = await readUploadDiagnostics();
@@ -256,7 +275,7 @@ void main() {
         () => client.send(any()),
       ).thenAnswer((_) async => _response(200, body: 'not-a-number'));
 
-      await uploader.uploadTrace(_walk());
+      await uploader.uploadTrace(_walk(), trigger: 'test');
       await flush();
 
       final entries = await readUploadDiagnostics();
@@ -264,11 +283,26 @@ void main() {
     });
 
     test('does not record anything when there are too few points', () async {
-      await uploader.uploadTrace(_walk(pointCount: 1));
+      await uploader.uploadTrace(_walk(pointCount: 1), trigger: 'test');
       await flush();
 
       expect(await readUploadDiagnostics(), isEmpty);
     });
+
+    test(
+      'reading a pre-2026-09-19 log entry with no trigger key defaults to '
+      "'unknown' rather than crashing",
+      () async {
+        final legacy = <String, dynamic>{
+          'walkId': '1',
+          'timestamp': DateTime.utc(2026, 9).toIso8601String(),
+          'durationMs': 500,
+          'outcome': 'success',
+        };
+        final entry = UploadDiagnostic.fromJson(legacy);
+        expect(entry.trigger, 'unknown');
+      },
+    );
 
     test('keeps only the most recent 20 entries', () async {
       when(() => authService.accessToken).thenAnswer((_) async => 'tok');
@@ -277,7 +311,7 @@ void main() {
       ).thenAnswer((_) async => _response(200, body: '1'));
 
       for (var i = 0; i < 25; i++) {
-        await uploader.uploadTrace(_walk());
+        await uploader.uploadTrace(_walk(), trigger: 'test');
         await flush();
       }
 

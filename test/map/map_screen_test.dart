@@ -95,7 +95,7 @@ void main() {
       () => walkRepository.addWalkedWayIds(any()),
     ).thenAnswer((_) async {});
     when(
-      () => traceUploader.uploadTrace(any()),
+      () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
     ).thenAnswer((_) async => 12345);
     walkedWaysRepository = MockWalkedWaysRepository();
     when(
@@ -660,7 +660,7 @@ void main() {
       'access_disclaimer_shown': true,
     });
     when(
-      () => traceUploader.uploadTrace(any()),
+      () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
     ).thenAnswer((_) async => null);
     when(
       () => locationService.requestPermission(),
@@ -1457,9 +1457,22 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
 
-    verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
-    verify(() => traceUploader.uploadTrace(failedWalk)).called(1);
-    verifyNever(() => traceUploader.uploadTrace(uploadedWalk));
+    verify(
+      () => traceUploader.uploadTrace(
+        pendingWalk,
+        trigger: any(named: 'trigger'),
+      ),
+    ).called(1);
+    verify(
+      () =>
+          traceUploader.uploadTrace(failedWalk, trigger: any(named: 'trigger')),
+    ).called(1);
+    verifyNever(
+      () => traceUploader.uploadTrace(
+        uploadedWalk,
+        trigger: any(named: 'trigger'),
+      ),
+    );
   });
 
   testWidgets(
@@ -1485,7 +1498,12 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: widget()));
       await tester.pumpAndSettle();
 
-      verify(() => traceUploader.uploadTrace(stuckWalk)).called(1);
+      verify(
+        () => traceUploader.uploadTrace(
+          stuckWalk,
+          trigger: any(named: 'trigger'),
+        ),
+      ).called(1);
     },
   );
 
@@ -1515,7 +1533,12 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: widget()));
       await tester.pumpAndSettle();
 
-      verifyNever(() => traceUploader.uploadTrace(stuckButUploadedWalk));
+      verifyNever(
+        () => traceUploader.uploadTrace(
+          stuckButUploadedWalk,
+          trigger: any(named: 'trigger'),
+        ),
+      );
       verify(
         () => walkRepository.markUploaded(
           'stuck-but-uploaded-1',
@@ -1549,7 +1572,12 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
+    verify(
+      () => traceUploader.uploadTrace(
+        pendingWalk,
+        trigger: any(named: 'trigger'),
+      ),
+    ).called(1);
   });
 
   testWidgets(
@@ -1580,7 +1608,12 @@ void main() {
 
       final uploadStarted = Completer<void>();
       final uploadResult = Completer<int?>();
-      when(() => traceUploader.uploadTrace(pendingWalk)).thenAnswer((_) {
+      when(
+        () => traceUploader.uploadTrace(
+          pendingWalk,
+          trigger: any(named: 'trigger'),
+        ),
+      ).thenAnswer((_) {
         uploadStarted.complete();
         return uploadResult.future;
       });
@@ -1599,7 +1632,12 @@ void main() {
       uploadResult.complete(12345);
       await tester.pumpAndSettle();
 
-      verify(() => traceUploader.uploadTrace(pendingWalk)).called(1);
+      verify(
+        () => traceUploader.uploadTrace(
+          pendingWalk,
+          trigger: any(named: 'trigger'),
+        ),
+      ).called(1);
     },
   );
 
@@ -1627,7 +1665,12 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
 
-    verifyNever(() => traceUploader.uploadTrace(pendingWalk));
+    verifyNever(
+      () => traceUploader.uploadTrace(
+        pendingWalk,
+        trigger: any(named: 'trigger'),
+      ),
+    );
   });
 
   testWidgets('settings button navigates to the Settings screen', (
@@ -2127,7 +2170,10 @@ void main() {
         // The second half of the same bug: uploadStatus defaults to
         // pending regardless of endedAt, so the live walk must also be
         // excluded from the upload-retry sweep, not just the finish sweep.
-        verifyNever(() => traceUploader.uploadTrace(any()));
+        verifyNever(
+          () =>
+              traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+        );
         // Recording is still visibly active, not reverted to idle.
         expect(find.byIcon(Icons.stop), findsOneWidget);
         expect(find.text('Recording'), findsOneWidget);

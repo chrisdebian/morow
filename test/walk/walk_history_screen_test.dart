@@ -186,7 +186,7 @@ void main() {
           () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
         ).thenAnswer((_) async {});
         when(
-          () => uploader.uploadTrace(any()),
+          () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
         ).thenAnswer((_) async => 12345);
 
         await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
@@ -195,7 +195,9 @@ void main() {
         await tester.tap(find.byTooltip('Not yet uploaded — tap to retry'));
         await tester.pumpAndSettle();
 
-        verify(() => uploader.uploadTrace(walk)).called(1);
+        verify(
+          () => uploader.uploadTrace(walk, trigger: any(named: 'trigger')),
+        ).called(1);
         verify(
           () => repo.markUploaded(walk.id, osmTraceId: 12345),
         ).called(1);
@@ -222,7 +224,7 @@ void main() {
           () => repo.updateUploadStatus(any(), any()),
         ).thenAnswer((_) async {});
         when(
-          () => uploader.uploadTrace(any()),
+          () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
         ).thenAnswer((_) async => null);
 
         await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
@@ -275,7 +277,7 @@ void main() {
           () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
         ).thenAnswer((_) async {});
         when(
-          () => uploader.uploadTrace(any()),
+          () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
         ).thenAnswer((_) => uploadCompleter.future);
 
         await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
@@ -290,7 +292,9 @@ void main() {
         // A tap while retrying should not start a second concurrent upload.
         await tester.tap(find.text('Retrying…'));
         await tester.pump();
-        verify(() => uploader.uploadTrace(walk)).called(1);
+        verify(
+          () => uploader.uploadTrace(walk, trigger: any(named: 'trigger')),
+        ).called(1);
 
         uploadCompleter.complete(12345);
         await tester.pumpAndSettle();
@@ -317,7 +321,9 @@ void main() {
       await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Not yet uploaded — tap to retry'), findsNothing);
-      verifyNever(() => uploader.uploadTrace(any()));
+      verifyNever(
+        () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+      );
     });
 
     testWidgets('tapping a walk opens its trace on the map', (tester) async {
@@ -356,7 +362,9 @@ void main() {
           ),
         ],
       );
-      when(() => uploader.uploadTrace(any())).thenAnswer((_) async => 42);
+      when(
+        () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+      ).thenAnswer((_) async => 42);
       when(
         () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
       ).thenAnswer((_) async {});

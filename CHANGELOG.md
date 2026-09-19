@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Upload diagnostics now record which trigger started each attempt** (cold start, app resumed, drive stopped, or manual retry) — so a future duplicate-upload recurrence is self-diagnosing straight from the on-device diagnostics screen, without needing a live `adb logcat` capture.
+
 ## [0.8.18] - 2026-09-18
 
 ### Added

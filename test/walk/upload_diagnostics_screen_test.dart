@@ -13,11 +13,13 @@ UploadDiagnostic _entry({
   DateTime? timestamp,
   int durationMs = 800,
   String outcome = 'success',
+  String trigger = 'cold_start',
 }) => UploadDiagnostic(
   walkId: walkId,
   timestamp: timestamp ?? DateTime(2026, 9, 15, 17, 20),
   durationMs: durationMs,
   outcome: outcome,
+  trigger: trigger,
 );
 
 void main() {
@@ -60,6 +62,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('success — 1234 ms'), findsOneWidget);
+    });
+
+    testWidgets('shows the trigger that started the upload', (tester) async {
+      await tester.pumpWidget(
+        _wrap(() async => [_entry(trigger: 'drive_stop')]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('trigger: drive_stop'), findsOneWidget);
     });
 
     testWidgets('a non-success outcome renders with the error icon', (

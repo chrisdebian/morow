@@ -58,7 +58,10 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
           osmTraceId: walk.osmTraceId!,
         );
       } else {
-        final traceId = await uploader.uploadTrace(walk);
+        final traceId = await uploader.uploadTrace(
+          walk,
+          trigger: 'manual_retry',
+        );
         if (traceId != null) {
           await widget.walkRepository.markUploaded(
             walk.id,

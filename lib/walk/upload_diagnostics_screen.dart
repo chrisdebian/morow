@@ -79,7 +79,8 @@ class _DiagnosticTile extends StatelessWidget {
       title: Text('Walk ${entry.walkId}'),
       subtitle: Text(
         '${entry.timestamp.toLocal()}\n'
-        '${entry.outcome} — ${entry.durationMs} ms',
+        '${entry.outcome} — ${entry.durationMs} ms\n'
+        'trigger: ${entry.trigger}',
       ),
       isThreeLine: true,
     );
