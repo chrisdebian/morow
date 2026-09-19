@@ -5,11 +5,20 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-12 ("What's Changed" sheet shipped, commit `4c8339e` — closes the last
+**Last updated:** 2026-09-19 (**sixth duplicate-upload recurrence found and diagnostics fixed** —
+found via Chris's own inbox check, root-caused to a stop-handler/resume-retry race distinct from
+the fifth recurrence; not yet fixed, but the diagnostic log now records which trigger caused each
+upload attempt, so the next recurrence is self-diagnosing without needing a live adb capture.
+**Renovate finally wired up** — `renovate.json` had sat unused since it was added, confirmed via
+the Codeberg API (no Dependency Dashboard issue, no branches, ever); added
+`.forgejo/workflows/renovate.yml` to actually run it. **Blocking Priority Order item added**:
+Chris needs to add a `RENOVATE_TOKEN` repo secret before the workflow can run at all — see
+Priority Order below. Full detail in `project_morow_status` memory.)
+Previously (2026-09-12): **"What's Changed" sheet shipped**, commit `4c8339e` — closes the last
 cross-project convention gap vs TrailDigi/PillarPoint. Found, not fixed: `flutter build apk
 --debug` now fails on AGP 9+, same class as PillarPoint's own break. In-app update checker
 promoted to Priority Order item 4 same session — real gap confirmed live, Chris was two releases
-behind with zero prompt. Full detail in `project_morow_status` memory.)
+behind with zero prompt.
 Previously (2026-09-03): **v0.8.12 released** — the Wiltshire kill-switch flip below,
 finally cut as a release. **Same day, unreleased**: walk-history swipe-to-delete shipped
 (`d66e55c`), and the new standalone OSM diary entry decided independent of the 1.0 milestone. Full
