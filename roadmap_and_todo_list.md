@@ -237,6 +237,20 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
+**Blocking, Chris only, ~2 minutes — do this first when back at the laptop (added 2026-09-19)**:
+`.forgejo/workflows/renovate.yml` was added this session to actually run the `renovate.json` config
+that's been sitting unused in this repo's root (confirmed via the Codeberg API: no Dependency
+Dashboard issue, no `renovate/*` branches, ever — unlike TrailDigi where it's genuinely live). The
+workflow needs a `RENOVATE_TOKEN` repo secret before it can run at all — creating it was correctly
+blocked by the auto-mode classifier (a credential-handling action, not something to self-grant).
+Add it via Codeberg → `morow/morow` → Settings → Actions → Secrets → new secret named
+`RENOVATE_TOKEN`. **Recommended: generate a fresh dedicated token for this** (`write:repository` +
+issue/PR scopes) rather than reusing `claude-local_key`, so revoking it later doesn't also kill
+push access. Until this is done, the workflow fails on its first scheduled (Monday 06:00 UTC) or
+manually-dispatched run. Once confirmed working, the same pattern is directly reusable for
+PillarPoint (already has its own unused `renovate.json`) and worth adding fresh to BandScout/WAB/
+PRoW Open Data/UKBOTA.
+
 1. ~~Two small, concrete Phase 2 leftovers~~ — **both done.**
    - ~~View a walk's GPX trace on the map~~ — shipped 2026-08-24 (`468b0f5`).
    - ~~Account switching — log out of OSM~~ — shipped 2026-08-25.
