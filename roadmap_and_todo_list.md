@@ -2978,6 +2978,46 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
   **Released in v0.8.18 (2026-09-18).**
 
+- [ ] **A sixth duplicate-upload recurrence, found 2026-09-19 — a different mechanism from the
+  fifth, not a regression of the v0.8.18 fix.** Chris noticed a second "MOROW drive 2026-09-19"
+  trace on OSM's "My Traces" page during a `fourByFour` drive; the phone had `versionName=0.8.17`
+  installed (a direct-install build containing the fifth-recurrence fix, built same session as
+  v0.8.17 but before the pubspec version was bumped for the v0.8.18 release — so the fix genuinely
+  was present).
+
+  **Evidence read live off the device via `UploadDiagnosticsScreen`** (adb-connected, screen woken,
+  navigated via `input tap`, read via `screencap`): the same internal drive record
+  (`ab03173c-0e46-4f44-b11c-35e57d841f29`) has two upload attempts 2026-09-19 11:15 local, ~1
+  second apart — `success` (766ms) then `network_exception` (5343ms). OSM's confirmation emails
+  for the same window show two distinct traces (`12474661`, `12474662`), both 7 points, identical
+  timestamp — so the second attempt's *request* did reach OSM and was processed despite the client
+  seeing a network exception, not http_error or a second clean success. The phone's own map screen
+  was showing "GPS signal lost — trying to reconnect" at the time this was checked, suggesting
+  patchy connectivity on the drive is a plausible trigger for the response read failing after OSM
+  had already processed the upload.
+
+  **A separate earlier pair the same morning (07:53–07:54 UTC, traces `12474598`/`12474599`,
+  1858pts and 45pts) is confirmed NOT a bug** — different internal drive IDs (`7ab9345f...` and
+  `75f4118a...`), genuinely two separate short drives, each uploaded exactly once.
+
+  **Working hypothesis, not yet confirmed**: `_retryScanInFlight` (the fifth-recurrence fix) only
+  guards against two *concurrent* `_retryPendingUploads()` scans — it fully awaits each
+  `_uploadWalk()` in its loop before releasing the flag, and re-checked this session: that part is
+  sound. But `_uploadWalk()` also has a second, independent caller —
+  `_maybeShowLicenceNoticeAndUpload()`, fired directly when a drive ends — outside the scan's
+  guard entirely. If that stop-handler and a resume-triggered retry scan (e.g. from a screen
+  lock/unlock during the same signal dropout) each grab their own snapshot of the drive record
+  before the other's `markUploaded()` write lands, both would see `osmTraceId == null` and both
+  would upload — the same shape of gap as the fifth recurrence, just between a different pair of
+  trigger paths (stop-handler + resume-retry, not init + resume). `UploadCoordinator`'s per-walk
+  lock wouldn't catch this either, since the first attempt had already finished and released the
+  lock about a second before the second one started.
+
+  **Not yet root-caused or fixed** — would need a live logcat capture during a real recurrence (or
+  a targeted regression test reproducing the stop-handler/resume-retry pair) to confirm the
+  hypothesis before writing a fix, the same evidence-before-fix discipline as the fifth
+  recurrence.
+
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 
 - [x] **OSM trace description always says "MOROW walk", regardless of activity type** — Chris
