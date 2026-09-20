@@ -5,7 +5,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-19 (**sixth duplicate-upload recurrence found and diagnostics fixed** —
+**Last updated:** 2026-09-20 (**v0.8.19 released**, cutting the trigger-tagging diagnostics fix;
+**two 20-authority Rowmaps batches shipped to production** — coverage now 49/161 authorities.
+**OWASP Dependency-Check considered and decided against** — prompted by fixing TrailDigi's own
+silently-failing `owasp.yml`, but MOROW already has equivalent working coverage via the existing
+Trivy scan and `pip-audit`, so adding it would just duplicate what's already there).
+Previously (2026-09-19, **sixth duplicate-upload recurrence found and diagnostics fixed** —
 found via Chris's own inbox check, root-caused to a stop-handler/resume-retry race distinct from
 the fifth recurrence; not yet fixed, but the diagnostic log now records which trigger caused each
 upload attempt, so the next recurrence is self-diagnosing without needing a live adb capture.
