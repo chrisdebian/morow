@@ -1940,8 +1940,13 @@ recruitment itself.*
         Sheffield, North Yorkshire, Wrexham — 168,528 ways total, dry-run + disposable-DB proof
         clean for all 20 (zero `source_id` collisions), confirmed live via bbox spot-checks
         afterward. The scoped SSH permission now works end-to-end — no more manual command
-        hand-off for future batches. **Live coverage now 29 of 161 authorities.** 121 candidates
-        remain.
+        hand-off for future batches.
+      - **2026-09-20, same session, second batch of 20 shipped**: Hampshire, Surrey, Oxfordshire,
+        Hertfordshire, Cambridgeshire, Somerset, Gloucestershire, Dorset, Bristol, Worcestershire,
+        Derbyshire, Northumberland, Durham, Bradford, Wakefield, Wigan, Bolton, Swansea, Newport,
+        Caerphilly — 141,058 ways total, same dry-run + disposable-DB proof discipline, zero
+        collisions, confirmed live via bbox spot-checks. **Live coverage now 49 of 161
+        authorities.** 101 candidates remain.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
