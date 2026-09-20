@@ -2748,6 +2748,18 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### CI (found 2026-08-25, while verifying the OSM log-out commit's own CI status)
 
+- [x] **Considered adding an OWASP Dependency-Check workflow (2026-09-20)** — prompted by finding
+  TrailDigi's own `owasp.yml` had been silently failing for 14 weeks on `codeberg-medium`'s hard
+  10-minute cap (fixed same day by switching it to the self-hosted runner). Checked whether MOROW
+  had the same gap first, rather than assuming: it doesn't need the tool at all. `security.yml`
+  already runs a weekly + every-push **Trivy** filesystem scan (`trivy fs`, CRITICAL/HIGH) covering
+  both the Python backend and Dart/Flutter dependencies, and `backend.yml` separately runs
+  **`pip-audit`** against `requirements.txt` on every backend CI run. Verified both are genuinely
+  passing, not silently broken (20+ consecutive `success` runs checked via the Codeberg API, not
+  assumed) — and Trivy, unlike OWASP Dependency-Check, has no NVD-database sync or SDK download to
+  blow the `codeberg-medium` time cap, so it isn't at risk of the same failure mode. Adding OWASP
+  Dependency-Check on top would duplicate existing, working coverage for no real gain — decided not
+  to add it.
 - [x] **"Backend — lint, tests, import check" was failing since 2026-07-27** (commit `93e53f3a`
   onward). **Fixed 2026-08-29.** Real root cause, only found on reproducing in a fresh venv
   rather than trusting the pre-existing one: `requirements.txt` pins `ruff>=0.8,<1.0` with no
