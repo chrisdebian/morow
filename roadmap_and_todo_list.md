@@ -1920,6 +1920,20 @@ recruitment itself.*
         format spread (south coast x2, Wales) rather than proximity to Chris — no further batch
         picked yet; the ~135 remaining Rowmaps-covered authorities are the obvious next targets
         whenever picked back up.
+      - **2026-09-20: scoped production-write tooling added, `scripts/ingest_authority_production.sh`.**
+        At a ~20 authority/day target cadence, manually handing Chris SSH commands every session
+        stopped being sustainable — but a standing open-SSH permission was judged too broad a
+        risk for a recurring automated task. Middle ground: a narrow wrapper script that does
+        exactly one thing (`ingest_rowmaps.py --write-to-db` for a single authority, using the
+        same `.env`-sourcing pattern as `deploy.sh` to avoid the `KeyError: DATABASE_URL` bug from
+        the Swindon session), with the authority code validated to exactly 2 alphanumeric
+        characters and no other shell capability reachable through it. Chris deploys the script
+        normally, then grants a permission rule scoped to invoking *only* this script via SSH —
+        not open shell access. Confirmed a live authority-code list against Rowmaps directly
+        (149 authorities, `rowmaps.com/datasets`) rather than trusting the tracker's embedded
+        codes: 8 of the 9 already-ingested authorities are Rowmaps-covered (Enfield is the
+        exception — one of the 12 Rowmaps doesn't carry), leaving **141 remaining candidates**,
+        not the ~135 previously estimated.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
