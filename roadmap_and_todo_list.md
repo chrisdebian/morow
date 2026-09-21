@@ -5,12 +5,13 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-21 (**fourth 20-authority Rowmaps batch shipped to production** —
-coverage now 89/161 authorities, 61 candidates remain; completed Teesside, most of Yorkshire &
-Humber, all of Berkshire, all of Cheshire, plus Bath and North East Somerset. Previously
-(2026-09-21, **third batch shipped** — coverage was 69/161 authorities, 81 candidates remain;
-first batch to cluster whole conurbations (Tyne & Wear, West Midlands metro, Greater Manchester,
-Merseyside) rather than a county spread)).
+**Last updated:** 2026-09-21 (**fifth 20-authority Rowmaps batch shipped to production — completes
+all of Wales** (22/22 unitary authorities) — coverage now 109/161 authorities, 41 candidates
+remain. Previously (2026-09-21, **fourth batch shipped** — coverage was 89/161 authorities, 61
+candidates remain; completed Teesside, most of Yorkshire & Humber, all of Berkshire, all of
+Cheshire, plus Bath and North East Somerset. Previously (2026-09-21, **third batch shipped** —
+coverage was 69/161 authorities, 81 candidates remain; first batch to cluster whole conurbations
+(Tyne & Wear, West Midlands metro, Greater Manchester, Merseyside) rather than a county spread))).
 Previously (2026-09-20, **v0.8.19 released**, cutting the trigger-tagging diagnostics fix;
 **two 20-authority Rowmaps batches shipped to production** — coverage was 49/161 authorities.
 **OWASP Dependency-Check considered and decided against** — prompted by fixing TrailDigi's own
@@ -2026,6 +2027,31 @@ recruitment itself.*
         Redcar and Cleveland (2018) and Slough (2013/2014) are also notably old.
 
         **Live coverage now 89 of 161 authorities.** 61 candidates remain.
+      - **2026-09-21, later same session: fifth batch of 20 shipped — completes all of Wales.**
+        Picked the 17 remaining Welsh unitary authorities (Cardiff, Swansea, Newport, Caerphilly,
+        Wrexham were already live) — Monmouthshire, Neath Port Talbot, Blaenau Gwent, Flintshire,
+        Bridgend, Torfaen, Pembrokeshire, Vale of Glamorgan, Powys, Isle of Anglesey, Rhondda
+        Cynon Taff, Carmarthenshire, Ceredigion, Conwy, Denbighshire, Merthyr Tydfil, Gwynedd —
+        plus East Sussex, West Sussex, and Isle of Wight to round out to 20.
+
+        A much larger batch by data volume than any before it: 92,624 total normalised ways,
+        driven by Powys alone (20,672 — the single largest authority ingested via this pipeline
+        yet) and the two large Sussex counties (8,092 and 10,421). Dry-run: 19/20 clean
+        immediately, Neath Port Talbot hit the familiar transient `httpx.RemoteProtocolError`,
+        succeeded on retry. 20 features skipped across 5 authorities (Bridgend 2, Torfaen 2,
+        Powys 2, Ceredigion 7, Conwy 7 — the known degenerate-single-point filter). Disposable-DB
+        write-path proof needed to run in the background (exceeded the usual command timeout given
+        the data volume) but completed clean, exact match to dry-run, zero `source_id` collisions.
+        Production write: all 20 succeeded as individual literal SSH commands, zero classifier
+        blocks. Confirmed live via bbox spot-checks across South/Mid/North/West Wales and
+        Sussex/Isle of Wight (Vale of Glamorgan needed a second, more coastal bbox — fell outside
+        the first South Wales one tried).
+
+        **Freshness notes**: Torfaen's data is dated 4th March 2013 — tied with Rochdale as the
+        stalest seen on this pipeline. Merthyr Tydfil (2013/2016) and Vale of Glamorgan (2019)
+        also notably old.
+
+        **Live coverage now 109 of 161 authorities.** 41 candidates remain.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
