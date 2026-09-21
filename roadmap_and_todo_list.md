@@ -5,17 +5,24 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-21 (**the Rowmaps-sourced ingestion pipeline is fully complete** — all
-149 Rowmaps-covered authorities now live, plus Enfield (direct) — coverage 150/161. Final two
-batches (21 + 20) shipped the last 41, deliberately including the 11 London boroughs and both
-National Parks previously held back. Remaining 11 authorities aren't Rowmaps-covered at all — a
-separate future task, not started. Previously (2026-09-21, earlier same session: **fifth batch
+**Last updated:** 2026-09-21 (**region-download feature properly scoped** — real design questions
+resolved via live testing, not just restated: Overpass area-boundary queries confirmed working
+(with 2 new findings — `admin_level` isn't uniform across authorities, and area queries need a
+longer timeout than the existing bbox proxy), `source_updated_at` found unpopulated in
+`ingest_rowmaps.py` despite the schema column already existing, and `osm3s.timestamp_osm_base`
+confirmed present in live Overpass responses. Not built — a real, buildable design now, still its
+own implementation session. Previously (2026-09-21, earlier same session: **the Rowmaps-sourced
+ingestion pipeline reached full completion** — all 149 Rowmaps-covered authorities live, plus
+Enfield (direct) — coverage 150/161. Final two batches (21 + 20) shipped the last 41, deliberately
+including the 11 London boroughs and both National Parks previously held back. Remaining 11
+authorities aren't Rowmaps-covered at all — a separate future task, not started. Previously
+(2026-09-21, earlier same session: **fifth batch
 shipped — completes all of Wales** (22/22 unitary authorities) — coverage was 109/161 authorities.
 Previously (2026-09-21, **fourth batch shipped** — coverage was 89/161 authorities; completed
 Teesside, most of Yorkshire & Humber, all of Berkshire, all of Cheshire, plus Bath and North East
 Somerset. Previously (2026-09-21, **third batch shipped** — coverage was 69/161 authorities; first
 batch to cluster whole conurbations (Tyne & Wear, West Midlands metro, Greater Manchester,
-Merseyside) rather than a county spread)))).
+Merseyside) rather than a county spread))))).
 Previously (2026-09-21, earlier same session: **Overpass retry/caching built** — the backend now
 retries once on a transient failure and caches a successful response for 15 minutes, cutting how
 often the "Couldn't load path data" retry banner appears; also **scoped a region-download feature**
@@ -2765,34 +2772,78 @@ These are worth keeping but not yet prioritised:
   an area — for browsing, searching, or before a rural walk with poor signal — rather than relying
   on a live fetch to succeed at the moment they need it.
 
-  **Scoped, not built.** Real design questions to resolve before starting:
-  - **Region granularity.** The natural unit is a UK local authority — MOROW already has
-    authority-level boundaries and metadata for `council_ways` (the Rowmaps pipeline), so reusing
-    that as the region list (rather than an arbitrary map-grid or custom-drawn area, which CoMaps
-    itself uses but which is a materially bigger UI/storage problem) would be the smallest step
-    that ships the actual user-facing benefit. Needs confirming this covers the OSM-sourced
-    `prow-ways` data's own natural extent sensibly too, not just `council_ways`.
-  - **"Data last updated" source differs by data type.** For `council_ways` (Rowmaps-sourced),
-    this already exists — the "date of this data" string is already parsed from Rowmaps'
-    attribution text (see the Rowmaps ingestion pipeline above), just not yet surfaced to the app.
-    For OSM-sourced `prow-ways` (the Overpass proxy), there's no per-authority equivalent — Overpass
-    JSON responses are documented to include a `timestamp_osm_base` field in an `osm3s` envelope
-    reflecting how current the underlying OSM database snapshot is, but this **hasn't been directly
-    confirmed against a live response** (checked while writing this note — overpass-api.de was
-    itself returning 406/504 errors, a live demonstration of the same reliability problem this
-    whole feature exists to work around). If that field isn't reliably present, "cache built on
-    [date]" (when MOROW itself last fetched it) is the fallback, less meaningful but still honest.
-  - **Storage/refresh model.** A downloaded region needs to live somewhere on-device (SQLite,
-    matching the existing walk-cache approach, or a simpler per-region JSON blob) and a way to
-    tell the user it's gone stale and offer a re-download — not a silent background refresh, which
-    would reintroduce the same live-fetch reliability problem this feature exists to avoid.
-  - **Relationship to the existing 5km walk-start cache.** Does a downloaded region replace that
-    cache for its area, or sit alongside it? If a user has downloaded their home county, walk-start
-    caching for walks inside it becomes redundant work worth skipping.
+  **Properly scoped, 2026-09-21 later same session — real design questions actually resolved,
+  not just restated, via live testing rather than assumption.** Picked up once the Rowmaps
+  pipeline was fully complete (per Chris's own explicit ordering) and CI on grig had gone green.
 
-  **Not started.** Worth a dedicated scoping session before implementation — this touches offline
-  storage, a new UI surface (region list + download management), and the "Data last updated"
-  plumbing for two different data sources, more than a single-session build.
+  **Region granularity — resolved.** UK local authority is the right unit — confirmed. For
+  `council_ways` this is free (authority association already exists natively from ingestion). For
+  `prow-ways` (OSM), **live-tested an Overpass area-based query against West Berkshire's real
+  admin boundary** (`area["name"="West Berkshire"]["admin_level"="6"]->.a; way[...](area.a);`) —
+  correctly returned 4,880 footway/public_footpath ways scoped to the actual authority boundary,
+  not a bounding-box approximation. This genuinely works. **Two things the boundary test itself
+  surfaced, not assumed in advance**:
+  1. **`admin_level` isn't uniform** — West Berkshire is `6` (confirmed), but a naive first
+     attempt at `admin_level=8` (the level UK districts/civil parishes commonly use) returned
+     zero results for the same authority. A single hardcoded level won't work across all 150
+     authorities (unitary counties, London boroughs, metropolitan boroughs, Welsh authorities,
+     and the 2 National Parks likely all differ). **New requirement**: a one-off lookup pass to
+     record each authority's actual OSM relation ID (not just name+level, which risks ambiguity —
+     multiple "Berkshire"-named relations exist at different `admin_level`s, as the test itself
+     demonstrated: county, township, district, valley, town all showed up for one name search).
+     Store the relation ID once per authority in a small mapping table; never re-resolve by name
+     at request time.
+  2. **Area queries are materially heavier than the existing bbox queries.** The West Berkshire
+     test needed Overpass's own `[timeout:60]` to complete cleanly — the existing pan-triggered
+     bbox proxy (`overpass_service.py`, built earlier today) uses a 30s httpx client timeout,
+     which is too short for a whole-authority area query. **A region download can't reuse the
+     existing synchronous bbox-fetch code path as-is** — it needs its own longer-timeout code
+     path and, on the client side, needs to be a background job with progress feedback, not a
+     quick blocking request like the current map-pan fetches.
+
+  **"Data last updated" — resolved for both sources.**
+  - `council_ways`: real, concrete gap found by reading the actual code, not assumed —
+    `source_updated_at` **already exists as a schema column** (migration 0002) but
+    `ingest_rowmaps.py`'s `INSERT`/`UPDATE` never populates it, and `CouncilWay`'s response model
+    never exposes it. Fix is three small, well-scoped pieces: (1) parse the "The date of this
+    data is DD Month YYYY" pattern already embedded in every attribution string (a regex, the
+    format is consistent across all 150 already-ingested authorities), (2) populate
+    `source_updated_at` going forward in `ingest_rowmaps.py`, (3) **backfill the 150 already-live
+    rows via a one-off SQL `UPDATE` against the already-stored `attribution` text** — no re-fetch
+    from Rowmaps needed, the date string is already sitting in the database. Then expose the
+    column in the API response.
+  - `prow-ways` (OSM): **confirmed live** (Overpass was down earlier in the session when this was
+    first checked; retested successfully once it recovered) — `osm3s.timestamp_osm_base` is
+    genuinely present in every real Overpass response envelope. No fallback needed; this is a
+    solid, authoritative freshness value. (Incidentally, this same test confirmed today's
+    Overpass retry/caching fix works in production — it succeeded via our own backend proxy when
+    a direct call to `overpass-api.de` and an alternate mirror both failed moments earlier.)
+
+  **Storage/refresh model — still needs building, now with a concrete shape**: a new client-side
+  SQLite table (`downloaded_regions`: authority code, name, `council_ways_downloaded_at` +
+  `council_ways_source_updated_at`, `prow_ways_downloaded_at` + `prow_ways_timestamp_osm_base`),
+  matching the existing walk/photo repository conventions. Backend needs two new authority-scoped
+  fetch endpoints (not just the existing bbox-scoped ones): one for `council_ways` by authority
+  code (straightforward SQL filter), one for `prow-ways` using the area-query approach above (the
+  new, longer-timeout code path). No silent background refresh (unchanged from the original
+  scoping) — user-triggered only, with a visible "stale, tap to refresh" state once either
+  upstream timestamp moves past the locally-cached one.
+
+  **Relationship to the 5km walk-start cache — resolved in principle**: before the existing
+  walk-start fetch runs, check whether the walk's start point falls within any downloaded
+  region's boundary (a point-in-bbox check against the region's bounding box is a cheap, adequate
+  approximation — true point-in-polygon against the full OSM boundary geometry is unnecessary
+  precision for this); skip the walk-start fetch if already covered.
+
+  **Still needs Chris's decision, not a technical question**: (1) UI shape for browsing/selecting
+  a region — a flat list of 150+ authorities, a search box, "nearest to me first," or something
+  else; (2) whether to ship `council_ways` downloading first (materially simpler — no Overpass
+  area-query complexity, no new backend timeout handling) and add OSM `prow-ways` downloading as a
+  distinct phase 2, rather than building both in one pass.
+
+  **Not started** — this is now a real, buildable design, not an open question list, but still a
+  multi-piece build (2 new backend endpoints, a new client repository/table, a new UI surface, a
+  data migration/backfill) worth its own implementation session rather than folding into this one.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
