@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Backend now retries a failed Overpass request once, and caches a successful response for 15 minutes** — reduces how often the "Couldn't load path data" retry banner appears, by absorbing Overpass's own transient blips server-side instead of surfacing every one to the user.
+
 ## [0.8.19] - 2026-09-20
 
 ### Added

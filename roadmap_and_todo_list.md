@@ -12,6 +12,12 @@ candidates remain; completed Teesside, most of Yorkshire & Humber, all of Berksh
 Cheshire, plus Bath and North East Somerset. Previously (2026-09-21, **third batch shipped** —
 coverage was 69/161 authorities, 81 candidates remain; first batch to cluster whole conurbations
 (Tyne & Wear, West Midlands metro, Greater Manchester, Merseyside) rather than a county spread))).
+Previously (2026-09-21, earlier same session: **Overpass retry/caching built** — the backend now
+retries once on a transient failure and caches a successful response for 15 minutes, cutting how
+often the "Couldn't load path data" retry banner appears; also **scoped a region-download feature**
+("Offline map support" in Parking Lot) with a "Data last updated" caption, after Chris proposed it
+directly — not built, real design questions logged (region granularity, per-data-source freshness
+metadata, storage/refresh model)).
 Previously (2026-09-20, **v0.8.19 released**, cutting the trigger-tagging diagnostics fix;
 **two 20-authority Rowmaps batches shipped to production** — coverage was 49/161 authorities.
 **OWASP Dependency-Check considered and decided against** — prompted by fixing TrailDigi's own
@@ -518,6 +524,18 @@ PRoW Open Data/UKBOTA.
   a manual release build (2026-09-15). Always verify both the version string AND the base URL are
   correctly baked into a release APK before publishing — checking one without the other missed
   this exact bug.
+
+  **Follow-up, 2026-09-21: the "room for future work" caching/backoff finally built.** Chris kept
+  seeing the timeout/retry banner in real use even after the proxy fix above (the proxy moved
+  *where* the request originates from, not whether it succeeds — Overpass itself is still the
+  bottleneck). `overpass_service.fetch_prow_ways()` now retries once on a transient failure
+  (`httpx.RequestError` or a non-200 response) with a 1.5s backoff before giving up, and caches a
+  successful response for 15 minutes keyed by the (rounded) bbox — so the client's own visible
+  retry banner is only ever seen for a genuinely sustained Overpass outage, not a single slow
+  response. Caveat logged honestly, not hidden: the cache is a plain in-process dict, not shared
+  across the deployment's 2 uvicorn workers, so it only cuts duplicate hits roughly in half on
+  average rather than eliminating them — a real limitation, not a full fix. 6 new tests
+  (`test_overpass_service.py`), 131 backend tests total, `ruff check`/`ruff format` clean.
 
 - [x] **`SqliteWalkRepository` used `singleInstance: false` on the real on-disk database, causing
   a genuine `SQLITE_BUSY` lockup/hang** *(found and fixed 2026-08-21, live on Chris's Pixel 10
@@ -2693,7 +2711,49 @@ These are worth keeping but not yet prioritised:
   with an existing 2026-06-13 Phase 4 item that covered the same idea as this Parking Lot entry
   originally did (the duplication happened because the two were expanded in different sessions
   before being noticed and merged). See Phase 4 above for full detail — nothing left to track here.
-- **Offline map support (county packs)** — Full pre-downloaded county/region tile and path packs; deferred. Core offline (GPS + walk-start cache) is handled in Phase 1/2. **Note (2026-07-05):** once the silent-Overpass-failure fix (Critical — Known Bugs) makes load failures visible to users, expect this to surface as a direct user request — "let me download the area before I leave home" is the natural next ask once people can see the data didn't load, especially for rural PRoW walks in areas with poor signal. Worth revisiting sooner than "deferred" once that error state ships.
+- **Offline map support (county packs)** — Full pre-downloaded county/region tile and path packs;
+  deferred. Core offline (GPS + walk-start cache) is handled in Phase 1/2. **Note (2026-07-05):**
+  once the silent-Overpass-failure fix (Critical — Known Bugs) makes load failures visible to
+  users, expect this to surface as a direct user request — "let me download the area before I
+  leave home" is the natural next ask once people can see the data didn't load, especially for
+  rural PRoW walks in areas with poor signal. Worth revisiting sooner than "deferred" once that
+  error state ships.
+
+  **Prediction confirmed, 2026-09-21 — Chris raised exactly this**, after the caching/backoff fix
+  above (Critical — Known Bugs) still left him seeing timeout/retry messages in real use. Proposed
+  shape: instead of (or alongside) the current pan-triggered live fetch, offer a **list of
+  downloadable regions**, each showing a **"Data last updated" caption**, so a user can pre-fetch
+  an area — for browsing, searching, or before a rural walk with poor signal — rather than relying
+  on a live fetch to succeed at the moment they need it.
+
+  **Scoped, not built.** Real design questions to resolve before starting:
+  - **Region granularity.** The natural unit is a UK local authority — MOROW already has
+    authority-level boundaries and metadata for `council_ways` (the Rowmaps pipeline), so reusing
+    that as the region list (rather than an arbitrary map-grid or custom-drawn area, which CoMaps
+    itself uses but which is a materially bigger UI/storage problem) would be the smallest step
+    that ships the actual user-facing benefit. Needs confirming this covers the OSM-sourced
+    `prow-ways` data's own natural extent sensibly too, not just `council_ways`.
+  - **"Data last updated" source differs by data type.** For `council_ways` (Rowmaps-sourced),
+    this already exists — the "date of this data" string is already parsed from Rowmaps'
+    attribution text (see the Rowmaps ingestion pipeline above), just not yet surfaced to the app.
+    For OSM-sourced `prow-ways` (the Overpass proxy), there's no per-authority equivalent — Overpass
+    JSON responses are documented to include a `timestamp_osm_base` field in an `osm3s` envelope
+    reflecting how current the underlying OSM database snapshot is, but this **hasn't been directly
+    confirmed against a live response** (checked while writing this note — overpass-api.de was
+    itself returning 406/504 errors, a live demonstration of the same reliability problem this
+    whole feature exists to work around). If that field isn't reliably present, "cache built on
+    [date]" (when MOROW itself last fetched it) is the fallback, less meaningful but still honest.
+  - **Storage/refresh model.** A downloaded region needs to live somewhere on-device (SQLite,
+    matching the existing walk-cache approach, or a simpler per-region JSON blob) and a way to
+    tell the user it's gone stale and offer a re-download — not a silent background refresh, which
+    would reintroduce the same live-fetch reliability problem this feature exists to avoid.
+  - **Relationship to the existing 5km walk-start cache.** Does a downloaded region replace that
+    cache for its area, or sit alongside it? If a user has downloaded their home county, walk-start
+    caching for walks inside it becomes redundant work worth skipping.
+
+  **Not started.** Worth a dedicated scoping session before implementation — this touches offline
+  storage, a new UI surface (region list + download management), and the "Data last updated"
+  plumbing for two different data sources, more than a single-session build.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
