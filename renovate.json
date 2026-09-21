@@ -16,9 +16,6 @@
       "automerge": false
     }
   ],
-  "flutter": {
-    "enabled": true
-  },
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": ["security"]
