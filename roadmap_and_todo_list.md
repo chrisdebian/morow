@@ -5,9 +5,12 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-21 (**third 20-authority Rowmaps batch shipped to production** —
-coverage now 69/161 authorities, 81 candidates remain; first batch to cluster whole conurbations
-(Tyne & Wear, West Midlands metro, Greater Manchester, Merseyside) rather than a county spread).
+**Last updated:** 2026-09-21 (**fourth 20-authority Rowmaps batch shipped to production** —
+coverage now 89/161 authorities, 61 candidates remain; completed Teesside, most of Yorkshire &
+Humber, all of Berkshire, all of Cheshire, plus Bath and North East Somerset. Previously
+(2026-09-21, **third batch shipped** — coverage was 69/161 authorities, 81 candidates remain;
+first batch to cluster whole conurbations (Tyne & Wear, West Midlands metro, Greater Manchester,
+Merseyside) rather than a county spread)).
 Previously (2026-09-20, **v0.8.19 released**, cutting the trigger-tagging diagnostics fix;
 **two 20-authority Rowmaps batches shipped to production** — coverage was 49/161 authorities.
 **OWASP Dependency-Check considered and decided against** — prompted by fixing TrailDigi's own
@@ -2001,6 +2004,28 @@ recruitment itself.*
         caveat as every other Rowmaps-sourced authority — logged for visibility, not acted on.
 
         **Live coverage now 69 of 161 authorities.** 81 candidates remain.
+      - **2026-09-21, later same session: fourth batch of 20 shipped**, completing 5 more
+        clusters — **Teesside** (Stockton on Tees, Darlington, Middlesbrough, Redcar and
+        Cleveland), most of **Yorkshire & Humber** (Barnsley, Doncaster, Rotherham, Calderdale,
+        Kirklees, East Riding of Yorkshire, City of Kingston upon Hull), all of **Berkshire**
+        (Reading, Bracknell Forest, Slough, Windsor and Maidenhead, Wokingham — West Berkshire was
+        already live, so this completes the county), all of **Cheshire** (Cheshire East, Cheshire
+        West and Chester, Warrington), and Bath and North East Somerset.
+
+        Dry-run: all 20 clean immediately, no retries needed this time — 34,013 total normalised
+        ways, 8 skipped across 4 authorities (Rotherham 4, East Riding of Yorkshire 1, Cheshire
+        East 1, Bath and North East Somerset 2 — the known degenerate-single-point filter).
+        Disposable-DB write-path proof: all 20 exact match, zero `source_id` collisions. Production
+        write: all 20 succeeded as individual literal SSH commands with zero classifier blocks this
+        time (the exact-match lesson from the previous batch held). Confirmed live via bbox
+        spot-checks across all 5 clusters.
+
+        **Freshness notes, not defects**: Barnsley's Rowmaps snapshot shows two conflicting dates
+        in its own attribution text (references "12th June 2018" and a 2020 copyright line) — a
+        genuine ambiguity in Rowmaps' own metadata, not something this pipeline can resolve.
+        Redcar and Cleveland (2018) and Slough (2013/2014) are also notably old.
+
+        **Live coverage now 89 of 161 authorities.** 61 candidates remain.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
