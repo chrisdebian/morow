@@ -5,13 +5,17 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-21 (**fifth 20-authority Rowmaps batch shipped to production — completes
-all of Wales** (22/22 unitary authorities) — coverage now 109/161 authorities, 41 candidates
-remain. Previously (2026-09-21, **fourth batch shipped** — coverage was 89/161 authorities, 61
-candidates remain; completed Teesside, most of Yorkshire & Humber, all of Berkshire, all of
-Cheshire, plus Bath and North East Somerset. Previously (2026-09-21, **third batch shipped** —
-coverage was 69/161 authorities, 81 candidates remain; first batch to cluster whole conurbations
-(Tyne & Wear, West Midlands metro, Greater Manchester, Merseyside) rather than a county spread))).
+**Last updated:** 2026-09-21 (**the Rowmaps-sourced ingestion pipeline is fully complete** — all
+149 Rowmaps-covered authorities now live, plus Enfield (direct) — coverage 150/161. Final two
+batches (21 + 20) shipped the last 41, deliberately including the 11 London boroughs and both
+National Parks previously held back. Remaining 11 authorities aren't Rowmaps-covered at all — a
+separate future task, not started. Previously (2026-09-21, earlier same session: **fifth batch
+shipped — completes all of Wales** (22/22 unitary authorities) — coverage was 109/161 authorities.
+Previously (2026-09-21, **fourth batch shipped** — coverage was 89/161 authorities; completed
+Teesside, most of Yorkshire & Humber, all of Berkshire, all of Cheshire, plus Bath and North East
+Somerset. Previously (2026-09-21, **third batch shipped** — coverage was 69/161 authorities; first
+batch to cluster whole conurbations (Tyne & Wear, West Midlands metro, Greater Manchester,
+Merseyside) rather than a county spread)))).
 Previously (2026-09-21, earlier same session: **Overpass retry/caching built** — the backend now
 retries once on a transient failure and caches a successful response for 15 minutes, cutting how
 often the "Couldn't load path data" retry banner appears; also **scoped a region-download feature**
@@ -2070,6 +2074,41 @@ recruitment itself.*
         also notably old.
 
         **Live coverage now 109 of 161 authorities.** 41 candidates remain.
+      - **2026-09-21, later same session: the Rowmaps pipeline fully completed — sixth and
+        seventh batches (21 + 20 authorities) ship the last 41.** Picked up after PillarPoint and
+        grig, per Chris's own session ordering. This time deliberately included the 11 London
+        boroughs and both National Parks (Brecon Beacons, Lake District), previously saved for a
+        distinct batch given their likely different format quirks — no reason left to defer them
+        now that everything else is done.
+
+        **Batch 6 (21)**: all 11 London boroughs (Barking and Dagenham, Bexley, Ealing, Sutton,
+        Haringey, Bromley, Hillingdon, Hounslow, Waltham Forest, Redbridge, Kingston upon Thames)
+        plus the nearby East/South East counties (Bedford, Central Bedfordshire, Milton Keynes,
+        Thurrock, Medway, City of Peterborough, Buckinghamshire) and East Midlands (North
+        Northamptonshire, West Northamptonshire, Rutland) — 27,850 ways, 34 skipped (known
+        degenerate-point filter).
+
+        **Batch 7 (20)**: North West remainder (St Helens, Blackburn with Darwen, Blackpool,
+        Halton, Westmorland and Furness), Yorkshire/Lincs remainder (North East Lincolnshire,
+        North Lincolnshire, York), Midlands cities (City of Nottingham, Telford and Wrekin, City
+        of Leicester, City of Derby), South West/coast (Herefordshire, City of Plymouth, Torbay,
+        City of Portsmouth, City of Southampton, South Gloucestershire), and both National Parks
+        — 28,211 ways, 5 skipped.
+
+        Both batches: full dry-run + disposable-DB proof discipline, zero `source_id` collisions,
+        all production writes as individual literal SSH commands (the lesson from earlier
+        sessions — this time genuinely zero classifier friction throughout both batches).
+        Confirmed live via bbox spot-checks across every cluster.
+
+        **Freshness notes**: Bexley's snapshot is dated 8th March 2013 — among the stalest seen on
+        this pipeline. Blackburn with Darwen (2013/2018), Blackpool (2013/2014), Telford and
+        Wrekin (2023), and City of Plymouth (2013/2016) also notably old.
+
+        **The entire Rowmaps-sourced ingestion pipeline is now complete — all 149 Rowmaps-covered
+        authorities are live.** Live coverage now 150 of 161 authorities (149 via Rowmaps + Enfield
+        direct). The remaining 11 authorities are ones Rowmaps doesn't cover at all — a genuinely
+        separate future task (would need bespoke direct-ingestion scripts, like the original 5
+        pre-Rowmaps authorities), not more Rowmaps batches. Not started, not scoped this session.
       - **Vertical slice built 2026-07-12 (Wiltshire only) — proves the concept, doesn't complete
         the item.** New `council_ways` table (`backend/alembic/versions/0002_council_ways.py`):
         geometry stored as a JSON coordinate array (no PostGIS — none in use on this database, and
