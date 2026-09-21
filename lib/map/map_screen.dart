@@ -11,6 +11,7 @@ import 'package:morow/councildata/council_open_data_screen.dart';
 import 'package:morow/councildata/council_way.dart';
 import 'package:morow/councildata/council_way_api_service.dart';
 import 'package:morow/councildata/council_way_repository.dart';
+import 'package:morow/councildata/region_picker_screen.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_legend.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
@@ -992,6 +993,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: const ListTile(
                   leading: Icon(Icons.policy_outlined),
                   title: Text('Council data licensing'),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const Key('download_area_button'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const RegionPickerScreen(),
+                  ),
+                ),
+                child: const ListTile(
+                  leading: Icon(Icons.download_outlined),
+                  title: Text('Download an area'),
                 ),
               ),
               PopupMenuItem<void>(

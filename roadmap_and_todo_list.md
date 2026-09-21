@@ -5,13 +5,31 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-21 (**region-download feature properly scoped** — real design questions
-resolved via live testing, not just restated: Overpass area-boundary queries confirmed working
-(with 2 new findings — `admin_level` isn't uniform across authorities, and area queries need a
-longer timeout than the existing bbox proxy), `source_updated_at` found unpopulated in
-`ingest_rowmaps.py` despite the schema column already existing, and `osm3s.timestamp_osm_base`
-confirmed present in live Overpass responses. Not built — a real, buildable design now, still its
-own implementation session. Previously (2026-09-21, earlier same session: **the Rowmaps-sourced
+**Last updated:** 2026-09-21 (**region-download client build complete** — a new "Download an area"
+entry in the map's overflow menu lets a user search/browse every authority with `council_ways`
+data (sorted by proximity), see path count and a "Data last updated" caption, download an
+authority's full data for offline storage, and delete it again. Stored in its own local database,
+independent of the existing walk-history one, deliberately avoiding a real sqflite schema-version
+hazard (see roadmap detail below). 26 new tests, `flutter analyze --fatal-infos` clean, coverage
+85.3%. Not yet done: the live map doesn't consult downloaded data yet (still always a live bbox
+fetch), and the walk-start-fetch skip logic isn't wired in. `prow-ways` (OSM) downloading is
+phase 2, not started. Previously (2026-09-21, earlier same session: **region-download backend
+built and deployed to production** — `source_updated_at` parsing/backfill and the two new
+authority-picker/by-authority endpoints are now live (145/150 authorities backfilled; the other 5
+predate Rowmaps and correctly show `null`). Deploy uncovered and fixed a real production incident:
+the server's `max_wal_size` (1GB) was too large for its 4.8G disk, so Postgres's normal WAL
+footprint (~830M) left too little headroom — the backfill's writes tipped the disk to 100% full,
+crashing Postgres and taking down every `council_ways` endpoint (including the pre-existing bbox
+one) for a period. Root cause fixed (`max_wal_size` lowered to 256MB, stale apt cache cleared);
+not yet done: the server is running an older kernel than the one installed, and ~400M free
+headroom is workable but not generous long-term — worth a proper disk-resize or
+cleanup-automation look. Previously (2026-09-21, earlier same
+session: **region-download feature properly scoped** — real design questions resolved via live
+testing, not just restated: Overpass area-boundary queries confirmed working (with 2 new findings —
+`admin_level` isn't uniform across authorities, and area queries need a longer timeout than the
+existing bbox proxy), `source_updated_at` found unpopulated in `ingest_rowmaps.py` despite the
+schema column already existing, and `osm3s.timestamp_osm_base` confirmed present in live Overpass
+responses. Previously (2026-09-21, earlier same session: **the Rowmaps-sourced
 ingestion pipeline reached full completion** — all 149 Rowmaps-covered authorities live, plus
 Enfield (direct) — coverage 150/161. Final two batches (21 + 20) shipped the last 41, deliberately
 including the 11 London boroughs and both National Parks previously held back. Remaining 11
@@ -22,7 +40,7 @@ Previously (2026-09-21, **fourth batch shipped** — coverage was 89/161 authori
 Teesside, most of Yorkshire & Humber, all of Berkshire, all of Cheshire, plus Bath and North East
 Somerset. Previously (2026-09-21, **third batch shipped** — coverage was 69/161 authorities; first
 batch to cluster whole conurbations (Tyne & Wear, West Midlands metro, Greater Manchester,
-Merseyside) rather than a county spread))))).
+Merseyside) rather than a county spread))))))).
 Previously (2026-09-21, earlier same session: **Overpass retry/caching built** — the backend now
 retries once on a transient failure and caches a successful response for 15 minutes, cutting how
 often the "Couldn't load path data" retry banner appears; also **scoped a region-download feature**
@@ -2822,19 +2840,29 @@ These are worth keeping but not yet prioritised:
     Overpass retry/caching fix works in production — it succeeded via our own backend proxy when
     a direct call to `overpass-api.de` and an alternate mirror both failed moments earlier.)
 
-  **Storage/refresh model — `council_ways` backend half now built.** Two new endpoints, tested
-  against both a fake-pool unit-test harness and a real disposable Postgres: `GET
+  **Storage/refresh model — `council_ways` backend half now built AND live in production
+  (2026-09-21).** Two new endpoints, tested against both a fake-pool unit-test harness and a real
+  disposable Postgres, then deployed and backfilled against the real 150-authority dataset: `GET
   /api/v1/council-ways/authorities` (one summary row per authority — count, `source_updated_at`,
   and a bbox-derived centroid for client-side proximity sorting, not full geometry — the actual
   region-picker list's shape) and `GET /api/v1/council-ways/by-authority?council=...` (the real
-  per-authority download, 404s for an unknown council). `prow-ways` still needs its own
-  authority-scoped endpoint using the area-query approach above (the new, longer-timeout code
-  path) — not built yet. Client side (new `downloaded_regions` SQLite table —
+  per-authority download, 404s for an unknown council). Production backfill: 145/150 authorities
+  resolved cleanly; the other 5 (Enfield, North Somerset, Shropshire, West Berkshire, Wiltshire)
+  predate the Rowmaps pipeline, were ingested by bespoke scripts with council-specific attribution
+  wording, and correctly show `null` — not a bug. **Deploy surfaced and fixed a real production
+  incident**: the server's `max_wal_size` (1GB) was too large for its 4.8G disk; the backfill's
+  writes tipped the disk to 100% full, crashing Postgres and taking down every `council_ways`
+  endpoint (including the pre-existing bbox one) until diagnosed and fixed (`max_wal_size` → 256MB,
+  stale apt cache cleared, ~400M headroom restored). Follow-up not yet done: server still running
+  an older kernel than installed; disk headroom workable but not generous — a proper resize or
+  cleanup-automation pass is worth doing before this data keeps growing. `prow-ways` still needs
+  its own authority-scoped endpoint using the area-query approach above (the new, longer-timeout
+  code path) — not built yet. Client side (new `downloaded_regions` SQLite table —
   `council_ways_downloaded_at`/`source_updated_at` for now, `prow_ways_*` columns once that half
-  exists — matching the existing walk/photo repository conventions; the region-picker screen) not
-  started. No silent background refresh (unchanged from the original scoping) — user-triggered
-  only, with a visible "stale, tap to refresh" state once either upstream timestamp moves past the
-  locally-cached one.
+  exists — matching the existing walk/photo repository conventions; the region-picker screen) —
+  **build now in progress.** No silent background refresh (unchanged from the original scoping) —
+  user-triggered only, with a visible "stale, tap to refresh" state once either upstream timestamp
+  moves past the locally-cached one.
 
   **Relationship to the 5km walk-start cache — resolved in principle**: before the existing
   walk-start fetch runs, check whether the walk's start point falls within any downloaded
@@ -2842,15 +2870,32 @@ These are worth keeping but not yet prioritised:
   approximation — true point-in-polygon against the full OSM boundary geometry is unnecessary
   precision for this); skip the walk-start fetch if already covered.
 
-  **Still needs Chris's decision, not a technical question**: (1) UI shape for browsing/selecting
-  a region — a flat list of 150+ authorities, a search box, "nearest to me first," or something
-  else; (2) whether to ship `council_ways` downloading first (materially simpler — no Overpass
-  area-query complexity, no new backend timeout handling) and add OSM `prow-ways` downloading as a
-  distinct phase 2, rather than building both in one pass.
+  **Decided (2026-09-21)**: `council_ways` downloading first (materially simpler — no Overpass
+  area-query complexity, no new backend timeout handling), OSM `prow-ways` downloading as a
+  distinct phase 2. UI shape: a single searchable list, sorted by proximity to the user by
+  default, reusing the pattern PillarPoint's `StationSearchScreen` already established.
 
-  **Not started** — this is now a real, buildable design, not an open question list, but still a
-  multi-piece build (2 new backend endpoints, a new client repository/table, a new UI surface, a
-  data migration/backfill) worth its own implementation session rather than folding into this one.
+  **Client build done (2026-09-21) — `council_ways` half of the feature is complete end to end.**
+  A new "Download an area" entry in the map's overflow menu (`lib/map/map_screen.dart`) opens
+  `RegionPickerScreen` (`lib/councildata/region_picker_screen.dart`): a searchable list of every
+  authority from `/council-ways/authorities`, sorted by proximity to the user's current location
+  (falls back to alphabetical if location is unavailable), each row showing path count and a
+  "Data last updated" caption. Tapping an authority calls `/council-ways/by-authority`, persists
+  the full way geometry locally via a new `DownloadedRegionRepository`
+  (`lib/councildata/downloaded_region_repository.dart`), and swaps the row to a delete button.
+  **Deliberately its own local database** (`morow_downloaded_regions.db`), not a table bolted onto
+  the existing `morow.db` — see the class doc for why: `SqliteWalkRepository` owns that file's
+  schema version solely, and sqflite resolves `onCreate`/`onUpgrade` against the file's actual
+  on-disk version, not per-caller, so a second independent `openDatabase()` call with its own
+  version/onCreate would race whichever repository opens the file first, silently skipping the
+  other's table creation on a fresh install. 26 new tests (API client, repository, widget),
+  `flutter analyze --fatal-infos` clean, coverage 85.3% (floor 75%).
+
+  **Not yet done**: the map itself doesn't consult downloaded data at all yet — panning still
+  always does a live bbox fetch, even over an area that's been downloaded. Wiring the "skip the
+  walk-start fetch if already covered" point-in-bbox check (resolved in principle above) into
+  `map_screen.dart` and the walk-start flow is the next real step. `prow-ways` (OSM) downloading
+  is phase 2, not started.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
