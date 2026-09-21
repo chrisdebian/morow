@@ -1,6 +1,7 @@
 """Tests for GET /api/v1/council-ways."""
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
@@ -84,6 +85,114 @@ async def test_no_auth_required(client: AsyncClient) -> None:
     app.dependency_overrides[get_pool] = lambda: _FakePool(fetch_result=[])
     try:
         resp = await client.get(COUNCIL_WAYS_URL, params=_BBOX_PARAMS)
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+
+
+AUTHORITIES_URL = "/api/v1/council-ways/authorities"
+
+_WILTSHIRE_AUTHORITY_ROW = {
+    "council": "Wiltshire",
+    "way_count": 14103,
+    "source_updated_at": datetime(2025, 7, 14, tzinfo=UTC),
+    "centroid_lon": -1.95,
+    "centroid_lat": 51.35,
+}
+
+
+@pytest.mark.asyncio
+async def test_authorities_returns_one_summary_row_per_authority(
+    client: AsyncClient,
+) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[_WILTSHIRE_AUTHORITY_ROW]
+    )
+    try:
+        resp = await client.get(AUTHORITIES_URL)
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["authorities"]) == 1
+    authority = data["authorities"][0]
+    assert authority["council"] == "Wiltshire"
+    assert authority["way_count"] == 14103
+    assert authority["source_updated_at"] == "2025-07-14T00:00:00Z"
+    assert authority["centroid_lon"] == -1.95
+    assert authority["centroid_lat"] == 51.35
+
+
+@pytest.mark.asyncio
+async def test_authorities_allows_null_source_updated_at(client: AsyncClient) -> None:
+    # A direct-ingestion authority (e.g. Enfield) that predates the
+    # source_updated_at backfill - the endpoint must not choke on it.
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[{**_WILTSHIRE_AUTHORITY_ROW, "source_updated_at": None}]
+    )
+    try:
+        resp = await client.get(AUTHORITIES_URL)
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    assert resp.json()["authorities"][0]["source_updated_at"] is None
+
+
+@pytest.mark.asyncio
+async def test_authorities_no_auth_required(client: AsyncClient) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(fetch_result=[])
+    try:
+        resp = await client.get(AUTHORITIES_URL)
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+
+
+BY_AUTHORITY_URL = "/api/v1/council-ways/by-authority"
+
+
+@pytest.mark.asyncio
+async def test_by_authority_returns_every_way_for_that_council(
+    client: AsyncClient,
+) -> None:
+    row = {**_WILTSHIRE_ROW, "source_updated_at": datetime(2025, 7, 14, tzinfo=UTC)}
+    app.dependency_overrides[get_pool] = lambda: _FakePool(fetch_result=[row])
+    try:
+        resp = await client.get(BY_AUTHORITY_URL, params={"council": "Wiltshire"})
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["council"] == "Wiltshire"
+    assert data["source_updated_at"] == "2025-07-14T00:00:00Z"
+    assert len(data["ways"]) == 1
+    assert data["ways"][0]["prow_ref"] == "CHIP116"
+
+
+@pytest.mark.asyncio
+async def test_by_authority_404s_for_unknown_council(client: AsyncClient) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(fetch_result=[])
+    try:
+        resp = await client.get(
+            BY_AUTHORITY_URL, params={"council": "Not A Real Council"}
+        )
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_by_authority_no_auth_required(client: AsyncClient) -> None:
+    row = {**_WILTSHIRE_ROW, "source_updated_at": None}
+    app.dependency_overrides[get_pool] = lambda: _FakePool(fetch_result=[row])
+    try:
+        resp = await client.get(BY_AUTHORITY_URL, params={"council": "Wiltshire"})
     finally:
         app.dependency_overrides[get_pool] = lambda: _FakePool()
 

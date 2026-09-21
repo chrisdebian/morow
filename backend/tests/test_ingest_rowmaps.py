@@ -6,6 +6,7 @@ ingest() aren't covered here, same reasoning as ingest_shropshire.py's own tests
 """
 
 import sys
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -14,8 +15,10 @@ from scripts.ingest_rowmaps import (
     DESIGNATION_BY_FILE_INDEX,
     _bbox,
     _prow_ref,
+    date_to_utc_midnight,
     extract_attribution,
     normalise,
+    parse_source_updated_at,
 )
 
 
@@ -159,5 +162,61 @@ def test_extract_attribution_finds_the_one_non_empty_string() -> None:
 
 
 def test_extract_attribution_returns_none_when_all_blank() -> None:
-    features = [_feature("SH|0000|1/1", "Fo|SH:1|0.026|44|1|2|3|4|5|6", [[1, 2], [3, 4]])]
+    features = [
+        _feature("SH|0000|1/1", "Fo|SH:1|0.026|44|1|2|3|4|5|6", [[1, 2], [3, 4]])
+    ]
     assert extract_attribution(features) is None
+
+
+def test_parse_source_updated_at_ordinal_day_month_year() -> None:
+    # Real examples seen across 2026-09-21's Rowmaps batches, ordinal suffix varies.
+    assert parse_source_updated_at(
+        "... The date of this data is 21st July 2025."
+    ) == date(2025, 7, 21)
+    assert parse_source_updated_at(
+        "... The date of this data is 8th March 2013."
+    ) == date(2013, 3, 8)
+    assert parse_source_updated_at(
+        "... The date of this data is 1st August 2025."
+    ) == date(2025, 8, 1)
+    assert parse_source_updated_at(
+        "... The date of this data is 2nd May 2025."
+    ) == date(2025, 5, 2)
+    assert parse_source_updated_at(
+        "... The date of this data is 3rd September 2026."
+    ) == date(2026, 9, 3)
+
+
+def test_parse_source_updated_at_quarter_only_approximates_to_quarter_start() -> None:
+    # Trafford's real attribution text only gives "Q1 2015" - no day precision
+    # exists to extract, so this is deliberately an approximation, not a guess
+    # at a day that was never provided.
+    assert parse_source_updated_at("... The date of this data is Q1 2015.") == date(
+        2015, 1, 1
+    )
+    assert parse_source_updated_at("... The date of this data is Q3 2020.") == date(
+        2020, 7, 1
+    )
+
+
+def test_parse_source_updated_at_returns_none_for_unrecognised_format() -> None:
+    assert parse_source_updated_at("No date sentence at all here.") is None
+
+
+def test_parse_source_updated_at_returns_none_for_invalid_calendar_date() -> None:
+    # 31st is a real ordinal Rowmaps could use, but not every month has one -
+    # a malformed/unexpected source string shouldn't crash the ingest.
+    assert (
+        parse_source_updated_at("The date of this data is 31st February 2025.") is None
+    )
+
+
+def test_date_to_utc_midnight_is_explicit_utc_regardless_of_local_timezone() -> None:
+    # Regression test: a naive date passed straight to asyncpg's timestamptz
+    # column was found to shift by a day on a BST (UTC+1) machine - asyncpg
+    # treated it as local midnight, storing 23:00 UTC the previous day. This
+    # must always produce midnight UTC on the correct day, not something that
+    # depends on the machine it happens to run on.
+    result = date_to_utc_midnight(date(2015, 1, 1))
+    assert result == datetime(2015, 1, 1, 0, 0, tzinfo=timezone.utc)
+    assert result.tzinfo is timezone.utc

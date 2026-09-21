@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Backend: region-download groundwork** — `council_ways` rows now carry a real `source_updated_at` date (parsed from Rowmaps' own attribution text; the 150 already-live authorities backfilled from data already in the database, no re-fetch needed), plus two new endpoints: `GET /api/v1/council-ways/authorities` (a lightweight picker-list summary — count, freshness date, and centroid per authority) and `GET /api/v1/council-ways/by-authority` (the actual per-authority download). Not yet exposed anywhere in the app UI.
+
 ### Fixed
 - **Backend now retries a failed Overpass request once, and caches a successful response for 15 minutes** — reduces how often the "Couldn't load path data" retry banner appears, by absorbing Overpass's own transient blips server-side instead of surfacing every one to the user.
 

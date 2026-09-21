@@ -132,3 +132,33 @@ class CouncilWay(BaseModel):
 
 class CouncilWaysResponse(BaseModel):
     ways: list[CouncilWay]
+
+
+class CouncilAuthoritySummary(BaseModel):
+    """One row per authority — the region-download picker list's own shape,
+    not full way geometry (150+ authorities' worth of full geometry would be
+    far more than a picker list needs). centroid_lon/lat are the authority's
+    own overall bounding-box centre, letting the client sort by proximity to
+    the user without a separate per-authority location dataset.
+    """
+
+    council: str
+    way_count: int
+    source_updated_at: datetime | None
+    centroid_lon: float
+    centroid_lat: float
+
+
+class CouncilAuthoritiesResponse(BaseModel):
+    authorities: list[CouncilAuthoritySummary]
+
+
+class CouncilWaysByAuthorityResponse(BaseModel):
+    """The actual region-download payload for one authority — full way
+    geometry plus the authority-level source_updated_at once, rather than
+    repeating it on every individual CouncilWay.
+    """
+
+    council: str
+    source_updated_at: datetime | None
+    ways: list[CouncilWay]

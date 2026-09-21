@@ -33,7 +33,9 @@ Run manually: python -m scripts.ingest_rowmaps --authority-code SH --council Shr
 import argparse
 import asyncio
 import json
+import re
 import sys
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import asyncpg
@@ -98,7 +100,12 @@ def normalise(
     geometry = feature.get("geometry", {})
     coordinates = geometry.get("coordinates")
 
-    if not name or not description or geometry.get("type") != "LineString" or not coordinates:
+    if (
+        not name
+        or not description
+        or geometry.get("type") != "LineString"
+        or not coordinates
+    ):
         return None
 
     if len(coordinates) < 2:
@@ -136,6 +143,73 @@ def normalise(
     }
 
 
+_MONTH_NAMES = {
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
+    "december": 12,
+}
+
+# Ordinal day + month name + year, e.g. "21st July 2025" or "8th March 2013".
+_DATE_RE = re.compile(
+    r"date of this data is (\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})"
+)
+
+# A handful of authorities (e.g. Trafford) only give a quarter, e.g. "Q1 2015".
+_QUARTER_RE = re.compile(r"date of this data is Q([1-4])\s+(\d{4})")
+_QUARTER_START_MONTH = {"1": 1, "2": 4, "3": 7, "4": 10}
+
+
+def parse_source_updated_at(attribution: str) -> date | None:
+    """Extracts Rowmaps' own "date of this data is ..." sentence, embedded in
+    every authority's attribution text, into a real date - the region-
+    download feature's "Data last updated" caption needs this per authority,
+    and the source_updated_at schema column has existed since the original
+    council_ways migration but was never actually populated for Rowmaps-
+    sourced authorities. Not every authority gives day precision - a few only
+    give a quarter, approximated here to that quarter's first day. Anything
+    unrecognised is left as None rather than guessed at.
+    """
+    match = _DATE_RE.search(attribution)
+    if match:
+        day, month_name, year = match.groups()
+        month = _MONTH_NAMES.get(month_name.lower())
+        if month is not None:
+            try:
+                return date(int(year), month, int(day))
+            except ValueError:
+                return None
+
+    match = _QUARTER_RE.search(attribution)
+    if match:
+        quarter, year = match.groups()
+        return date(int(year), _QUARTER_START_MONTH[quarter], 1)
+
+    return None
+
+
+def date_to_utc_midnight(d: date) -> datetime:
+    """Converts a plain date to an explicit UTC midnight datetime before it
+    reaches asyncpg/council_ways' timestamptz column.
+
+    Passing a naive date straight through is a real bug, not a hypothetical
+    one - confirmed against a disposable DB on a BST (UTC+1) machine: asyncpg
+    treated the naive date as local midnight, storing it as 23:00 UTC the
+    previous day. Being explicit here means the result is identical
+    regardless of what timezone the script happens to run in, dev machine or
+    production server alike.
+    """
+    return datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
+
+
 def extract_attribution(features: list[dict]) -> str | None:
     """Finds the one non-empty Attribution string among an authority's features.
 
@@ -153,7 +227,9 @@ def extract_attribution(features: list[dict]) -> str | None:
     return None
 
 
-async def fetch_file(client: httpx.AsyncClient, authority_code: str, index: int) -> dict:
+async def fetch_file(
+    client: httpx.AsyncClient, authority_code: str, index: int
+) -> dict:
     url = f"https://rowmaps.com/jsons/{authority_code}/mutated{index}.json"
     response = await client.get(url, follow_redirects=True, timeout=60.0)
     response.raise_for_status()
@@ -197,7 +273,9 @@ async def ingest(authority_code: str, council: str, write_to_db: bool) -> None:
     print(f"Attribution: {attribution!r}")
 
     if not write_to_db:
-        print("Dry run only (--write-to-db not passed) - nothing written to the database.")
+        print(
+            "Dry run only (--write-to-db not passed) - nothing written to the database."
+        )
         return
 
     if attribution is None:
@@ -206,8 +284,17 @@ async def ingest(authority_code: str, council: str, write_to_db: bool) -> None:
             "(every other ingested council carries one, see extract_attribution())."
         )
 
+    source_updated_at = parse_source_updated_at(attribution)
+    print(f"Source data date: {source_updated_at}")
+    source_updated_at_utc = (
+        date_to_utc_midnight(source_updated_at)
+        if source_updated_at is not None
+        else None
+    )
+
     for row in rows:
         row["attribution"] = attribution
+        row["source_updated_at"] = source_updated_at_utc
 
     settings = get_settings()
     pool = await asyncpg.create_pool(settings.database_url)
@@ -221,8 +308,8 @@ async def ingest(authority_code: str, council: str, write_to_db: bool) -> None:
                     INSERT INTO council_ways
                         (council, source_id, prow_ref, designation, geometry_json,
                          bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
-                         licence, attribution)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                         licence, attribution, source_updated_at)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                     ON CONFLICT (council, source_id) DO UPDATE SET
                         prow_ref = EXCLUDED.prow_ref,
                         designation = EXCLUDED.designation,
@@ -233,6 +320,7 @@ async def ingest(authority_code: str, council: str, write_to_db: bool) -> None:
                         bbox_max_lat = EXCLUDED.bbox_max_lat,
                         licence = EXCLUDED.licence,
                         attribution = EXCLUDED.attribution,
+                        source_updated_at = EXCLUDED.source_updated_at,
                         ingested_at = now()
                     """,
                     row["council"],
@@ -246,6 +334,7 @@ async def ingest(authority_code: str, council: str, write_to_db: bool) -> None:
                     row["bbox_max_lat"],
                     row["licence"],
                     row["attribution"],
+                    row["source_updated_at"],
                 )
 
     print(f"Ingested {len(rows)} {council} council ways.")
@@ -254,8 +343,14 @@ async def ingest(authority_code: str, council: str, write_to_db: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--authority-code", required=True, help="Rowmaps 2-letter authority code, e.g. SH")
-    parser.add_argument("--council", required=True, help="Council display name, e.g. Shropshire")
+    parser.add_argument(
+        "--authority-code",
+        required=True,
+        help="Rowmaps 2-letter authority code, e.g. SH",
+    )
+    parser.add_argument(
+        "--council", required=True, help="Council display name, e.g. Shropshire"
+    )
     parser.add_argument(
         "--write-to-db",
         action="store_true",

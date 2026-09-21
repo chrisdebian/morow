@@ -2801,17 +2801,20 @@ These are worth keeping but not yet prioritised:
      path and, on the client side, needs to be a background job with progress feedback, not a
      quick blocking request like the current map-pan fetches.
 
-  **"Data last updated" — resolved for both sources.**
-  - `council_ways`: real, concrete gap found by reading the actual code, not assumed —
-    `source_updated_at` **already exists as a schema column** (migration 0002) but
-    `ingest_rowmaps.py`'s `INSERT`/`UPDATE` never populates it, and `CouncilWay`'s response model
-    never exposes it. Fix is three small, well-scoped pieces: (1) parse the "The date of this
-    data is DD Month YYYY" pattern already embedded in every attribution string (a regex, the
-    format is consistent across all 150 already-ingested authorities), (2) populate
-    `source_updated_at` going forward in `ingest_rowmaps.py`, (3) **backfill the 150 already-live
-    rows via a one-off SQL `UPDATE` against the already-stored `attribution` text** — no re-fetch
-    from Rowmaps needed, the date string is already sitting in the database. Then expose the
-    column in the API response.
+  **"Data last updated" — resolved for both sources, `council_ways` half now built.**
+  - `council_ways`: **done, 2026-09-21.** `parse_source_updated_at()` extracts the "date of this
+    data is ..." sentence already embedded in every attribution string (handles both the common
+    ordinal-day format, e.g. "21st July 2025", and the handful of authorities — Trafford — that
+    only give a quarter, e.g. "Q1 2015", approximated to that quarter's first day). Populated
+    going forward in `ingest_rowmaps.py`; the 150 already-live rows backfilled via a new one-off
+    script (`scripts/backfill_source_updated_at.py`, dry-run by default) that derives the date
+    from each authority's already-stored attribution text — no re-fetch from Rowmaps needed.
+    **Real bug caught and fixed before it reached production**: a naive `date` passed straight to
+    the `timestamptz` column shifted by a day on this (BST, UTC+1) machine — asyncpg treated it as
+    local midnight, storing 23:00 UTC the previous day. Confirmed against a disposable DB before
+    the fix, confirmed correct after. New `date_to_utc_midnight()` helper makes every write
+    timezone-explicit regardless of what machine runs the script. 12 new backend tests, 142 total,
+    `ruff check`/`ruff format` clean.
   - `prow-ways` (OSM): **confirmed live** (Overpass was down earlier in the session when this was
     first checked; retested successfully once it recovered) — `osm3s.timestamp_osm_base` is
     genuinely present in every real Overpass response envelope. No fallback needed; this is a
@@ -2819,15 +2822,19 @@ These are worth keeping but not yet prioritised:
     Overpass retry/caching fix works in production — it succeeded via our own backend proxy when
     a direct call to `overpass-api.de` and an alternate mirror both failed moments earlier.)
 
-  **Storage/refresh model — still needs building, now with a concrete shape**: a new client-side
-  SQLite table (`downloaded_regions`: authority code, name, `council_ways_downloaded_at` +
-  `council_ways_source_updated_at`, `prow_ways_downloaded_at` + `prow_ways_timestamp_osm_base`),
-  matching the existing walk/photo repository conventions. Backend needs two new authority-scoped
-  fetch endpoints (not just the existing bbox-scoped ones): one for `council_ways` by authority
-  code (straightforward SQL filter), one for `prow-ways` using the area-query approach above (the
-  new, longer-timeout code path). No silent background refresh (unchanged from the original
-  scoping) — user-triggered only, with a visible "stale, tap to refresh" state once either
-  upstream timestamp moves past the locally-cached one.
+  **Storage/refresh model — `council_ways` backend half now built.** Two new endpoints, tested
+  against both a fake-pool unit-test harness and a real disposable Postgres: `GET
+  /api/v1/council-ways/authorities` (one summary row per authority — count, `source_updated_at`,
+  and a bbox-derived centroid for client-side proximity sorting, not full geometry — the actual
+  region-picker list's shape) and `GET /api/v1/council-ways/by-authority?council=...` (the real
+  per-authority download, 404s for an unknown council). `prow-ways` still needs its own
+  authority-scoped endpoint using the area-query approach above (the new, longer-timeout code
+  path) — not built yet. Client side (new `downloaded_regions` SQLite table —
+  `council_ways_downloaded_at`/`source_updated_at` for now, `prow_ways_*` columns once that half
+  exists — matching the existing walk/photo repository conventions; the region-picker screen) not
+  started. No silent background refresh (unchanged from the original scoping) — user-triggered
+  only, with a visible "stale, tap to refresh" state once either upstream timestamp moves past the
+  locally-cached one.
 
   **Relationship to the 5km walk-start cache — resolved in principle**: before the existing
   walk-start fetch runs, check whether the walk's start point falls within any downloaded
