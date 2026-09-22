@@ -5,7 +5,10 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-21 (**region-download client build complete** — a new "Download an area"
+**Last updated:** 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+and last-updated date per authority but no download size before the user commits — added to the
+region-download feature's "Not yet done" list below, not yet scoped/built.)
+**Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
 entry in the map's overflow menu lets a user search/browse every authority with `council_ways`
 data (sorted by proximity), see path count and a "Data last updated" caption, download an
 authority's full data for offline storage, and delete it again. Stored in its own local database,
@@ -2896,6 +2899,18 @@ These are worth keeping but not yet prioritised:
   walk-start fetch if already covered" point-in-bbox check (resolved in principle above) into
   `map_screen.dart` and the walk-start flow is the next real step. `prow-ways` (OSM) downloading
   is phase 2, not started.
+
+  **Found 2026-09-23 (Chris, real screenshot of `RegionPickerScreen`)**: each authority row shows
+  path count and "Data last updated", but nothing tells the user how large the download actually
+  is before they start it — a real gap for the bigger authorities (Wiltshire and Gloucestershire
+  both show 10,000+ paths in the screenshot; some show "Data last updated: unknown" too, a
+  separate small gap worth folding in while this row is being touched). Show an estimated or
+  actual download size per authority before the user taps to download, not just after. Needs
+  scoping: is a byte estimate derivable cheaply from `/council-ways/authorities` (e.g. a
+  `size_bytes` field alongside `path_count`), or does it need a real payload-size call before
+  rendering the list? Whichever way, the existing "unknown" fallback pattern (already used for
+  the last-updated date) is the right model for an authority where size genuinely can't be
+  determined up front.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative
