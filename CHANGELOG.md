@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.20] - 2026-09-22
+
 ### Added
 - **Backend: region-download groundwork, now live in production** — `council_ways` rows carry a real `source_updated_at` date (parsed from Rowmaps' own attribution text; 145 of the 150 already-live authorities backfilled from data already in the database, no re-fetch needed — the remaining 5 were ingested by bespoke pre-Rowmaps scripts with council-specific attribution wording that doesn't carry a parseable date, and correctly report `null`), plus two new endpoints: `GET /api/v1/council-ways/authorities` (a lightweight picker-list summary — count, freshness date, and centroid per authority) and `GET /api/v1/council-ways/by-authority` (the actual per-authority download).
 - **Download an area for offline use** — a new "Download an area" entry in the map's overflow menu opens a searchable, proximity-sorted list of every authority with PRoW data available, showing path count and a "Data last updated" caption. Tapping an authority downloads its full council data and stores it on-device; a downloaded authority shows a delete button instead, to remove it again. Data is cached in its own local database, independent of the existing walk-history one. Doesn't yet feed into the live map itself — that's a following step, not part of this change.
