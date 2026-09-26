@@ -362,7 +362,7 @@ PRoW Open Data/UKBOTA.
       pages). Chris is local to Corsham himself, mentioned in the email. Awaiting reply. See
       `outreach_tracker.md` for the full entry.
    6. ~~**Write to GLASS**~~ — **sent 2026-08-31**, awaiting reply. See `outreach_tracker.md`.
-   7. ~~**Write to Peter Clark / Amy Goodwin**~~ (Pathways Partnership Carmarthenshire) —
+   7. ~~**Write to Peter Clark / Amy Goodwin**~~ (Pathways Partnership Carmarthenshire) — **declined 2026-09-25 (not the right fit; they record via the Definitive Map), offered to share with Ramblers colleagues; Chris asked for a DLYW introduction 2026-09-26.**
       **sent 2026-09-08** to Amy Goodwin (amy.goodwin@ramblers.org.uk, Project Officer); no email
       found for Peter Clark. The strongest single candidate — a working PRoW surveyor group who'd
       field-validate the core use case directly. Awaiting reply. See `outreach_tracker.md` for the
