@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
