@@ -2626,6 +2626,15 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Type checking for the backend (low priority)** *(noted 2026-10-08, from Google's
+  6 Oct 2026 announcement that it replaced Pytype with Meta's Pyrefly)* — `backend/` has no type
+  checker today (none configured in `pyproject.toml`, `requirements.txt` or CI). FastAPI already
+  relies on type hints, so a checker would catch mismatches (e.g. a function returning `None`
+  where a caller expects a value) before deployment rather than in production. Candidate:
+  **Pyrefly** (Rust, fast, ~97% typing-conformance score, now Google's choice); mypy/pyright are
+  the established alternatives. Steps if picked up: run it once and count findings; fix or
+  baseline them; then add a non-blocking CI job, made blocking once clean.
+
 - **Walk detail view should list which confirmed ways a walk actually matched** *(noted
   2026-09-08, found while investigating why a driven byway hadn't visibly changed on the map)*
   — Walk History (`walk_history_screen.dart`) shows date, activity type, score, and upload
