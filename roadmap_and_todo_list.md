@@ -3465,6 +3465,8 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   was checked hours later, crowded out by ordinary system noise; both bugs above were root-caused
   from Chris's description + direct code tracing instead, not from logs.
 
+- [x] **Community stats said "Total walks" for every activity type** *(Chris's note, 2026-09-15; fixed 2026-10-09)* — same class as the two "walk" wording fixes above: `community_stats_screen.dart` labelled the backend's `total_walks` (a `COUNT(*)` over all `walks` rows, every activity) as "Total walks" with a walking icon. Relabelled "Total activities" with `Icons.route`; app-only, no backend change.
+
 ### CI / build gaps (identified 2026-06-27)
 
 - [x] **2026-07-18: run #163 hung ~71 minutes then failed — transient network timeout, not a code

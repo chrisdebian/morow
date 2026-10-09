@@ -177,8 +177,9 @@ class _SummaryCard extends StatelessWidget {
         child: Column(
           children: [
             _StatRow(
-              icon: Icons.directions_walk,
-              label: 'Total walks',
+              // counts every activity type, not just walks (see By activity)
+              icon: Icons.route,
+              label: 'Total activities',
               value: stats.totalWalks.toString(),
             ),
             _StatRow(
