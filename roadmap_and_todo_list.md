@@ -296,7 +296,9 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
-**Blocking, Chris only, ~2 minutes — do this first when back at the laptop (added 2026-09-19)**:
+**Blocking, Chris only, ~1 minute — at the laptop (added 2026-10-10)**: backend Renovate bumps (#3/#4/#7/#8/#9: fastapi 0.142, uvicorn 0.54, asyncpg 0.31, pytest 9.1) are merged and backend CI is green on `711adac`, but not deployed to production. Claude's SSH to the server is blocked by the auto-mode classifier; add the rule `Bash(ssh root@morow.2e0fru.uk *)` via `/permissions` (not available over Remote Control), then Claude runs `df` pre-flight → `deploy.sh` → health check. v0.8.21 (client) released 2026-10-10.
+
+~~**Blocking, Chris only (added 2026-09-19)**~~ — **done 2026-09-21** (Renovate live, Dependency Dashboard #5). Original note kept for history:
 `.forgejo/workflows/renovate.yml` was added this session to actually run the `renovate.json` config
 that's been sitting unused in this repo's root (confirmed via the Codeberg API: no Dependency
 Dashboard issue, no `renovate/*` branches, ever — unlike TrailDigi where it's genuinely live). The
