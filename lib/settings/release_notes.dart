@@ -7,6 +7,9 @@
 /// simply shows no What's Changed sheet for that update.
 const Map<String, List<String>> releaseNotes = {
   '0.8.13': ['YOU CAN NOW DELETE A WALK FROM YOUR ACTIVITY HISTORY'],
+  '0.8.21': [
+    'COMMUNITY STATS NOW SAY "TOTAL ACTIVITIES", NOT "TOTAL WALKS"',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.21] - 2026-10-10
+
 ### Fixed
 - **Community stats: "Total walks" renamed "Total activities"** — the number has always counted every recorded activity (walks, rides, cycles and so on), not only walks, as the "By activity" breakdown below it shows. The walking icon is replaced with a general route icon to match.
 
