@@ -7,7 +7,7 @@ starlette>=1.3.1,<2.0  # pinned explicitly: fastapi's own floor (>=0.46.0) is to
 uvicorn[standard]>=0.54,<0.55
 
 # Database
-asyncpg>=0.31,<0.32
+asyncpg>=0.32,<0.33
 sqlalchemy[asyncio]>=2.0,<3.0  # used by Alembic; not used for ORM in the API
 
 # Migrations
