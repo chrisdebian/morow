@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Backend: sign-in tokens are now handled by PyJWT instead of python-jose, which had two unfixed security advisories (CVE-2026-85394 and, through its `ecdsa` dependency, PYSEC-2026-1325). Neither could be exploited in MOROW, but CI no longer needs to ignore them. Existing sign-ins stay valid.
+
 ## [0.8.21] - 2026-10-10
 
 ### Fixed

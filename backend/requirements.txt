@@ -18,8 +18,7 @@ pydantic>=2.9,<3.0
 pydantic-settings>=2.14.2,<3.0
 
 # Auth
-python-jose[cryptography]>=3.3,<4.0
-cryptography>=48.0.1  # python-jose's crypto backend; pinned floor for GHSA-537c-gmf6-5ccf
+PyJWT>=2.15,<3.0  # HS256 only, so no cryptography backend needed
 httpx>=0.27,<0.29  # OSM token exchange + test client
 
 # Council data ingestion (scripts/ingest_*.py)

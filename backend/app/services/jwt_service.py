@@ -2,8 +2,8 @@
 
 from datetime import datetime, timedelta, timezone
 
+import jwt
 from fastapi import HTTPException, status
-from jose import JWTError, jwt
 
 from ..config import get_settings
 
@@ -27,7 +27,7 @@ def decode_access_token(token: str) -> int:
             token, settings.jwt_secret, algorithms=[settings.jwt_algorithm]
         )
         return int(payload["sub"])
-    except (JWTError, KeyError, ValueError) as exc:
+    except (jwt.PyJWTError, KeyError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="invalid_token",

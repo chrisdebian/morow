@@ -3015,7 +3015,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### Backend dependencies
 
-- [ ] **Replace python-jose with PyJWT (found 2026-10-12)** — CVE-2026-85394 (python-jose ≤3.5.0,
+- [x] **Replace python-jose with PyJWT (found 2026-10-12)** — **done 2026-10-12**: PyJWT 2.15, `cryptography` and both pip-audit ignores (CVE-2026-85394, PYSEC-2026-1325) removed; 142 tests pass, pip-audit clean. Not yet deployed. — CVE-2026-85394 (python-jose ≤3.5.0,
       no fix version) started failing Backend CI's pip-audit step, blocking Renovate #10/#11. Not
       exploitable in MOROW (HS256 shared secret, `algorithms=` restricted), so it's ignored in
       `backend.yml` with that justification. But it's python-jose's second key-confusion CVE (an
