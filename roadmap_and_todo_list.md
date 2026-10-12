@@ -3013,6 +3013,16 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
       item above — fixing either one substantially covers the other's use case, so worth deciding
       together rather than building both independently.
 
+### Backend dependencies
+
+- [ ] **Replace python-jose with PyJWT (found 2026-10-12)** — CVE-2026-85394 (python-jose ≤3.5.0,
+      no fix version) started failing Backend CI's pip-audit step, blocking Renovate #10/#11. Not
+      exploitable in MOROW (HS256 shared secret, `algorithms=` restricted), so it's ignored in
+      `backend.yml` with that justification. But it's python-jose's second key-confusion CVE (an
+      incomplete fix for CVE-2024-33663) and the library is barely maintained. Only
+      `app/services/jwt_service.py` uses it (`jwt.encode`/`jwt.decode`/`JWTError`), so the swap
+      is small. Remove the `--ignore-vuln CVE-2026-85394` once done.
+
 ### Build tooling
 
 - [ ] **`flutter build apk --debug` now genuinely fails on AGP 9+'s new DSL (found 2026-09-12,
