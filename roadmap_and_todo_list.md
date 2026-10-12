@@ -296,6 +296,15 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
+**Security, Chris only — release keystore password exposed (added 2026-10-12)**: the MOROW
+release keystore password is saved in plain text in an old Claude Code allow rule (a
+`flutter build apk --release` command with `MOROW_KEYSTORE_PASSWORD=…` inline) in
+`~/dev/.claude/settings.local.json`. Treat it as exposed.
+- [ ] Delete that allow rule (via `/permissions` or by editing the file).
+- [ ] Decide whether to change the keystore and key passwords (`keytool -storepasswd` / `-keypasswd`).
+      The signing key itself stays the same, so installed apps still accept updates.
+- [ ] Future release builds: read the password from an env file or prompt, never inline in a command.
+
 ~~**Blocking, Chris only, ~1 minute — at the laptop (added 2026-10-10)**~~ — **done 2026-10-12**: permission rule added, and `9c06539` deployed (fastapi 0.143, uvicorn 0.54, asyncpg 0.32, pytest 9.1; Renovate #10/#11 merged first after a python-jose CVE-ignore unblocked CI). Same session: server rebooted onto kernel 6.1.0-53, old kernels purged, journal/apt trimmed, and `council_ways` rebuilt (2.0 GB → 1.04 GB, 537,039 rows, backup in `~/dev/morow-backups/`). Free disk 248 MB → 1.45 GB. Original note: backend Renovate bumps (#3/#4/#7/#8/#9: fastapi 0.142, uvicorn 0.54, asyncpg 0.31, pytest 9.1) are merged and backend CI is green on `711adac`, but not deployed to production. Claude's SSH to the server is blocked by the auto-mode classifier; add the rule `Bash(ssh root@morow.2e0fru.uk *)` via `/permissions` (not available over Remote Control), then Claude runs `df` pre-flight → `deploy.sh` → health check. v0.8.21 (client) released 2026-10-10.
 
 ~~**Blocking, Chris only (added 2026-09-19)**~~ — **done 2026-09-21** (Renovate live, Dependency Dashboard #5). Original note kept for history:
@@ -3015,7 +3024,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### Backend dependencies
 
-- [x] **Replace python-jose with PyJWT (found 2026-10-12)** — **done 2026-10-12**: PyJWT 2.15, `cryptography` and both pip-audit ignores (CVE-2026-85394, PYSEC-2026-1325) removed; 142 tests pass, pip-audit clean. **Deployed 2026-10-12** (server on `e35cdf0`, health OK, logs clean; note `pip install -r` left the old python-jose 3.5.0 + ecdsa installed but unused in the server venv). — CVE-2026-85394 (python-jose ≤3.5.0,
+- [x] **Replace python-jose with PyJWT (found 2026-10-12)** — **done 2026-10-12**: PyJWT 2.15, `cryptography` and both pip-audit ignores (CVE-2026-85394, PYSEC-2026-1325) removed; 142 tests pass, pip-audit clean. **Deployed 2026-10-12** (server on `e35cdf0`, health OK, logs clean; leftover python-jose, ecdsa, rsa and pyasn1 then removed from the server venv, `pip check` clean, health OK). — CVE-2026-85394 (python-jose ≤3.5.0,
       no fix version) started failing Backend CI's pip-audit step, blocking Renovate #10/#11. Not
       exploitable in MOROW (HS256 shared secret, `algorithms=` restricted), so it's ignored in
       `backend.yml` with that justification. But it's python-jose's second key-confusion CVE (an
