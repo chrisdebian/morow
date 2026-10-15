@@ -11,6 +11,8 @@ import 'package:morow/councildata/council_open_data_screen.dart';
 import 'package:morow/councildata/council_way.dart';
 import 'package:morow/councildata/council_way_api_service.dart';
 import 'package:morow/councildata/council_way_repository.dart';
+import 'package:morow/councildata/downloaded_region_repository.dart';
+import 'package:morow/councildata/offline_first_council_way_repository.dart';
 import 'package:morow/councildata/region_picker_screen.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_legend.dart';
@@ -225,7 +227,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
     _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
-    _councilWayRepo = widget.councilWayRepository ?? CouncilWayApiService();
+    _councilWayRepo =
+        widget.councilWayRepository ??
+        OfflineFirstCouncilWayRepository(
+          live: CouncilWayApiService(),
+          downloaded: SqliteDownloadedRegionRepository(),
+        );
     _uploadCoordinator = widget.uploadCoordinator ?? UploadCoordinator();
     _mapEventSubscription = _mapController.mapEventStream.listen((event) {
       if (event.source != MapEventSource.mapController) {

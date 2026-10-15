@@ -519,7 +519,9 @@ PRoW Open Data/UKBOTA.
   item from 2026-09-21). Made worse because council data only appears via the council-gap layer,
   which is off by default (`_showCouncilGaps = false`) and only draws council ways with *no*
   matching OSM way, so a well-mapped area can show almost nothing even when it is on.
-  - [ ] Map reads downloaded ways when the view is inside a downloaded authority (skip the live fetch).
+  - [x] Map reads downloaded ways when the view is inside a downloaded authority (skip the live fetch).
+        Done 2026-10-15: `OfflineFirstCouncilWayRepository` (falls back to downloaded ways if the live
+        fetch fails just outside a downloaded area). Still only visible via the council-gap layer.
   - [ ] Until then, make the "<authority> downloaded" snackbar honest: saved for offline use, and
         point at the council data layer button.
   - [ ] Consider whether the region picker should explain what downloaded data is used for.
