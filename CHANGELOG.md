@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Downloaded council areas are now actually used by the map. Inside a downloaded area, the council data layer reads the saved paths instead of fetching them, so it works without a signal. Previously a download was saved but never shown.
+- After downloading a council area, the message now says it is saved for offline use and points to the council data gaps layer, instead of just "downloaded".
 
 ### Security
 

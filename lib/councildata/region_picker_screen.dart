@@ -166,9 +166,18 @@ class _RegionPickerScreenState extends State<RegionPickerScreen> {
         ),
       };
     });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('${authority.council} downloaded')));
+    // Says where the data shows up - a bare "downloaded" led a real user to
+    // look for it on the map with the council layer off (2026-10-13).
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(
+          '${authority.council} saved for offline use. To see it, turn on '
+          'the council data gaps layer on the map - it shows council paths '
+          'not yet in OpenStreetMap.',
+        ),
+      ),
+    );
   }
 
   Future<void> _delete(CouncilAuthority authority) async {

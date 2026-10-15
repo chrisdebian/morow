@@ -177,6 +177,11 @@ void main() {
       verify(() => downloadedRepo.saveDownloadedRegion(any(), any())).called(1);
       expect(find.byKey(const Key('region_delete_Wiltshire')), findsOneWidget);
       expect(find.byKey(const Key('region_download_Wiltshire')), findsNothing);
+      expect(
+        find.textContaining('Wiltshire saved for offline use'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('council data gaps layer'), findsOneWidget);
     },
   );
 

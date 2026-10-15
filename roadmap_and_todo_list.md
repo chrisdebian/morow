@@ -522,7 +522,7 @@ PRoW Open Data/UKBOTA.
   - [x] Map reads downloaded ways when the view is inside a downloaded authority (skip the live fetch).
         Done 2026-10-15: `OfflineFirstCouncilWayRepository` (falls back to downloaded ways if the live
         fetch fails just outside a downloaded area). Still only visible via the council-gap layer.
-  - [ ] Until then, make the "<authority> downloaded" snackbar honest: saved for offline use, and
+  - [x] Until then, make the "<authority> downloaded" snackbar honest: saved for offline use, and
         point at the council data layer button.
   - [ ] Consider whether the region picker should explain what downloaded data is used for.
 
