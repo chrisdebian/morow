@@ -296,6 +296,10 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
+**Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
+first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
+misleading "downloaded" message meanwhile.
+
 **Security, Chris only — release keystore password exposed (added 2026-10-12)**: the MOROW
 release keystore password is saved in plain text in an old Claude Code allow rule (a
 `flutter build apk --release` command with `MOROW_KEYSTORE_PASSWORD=…` inline) in
@@ -506,6 +510,19 @@ PRoW Open Data/UKBOTA.
 ## Part 3 — Open Work
 
 ### Critical — Known Bugs
+
+- [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
+  Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed
+  2026-10-15: the server has the data (Herefordshire 5,339 ways, Worcestershire 15,714) and the
+  download saves it, but nothing ever calls `DownloadedRegionRepository.loadDownloadedWays()` —
+  `map_screen.dart` always does a live `CouncilWayApiService.fetchNearby()` (the known "Not yet done"
+  item from 2026-09-21). Made worse because council data only appears via the council-gap layer,
+  which is off by default (`_showCouncilGaps = false`) and only draws council ways with *no*
+  matching OSM way, so a well-mapped area can show almost nothing even when it is on.
+  - [ ] Map reads downloaded ways when the view is inside a downloaded authority (skip the live fetch).
+  - [ ] Until then, make the "<authority> downloaded" snackbar honest: saved for offline use, and
+        point at the council data layer button.
+  - [ ] Consider whether the region picker should explain what downloaded data is used for.
 
 - [x] **Core PRoW path data fetched directly from the public Overpass API on every map pan, with no
   backend proxy or caching — causing regular "Couldn't load path data" failures in real use**
