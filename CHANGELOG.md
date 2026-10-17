@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.23] - 2026-10-17
+
+### Added
+
+- MOROW now tells you when a newer version is available. On start-up it checks Codeberg for the latest release and, if it is newer than the installed version, shows a banner at the top of the map. Tap it to open the release page and download the APK, or dismiss it until the next launch.
+
 ## [0.8.22] - 2026-10-17
 
 ### Fixed

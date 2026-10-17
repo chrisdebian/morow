@@ -14,6 +14,10 @@ const Map<String, List<String>> releaseNotes = {
     'DOWNLOADED COUNCIL AREAS NOW SHOW ON THE MAP, EVEN WITHOUT A SIGNAL',
     'TURN ON THE COUNCIL DATA GAPS LAYER TO SEE THEM',
   ],
+  '0.8.23': [
+    'MOROW NOW TELLS YOU WHEN A NEWER VERSION IS AVAILABLE',
+    'TAP THE BANNER AT THE TOP OF THE MAP TO DOWNLOAD IT',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.

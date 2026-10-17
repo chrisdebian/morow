@@ -15,6 +15,7 @@ import 'package:morow/map/map_screen.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_designation.dart';
 import 'package:morow/prow/prow_repository.dart';
+import 'package:morow/settings/update_checker.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
@@ -38,6 +39,8 @@ class MockBackupService extends Mock implements BackupService {}
 
 class MockOsmAuthService extends Mock implements OsmAuthService {}
 
+class MockUpdateChecker extends Mock implements UpdateChecker {}
+
 void main() {
   late MockLocationService locationService;
   late MockProwRepository prowRepository;
@@ -47,6 +50,7 @@ void main() {
   late MockCouncilWayRepository councilWayRepository;
   late MockBackupService backupService;
   late MockOsmAuthService authService;
+  late MockUpdateChecker updateChecker;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({'access_disclaimer_shown': true});
@@ -119,6 +123,11 @@ void main() {
     // the same pattern.
     authService = MockOsmAuthService();
     when(() => authService.isLoggedIn).thenAnswer((_) async => false);
+    // No update by default, so tests never reach the real releases API.
+    updateChecker = MockUpdateChecker();
+    when(
+      () => updateChecker.checkForUpdate(any()),
+    ).thenAnswer((_) async => null);
   });
 
   setUpAll(() {
@@ -158,6 +167,7 @@ void main() {
     councilWayRepository: councilWayRepository,
     backupService: backupService,
     authService: authService,
+    updateChecker: updateChecker,
   );
 
   MapScreen widgetWithCouncilGapLayer() => MapScreen(
@@ -169,6 +179,7 @@ void main() {
     councilWayRepository: councilWayRepository,
     backupService: backupService,
     authService: authService,
+    updateChecker: updateChecker,
   );
 
   MapScreen widgetWithCouncilGapLayerDisabled() => MapScreen(
@@ -181,6 +192,7 @@ void main() {
     councilGapLayerEnabled: false,
     backupService: backupService,
     authService: authService,
+    updateChecker: updateChecker,
   );
 
   testWidgets('shows map when permission granted and location returned', (
@@ -2179,5 +2191,125 @@ void main() {
         expect(find.text('Recording'), findsOneWidget);
       },
     );
+  });
+
+  group('update banner', () {
+    setUp(() {
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+    });
+
+    testWidgets('shows nothing when no newer release exists', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('is available'), findsNothing);
+    });
+
+    testWidgets('tapping the banner opens the release page', (tester) async {
+      when(
+        () => updateChecker.checkForUpdate(any()),
+      ).thenAnswer((_) async => '9.9.9');
+      Uri? openedUri;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MapScreen(
+            locationService: locationService,
+            prowRepository: prowRepository,
+            walkRepository: walkRepository,
+            traceUploader: traceUploader,
+            walkedWaysRepository: walkedWaysRepository,
+            councilWayRepository: councilWayRepository,
+            backupService: backupService,
+            authService: authService,
+            updateChecker: updateChecker,
+            urlLauncher: (uri) async {
+              openedUri = uri;
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      verify(() => updateChecker.checkForUpdate('0.5.0')).called(1);
+      final banner = find.text('MOROW 9.9.9 is available. Tap to download.');
+      expect(banner, findsOneWidget);
+
+      await tester.tap(banner);
+      await tester.pumpAndSettle();
+
+      expect(
+        openedUri,
+        Uri.parse('https://codeberg.org/morow/morow/releases/tag/v9.9.9'),
+      );
+    });
+
+    testWidgets('dismissing the banner hides it without opening a URL', (
+      tester,
+    ) async {
+      when(
+        () => updateChecker.checkForUpdate(any()),
+      ).thenAnswer((_) async => '9.9.9');
+      var opened = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MapScreen(
+            locationService: locationService,
+            prowRepository: prowRepository,
+            walkRepository: walkRepository,
+            traceUploader: traceUploader,
+            walkedWaysRepository: walkedWaysRepository,
+            councilWayRepository: councilWayRepository,
+            backupService: backupService,
+            authService: authService,
+            updateChecker: updateChecker,
+            urlLauncher: (_) async {
+              opened = true;
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Dismiss'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('is available'), findsNothing);
+      expect(opened, isFalse);
+    });
+
+    testWidgets('a failed launch shows a message', (tester) async {
+      when(
+        () => updateChecker.checkForUpdate(any()),
+      ).thenAnswer((_) async => '9.9.9');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MapScreen(
+            locationService: locationService,
+            prowRepository: prowRepository,
+            walkRepository: walkRepository,
+            traceUploader: traceUploader,
+            walkedWaysRepository: walkedWaysRepository,
+            councilWayRepository: councilWayRepository,
+            backupService: backupService,
+            authService: authService,
+            updateChecker: updateChecker,
+            urlLauncher: (_) async => false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.textContaining('is available'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not open the release page.'), findsOneWidget);
+    });
   });
 }

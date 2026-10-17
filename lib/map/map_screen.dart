@@ -21,6 +21,7 @@ import 'package:morow/prow/prow_repository.dart';
 import 'package:morow/prow/prow_service.dart';
 import 'package:morow/settings/release_notes.dart';
 import 'package:morow/settings/settings_screen.dart';
+import 'package:morow/settings/update_checker.dart';
 import 'package:morow/settings/whats_new.dart';
 import 'package:morow/settings/whats_new_sheet.dart';
 import 'package:morow/walk/morow_api_service.dart';
@@ -35,6 +36,7 @@ import 'package:morow/walk/walked_ways_repository.dart';
 import 'package:morow/walk/way_matcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Pure decision logic for the GPS staleness watchdog - no I/O, no wall-clock
 /// reads of its own, testable without waiting in real time.
@@ -58,6 +60,9 @@ bool shouldRestartGpsSubscription({
   return true;
 }
 
+Future<bool> _launchExternally(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+
 class MapScreen extends StatefulWidget {
   const MapScreen({
     super.key,
@@ -71,6 +76,8 @@ class MapScreen extends StatefulWidget {
     this.backupService,
     this.uploadCoordinator,
     this.authService,
+    this.updateChecker,
+    this.urlLauncher = _launchExternally,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
@@ -96,6 +103,12 @@ class MapScreen extends StatefulWidget {
   /// real `flutter_secure_storage` platform channels via a default
   /// [OsmAuthService].
   final OsmAuthService? authService;
+
+  /// Injectable so tests don't hit the real Codeberg releases API.
+  final UpdateChecker? updateChecker;
+
+  /// Opens the release page from the update banner; injectable for tests.
+  final Future<bool> Function(Uri) urlLauncher;
 
   // Was a kill-switch, off by default pending a formal confirmation from
   // Wiltshire Council that its ArcGIS Open Data Hub PRoW feed is genuinely
@@ -218,6 +231,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   // walk ID, ruling out the previously-suspected transport-layer retry.
   bool _retryScanInFlight = false;
 
+  // Set when Codeberg has a newer release than the installed version. The
+  // banner can be dismissed for this session; it comes back on next launch.
+  String? _updateVersion;
+  bool _updateDismissed = false;
+
   @override
   void initState() {
     super.initState();
@@ -249,6 +267,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowAccessDisclaimer());
       unawaited(_checkWhatsNew());
+      unawaited(_checkForUpdate());
       unawaited(_initialiseLocation());
       unawaited(_retryPendingUploads(trigger: 'cold_start'));
     });
@@ -390,6 +409,33 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (!_prowFetchErrorShowing) return;
     _prowFetchErrorShowing = false;
     ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+  }
+
+  Future<void> _checkForUpdate() async {
+    final info = await PackageInfo.fromPlatform();
+    final checker = widget.updateChecker ?? UpdateChecker();
+    final newVersion = await checker.checkForUpdate(info.version);
+    if (!mounted || newVersion == null) return;
+    setState(() => _updateVersion = newVersion);
+  }
+
+  Future<void> _openUpdateRelease(BuildContext context) async {
+    final version = _updateVersion;
+    if (version == null) return;
+    final uri = Uri.parse(
+      'https://codeberg.org/morow/morow/releases/tag/v$version',
+    );
+    bool launched;
+    try {
+      launched = await widget.urlLauncher(uri);
+    } on Object catch (_) {
+      launched = false;
+    }
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the release page.')),
+      );
+    }
   }
 
   Future<void> _checkWhatsNew() async {
@@ -1193,6 +1239,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               left: 8,
               right: 8,
               child: _RecordingBanner(walk: _walkRecorder.currentWalk!),
+            )
+          // Top of the screen, not the bottom: the bottom is already taken by
+          // the attribution, the FAB column and the permission banner. Hidden
+          // while recording so it never covers the recording banner.
+          else if (!_updateDismissed && _updateVersion != null)
+            Positioned(
+              top: 8,
+              left: 8,
+              right: 8,
+              child: _UpdateBanner(
+                version: _updateVersion!,
+                onTap: () => _openUpdateRelease(context),
+                onDismiss: () => setState(() => _updateDismissed = true),
+              ),
             ),
           if (_permissionStatus == LocationPermissionStatus.deniedForever)
             _PermissionBanner(
@@ -1243,6 +1303,51 @@ class _RecordingBanner extends StatelessWidget {
             const SizedBox(width: 12),
             Text(formatDistance(walk.distanceMetres)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UpdateBanner extends StatelessWidget {
+  const _UpdateBanner({
+    required this.version,
+    required this.onTap,
+    required this.onDismiss,
+  });
+
+  final String version;
+  final VoidCallback onTap;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      elevation: 2,
+      borderRadius: BorderRadius.circular(8),
+      color: scheme.secondaryContainer,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              const Icon(Icons.system_update_alt, size: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('MOROW $version is available. Tap to download.'),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                tooltip: 'Dismiss',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
         ),
       ),
     );

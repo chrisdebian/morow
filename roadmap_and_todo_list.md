@@ -419,7 +419,7 @@ PRoW Open Data/UKBOTA.
      challenges/area to link given MapRoulette challenges are per-council, not national). First
      session picking this up should scope it properly before writing any code, same as any other
      new feature here.
-4. **In-app update checker — promoted here 2026-09-12, real gap confirmed live.** Chris was two
+4. ✔ **Done 2026-10-17 (v0.8.23)** — `lib/settings/update_checker.dart` (ported from PillarPoint) + dismissable banner at the top of the map; asks Codeberg once per launch. **In-app update checker — promoted here 2026-09-12, real gap confirmed live.** Chris was two
    releases behind (v0.8.11, current was v0.8.13) with zero prompt from the app — MOROW has no
    equivalent to TrailDigi's `UpdateChecker.kt` (Retrofit + Moshi, queries the Codeberg Forgejo
    releases API once per 24h, suppressed for F-Droid installs) or PillarPoint's dismissable-banner
@@ -2470,7 +2470,7 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] Fastlane metadata
 - [ ] Woodpecker CI or equivalent for automated builds
 - [x] CHANGELOG.md (commit a498e46)
-- [ ] **In-app update checker** *(checked 2026-07-13, promoted to Priority Order item 4 on
+- [x] **In-app update checker** — ✔ shipped 2026-10-17 in v0.8.23 (Codeberg releases API, banner at top of map, hidden while recording). *(checked 2026-07-13, promoted to Priority Order item 4 on
       2026-09-12)* — MOROW has no equivalent yet. TrailDigi has `UpdateChecker.kt` (Retrofit +
       Moshi, queries the Codeberg Forgejo releases API, once per 24h, suppressed for F-Droid
       installs); PillarPoint has the same idea implemented as a non-intrusive dismissable banner
