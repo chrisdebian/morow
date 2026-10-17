@@ -298,7 +298,8 @@ never deleting), not a queue to work through.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
-misleading "downloaded" message meanwhile.
+misleading "downloaded" message meanwhile. **Both done 2026-10-15, released in v0.8.22 (2026-10-17)**;
+only "explain downloads in the region picker" is left.
 
 **Security, Chris only — release keystore password exposed (added 2026-10-12)**: the MOROW
 release keystore password is saved in plain text in an old Claude Code allow rule (a

@@ -10,6 +10,10 @@ const Map<String, List<String>> releaseNotes = {
   '0.8.21': [
     'COMMUNITY STATS NOW SAY "TOTAL ACTIVITIES", NOT "TOTAL WALKS"',
   ],
+  '0.8.22': [
+    'DOWNLOADED COUNCIL AREAS NOW SHOW ON THE MAP, EVEN WITHOUT A SIGNAL',
+    'TURN ON THE COUNCIL DATA GAPS LAYER TO SEE THEM',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.
