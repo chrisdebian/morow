@@ -303,7 +303,7 @@ never deleting), not a queue to work through.
    Ely Ramblers, Corsham Wanderers, Ramblers DLYW and Robert Whittaker (all sent 2026-09-08), plus
    BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. **5 nudges SENT 2026-10-17
    18:58 UTC** by Chris, as replies in each original thread (Pete, George, Taff Ely, Robert, BHS). **Ramblers DLYW skipped**: already chased once (June original, 09-08 follow-up), so per the
-   one-nudge rule mark it `no reply` rather than chase again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
+   one-nudge rule it was marked `no reply (19wk)` on 2026-10-17 (Chris's OK) rather than chased again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
 3. **Code:** explain downloads in the region picker (show the download size before the user
    commits). It is the last open part of the 2026-10-15 item below.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
