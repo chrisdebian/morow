@@ -299,11 +299,10 @@ never deleting), not a queue to work through.
 **Next up (refreshed 2026-10-17)**, in order:
 1. **Chris only, security:** the release keystore password is still inline in two allow rules in
    `~/dev/.claude/settings.local.json` (checked 2026-10-17). See the item below.
-2. **Outreach nudges due 2026-10-20** (6 weeks, per the stale-item rule): Furness Ramblers, Taff
+2. ~~**Outreach nudges due 2026-10-20**~~ **Done 2026-10-17** (6 weeks, per the stale-item rule): Furness Ramblers, Taff
    Ely Ramblers, Corsham Wanderers, Ramblers DLYW and Robert Whittaker (all sent 2026-09-08), plus
-   BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. **5 nudge drafts created
-   2026-10-17** as replies in each original thread (Pete, George, Taff Ely, Robert, BHS), for Chris to send on
-   or after 10-20. **Ramblers DLYW skipped**: already chased once (June original, 09-08 follow-up), so per the
+   BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. **5 nudges SENT 2026-10-17
+   18:58 UTC** by Chris, as replies in each original thread (Pete, George, Taff Ely, Robert, BHS). **Ramblers DLYW skipped**: already chased once (June original, 09-08 follow-up), so per the
    one-nudge rule mark it `no reply` rather than chase again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
 3. **Code:** explain downloads in the region picker (show the download size before the user
    commits). It is the last open part of the 2026-10-15 item below.
