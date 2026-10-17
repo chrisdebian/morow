@@ -9,6 +9,7 @@ class CouncilAuthority {
     required this.wayCount,
     required this.sourceUpdatedAt,
     required this.centroid,
+    this.sizeBytes,
   });
 
   final String council;
@@ -21,4 +22,8 @@ class CouncilAuthority {
   /// The authority's own overall bounding-box centre, for client-side
   /// proximity sorting - not a separately-maintained location dataset.
   final LatLng centroid;
+
+  /// Approximate download size in bytes, or `null` when the server hasn't
+  /// worked it out yet (it does so in the background after a restart).
+  final int? sizeBytes;
 }

@@ -304,8 +304,9 @@ never deleting), not a queue to work through.
    BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. **5 nudges SENT 2026-10-17
    18:58 UTC** by Chris, as replies in each original thread (Pete, George, Taff Ely, Robert, BHS). **Ramblers DLYW skipped**: already chased once (June original, 09-08 follow-up), so per the
    one-nudge rule it was marked `no reply (19wk)` on 2026-10-17 (Chris's OK) rather than chased again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
-3. **Code:** explain downloads in the region picker (show the download size before the user
-   commits). It is the last open part of the 2026-10-15 item below.
+3. ~~**Code:** explain downloads in the region picker~~ **Done 2026-10-17**: each row shows
+   "about X MB" (server-side `size_bytes`, cached in the background, within ~100 bytes of the real
+   response on the dev DB) and the list starts with a short explanation. Unreleased.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
@@ -537,7 +538,8 @@ PRoW Open Data/UKBOTA.
         fetch fails just outside a downloaded area). Still only visible via the council-gap layer.
   - [x] Until then, make the "<authority> downloaded" snackbar honest: saved for offline use, and
         point at the council data layer button.
-  - [ ] Consider whether the region picker should explain what downloaded data is used for.
+  - [x] Consider whether the region picker should explain what downloaded data is used for.
+        Done 2026-10-17: a short explanation heads the list, and each row shows the download size.
 
 - [x] **Core PRoW path data fetched directly from the public Overpass API on every map pan, with no
   backend proxy or caching — causing regular "Couldn't load path data" failures in real use**
@@ -2963,6 +2965,13 @@ These are worth keeping but not yet prioritised:
   rendering the list? Whichever way, the existing "unknown" fallback pattern (already used for
   the last-updated date) is the right model for an authority where size genuinely can't be
   determined up front.
+  **Done 2026-10-17:** `/council-ways/authorities` now returns `size_bytes` (sum of each way's
+  stored text with spaces stripped from the jsonb geometry, plus a fixed 75-byte JSON overhead).
+  Reading every geometry takes seconds on production, so the server computes it in a background
+  task, caches it for 6 hours, and returns null until then; the app shows "size unknown" for null.
+  Checked on the dev DB: within ~100 bytes of the real response for Wiltshire, Shropshire and
+  Enfield. Note: responses aren't gzip-compressed (Kent is ~36 MB on the wire); adding gzip on
+  the server would cut that several-fold and is worth doing separately.
 - **MOROW companion web app** — For users who want to review walks and stats on a larger screen.
 - **Integration with existing walk-recording apps** — Import GPX from OsmAnd, Organic Maps, etc.
 - **Live OSM contribution badge** — A dynamic shields.io-style badge showing cumulative

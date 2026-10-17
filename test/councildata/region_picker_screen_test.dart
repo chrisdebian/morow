@@ -38,11 +38,13 @@ CouncilAuthority _authority({
   int wayCount = 14103,
   DateTime? sourceUpdatedAt,
   LatLng centroid = const LatLng(51.35, -1.95),
+  int? sizeBytes,
 }) => CouncilAuthority(
   council: council,
   wayCount: wayCount,
   sourceUpdatedAt: sourceUpdatedAt ?? DateTime.utc(2025, 7, 14),
   centroid: centroid,
+  sizeBytes: sizeBytes,
 );
 
 void main() {
@@ -103,6 +105,43 @@ void main() {
     expect(find.text('Wiltshire'), findsOneWidget);
     expect(find.textContaining('14103 paths'), findsOneWidget);
     expect(find.textContaining('14 Jul 2025'), findsOneWidget);
+  });
+
+  testWidgets('shows the approximate download size', (tester) async {
+    when(() => authorityRepo.fetchAuthorities()).thenAnswer(
+      (_) async => [
+        _authority(sizeBytes: 7889400),
+        _authority(council: 'Kent', sizeBytes: 35573754),
+        _authority(council: 'Enfield', sizeBytes: 204088),
+        _authority(council: 'Powys'),
+      ],
+    );
+
+    await tester.pumpWidget(
+      _wrap(authorityRepo, downloadedRepo, locationService),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('about 7.9 MB'), findsOneWidget);
+    expect(find.textContaining('about 36 MB'), findsOneWidget);
+    expect(find.textContaining('under 1 MB'), findsOneWidget);
+    expect(find.textContaining('size unknown'), findsOneWidget);
+  });
+
+  testWidgets('explains what a download is for', (tester) async {
+    when(
+      () => authorityRepo.fetchAuthorities(),
+    ).thenAnswer((_) async => [_authority()]);
+
+    await tester.pumpWidget(
+      _wrap(authorityRepo, downloadedRepo, locationService),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('council data gaps layer on the map still works'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows retry button when the fetch fails', (tester) async {
@@ -181,7 +220,10 @@ void main() {
         find.textContaining('Wiltshire saved for offline use'),
         findsOneWidget,
       );
-      expect(find.textContaining('council data gaps layer'), findsOneWidget);
+      expect(
+        find.textContaining('turn on the council data gaps layer'),
+        findsOneWidget,
+      );
     },
   );
 

@@ -153,6 +153,7 @@ void main() {
                   'source_updated_at': '2025-07-14T00:00:00Z',
                   'centroid_lon': -1.95,
                   'centroid_lat': 51.35,
+                  'size_bytes': 7889400,
                 },
               ],
             }),
@@ -168,6 +169,7 @@ void main() {
         expect(authority.wayCount, 14103);
         expect(authority.sourceUpdatedAt, DateTime.utc(2025, 7, 14));
         expect(authority.centroid, const LatLng(51.35, -1.95));
+        expect(authority.sizeBytes, 7889400);
       },
     );
 
@@ -192,6 +194,8 @@ void main() {
       final result = await service.fetchAuthorities();
 
       expect(result!.single.sourceUpdatedAt, isNull);
+      // No size_bytes key at all (an older server): treated as unknown.
+      expect(result.single.sizeBytes, isNull);
     });
 
     test('returns null on non-200 response', () async {

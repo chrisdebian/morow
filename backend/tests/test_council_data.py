@@ -8,6 +8,7 @@ from httpx import AsyncClient
 
 from app.database import get_pool
 from app.main import app
+from app.routers import council_data
 
 from .conftest import _FakePool
 
@@ -102,6 +103,14 @@ _WILTSHIRE_AUTHORITY_ROW = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _empty_size_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Start each test with no cached sizes and no background refresh."""
+    monkeypatch.setattr(council_data, "_size_cache", {})
+    monkeypatch.setattr(council_data, "_size_cache_at", None)
+    monkeypatch.setattr(council_data, "_schedule_size_refresh", lambda pool: None)
+
+
 @pytest.mark.asyncio
 async def test_authorities_returns_one_summary_row_per_authority(
     client: AsyncClient,
@@ -123,6 +132,7 @@ async def test_authorities_returns_one_summary_row_per_authority(
     assert authority["source_updated_at"] == "2025-07-14T00:00:00Z"
     assert authority["centroid_lon"] == -1.95
     assert authority["centroid_lat"] == 51.35
+    assert authority["size_bytes"] is None
 
 
 @pytest.mark.asyncio
@@ -197,3 +207,47 @@ async def test_by_authority_no_auth_required(client: AsyncClient) -> None:
         app.dependency_overrides[get_pool] = lambda: _FakePool()
 
     assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_authorities_reports_cached_download_size(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(council_data, "_size_cache", {"Wiltshire": 7_889_400})
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetch_result=[_WILTSHIRE_AUTHORITY_ROW]
+    )
+    try:
+        resp = await client.get(AUTHORITIES_URL)
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+
+    assert resp.json()["authorities"][0]["size_bytes"] == 7_889_400
+
+
+@pytest.mark.asyncio
+async def test_refresh_download_sizes_fills_the_cache() -> None:
+    pool = _FakePool(
+        fetch_result=[
+            {"council": "Wiltshire", "size_bytes": 7_889_400},
+            {"council": "Enfield", "size_bytes": 204_088},
+        ]
+    )
+
+    await council_data._refresh_download_sizes(pool)
+
+    assert council_data._size_cache == {"Wiltshire": 7_889_400, "Enfield": 204_088}
+    assert council_data._size_cache_at is not None
+
+
+@pytest.mark.asyncio
+async def test_refresh_download_sizes_keeps_old_sizes_on_failure() -> None:
+    class _BrokenPool:
+        def acquire(self) -> None:
+            raise OSError("database unavailable")
+
+    council_data._size_cache = {"Wiltshire": 7_889_400}
+
+    await council_data._refresh_download_sizes(_BrokenPool())
+
+    assert council_data._size_cache == {"Wiltshire": 7_889_400}

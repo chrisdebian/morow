@@ -147,6 +147,9 @@ class CouncilAuthoritySummary(BaseModel):
     source_updated_at: datetime | None
     centroid_lon: float
     centroid_lat: float
+    # Approximate size of this authority's by-authority download, in bytes;
+    # None until the server has finished working it out.
+    size_bytes: int | None
 
 
 class CouncilAuthoritiesResponse(BaseModel):

@@ -27,6 +27,16 @@ const _months = [
 String _formatDate(DateTime dt) =>
     '${dt.day} ${_months[dt.month - 1]} ${dt.year}';
 
+/// Rough download size for the picker, e.g. "about 7.9 MB". The figure is an
+/// estimate from the server, so it's shown to one decimal at most.
+String _formatSize(int? bytes) {
+  if (bytes == null) return 'size unknown';
+  final mb = bytes / 1000000;
+  if (mb < 1) return 'under 1 MB';
+  if (mb < 10) return 'about ${mb.toStringAsFixed(1)} MB';
+  return 'about ${mb.round()} MB';
+}
+
 /// Lets a user browse the authorities with `council_ways` data available and
 /// download one for offline use - see roadmap's "Offline map support"
 /// entry. Deliberately no silent background refresh: downloading is always
@@ -241,9 +251,10 @@ class _RegionPickerScreenState extends State<RegionPickerScreen> {
     }
 
     return ListView.builder(
-      itemCount: visible.length,
+      itemCount: visible.length + 1,
       itemBuilder: (context, index) {
-        final authority = visible[index];
+        if (index == 0) return const _DownloadExplanation();
+        final authority = visible[index - 1];
         final downloadedRegion = _downloaded[authority.council];
         final isDownloading = _downloadingCouncils.contains(authority.council);
         return ListTile(
@@ -279,8 +290,32 @@ class _RegionPickerScreenState extends State<RegionPickerScreen> {
     final freshness = sourceDate == null
         ? 'Data last updated: unknown'
         : 'Data last updated: ${_formatDate(sourceDate)}';
-    if (downloaded == null) return '${authority.wayCount} paths  •  $freshness';
-    return '${authority.wayCount} paths  •  $freshness  •  '
+    final summary =
+        '${authority.wayCount} paths  •  ${_formatSize(authority.sizeBytes)}'
+        '  •  $freshness';
+    if (downloaded == null) return summary;
+    return '$summary  •  '
         'Downloaded ${_formatDate(downloaded.councilWaysDownloadedAt)}';
+  }
+}
+
+/// Says what a download is for, before anyone taps one: a real user
+/// downloaded two counties and then looked for them on the map with the
+/// council layer off (2026-10-13).
+class _DownloadExplanation extends StatelessWidget {
+  const _DownloadExplanation();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        'Downloading an authority saves its council rights of way records on '
+        'this phone, so the council data gaps layer on the map still works '
+        'without a signal. Sizes are approximate; large counties can be '
+        '30 MB or more, so Wi-Fi is best.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
   }
 }

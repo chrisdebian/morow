@@ -115,6 +115,7 @@ class CouncilWayApiService
         (json['centroid_lat'] as num).toDouble(),
         (json['centroid_lon'] as num).toDouble(),
       ),
+      sizeBytes: json['size_bytes'] as int?,
     );
   }
 
