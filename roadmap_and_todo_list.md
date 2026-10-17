@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-10-17 (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -295,6 +295,17 @@ that tag is eventually cut, matching TrailDigi's identical framing.
 cross-project roadmap scan. Covers genuinely open items only; the huge "Critical — Known Bugs"
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
+
+**Next up (refreshed 2026-10-17)**, in order:
+1. **Chris only, security:** the release keystore password is still inline in two allow rules in
+   `~/dev/.claude/settings.local.json` (checked 2026-10-17). See the item below.
+2. **Outreach nudges due 2026-10-20** (6 weeks, per the stale-item rule): Furness Ramblers, Taff
+   Ely Ramblers, Corsham Wanderers, Ramblers DLYW and Robert Whittaker (all sent 2026-09-08), plus
+   BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. Drafts only, Chris
+   sends. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
+3. **Code:** explain downloads in the region picker (show the download size before the user
+   commits). It is the last open part of the 2026-10-15 item below.
+4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
