@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-10-17 (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -306,7 +306,10 @@ never deleting), not a queue to work through.
    one-nudge rule it was marked `no reply (19wk)` on 2026-10-17 (Chris's OK) rather than chased again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
 3. ~~**Code:** explain downloads in the region picker~~ **Done 2026-10-17**: each row shows
    "about X MB" (server-side `size_bytes`, cached in the background, within ~100 bytes of the real
-   response on the dev DB) and the list starts with a short explanation. Unreleased.
+   response on the dev DB) and the list starts with a short explanation. Commit `ce618da`, unreleased.
+   **Backend not deployed yet**: the app shows "size unknown" until it is. Deploy with the Overpass fix.
+5. **Overpass reliability fix** (see the first Critical — Known Bugs entry, 2026-10-17): fallback server, timeouts
+   aligned with nginx, serve stale cache on failure. Awaiting Chris's go-ahead.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
@@ -524,6 +527,18 @@ PRoW Open Data/UKBOTA.
 ## Part 3 — Open Work
 
 ### Critical — Known Bugs
+
+- [ ] **"Couldn't load path data" seen very often (reported 2026-10-17 20:48, Chris, Corsham).** Not a MOROW
+  regression: tested 2026-10-17 ~20:50 BST, overpass-api.de was at capacity (immediate 502 "All query workers are
+  busy and the request queue is full") and the queries it did answer took 32–35 s. Our chain can't absorb that:
+  nginx `proxy_read_timeout 30s` (`backend/deploy/morow-api.nginx.conf`) cuts the request before the backend's own
+  30 s httpx timeout + retry can finish, so slow successes still reach the app as 504s. Production `/prow-ways`
+  returned 504, 504, then 502 `overpass_error`. Alternatives at the same time: maps.mail.ru 200 in 12.8 s;
+  overpass.kumi.systems and overpass.private.coffee 500. (Couldn't read production logs: blocked by the permission
+  check.) **Proposed fix (awaiting Chris's go-ahead, deploy together with the size change below):**
+  1. Fall back to maps.mail.ru when overpass-api.de is busy or too slow.
+  2. Per-attempt timeouts that fit inside nginx's window; raise nginx `proxy_read_timeout` to ~60 s (server config).
+  3. Serve the last cached result for the area (up to ~24 h old) when every server fails, instead of an error.
 
 - [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
   Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed
