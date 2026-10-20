@@ -391,7 +391,7 @@ PRoW Open Data/UKBOTA.
       Corsham Wanderers (Pete Smith, petesmith11ok@gmail.com), a free monthly community walking
       group near Corsham/Wiltshire/Somerset — Chris found this one himself after the Wiltshire
       Ramblers groups turned out to be web-form-only (no listed email on any of the 5 local group
-      pages). Chris is local to Corsham himself, mentioned in the email. Awaiting reply. See
+      pages). Chris is local to Corsham himself, mentioned in the email. **Declined 2026-10-20** (Pete: group's interest very limited). See
       `outreach_tracker.md` for the full entry.
    6. ~~**Write to GLASS**~~ — **sent 2026-08-31**, awaiting reply. See `outreach_tracker.md`.
    7. ~~**Write to Peter Clark / Amy Goodwin**~~ (Pathways Partnership Carmarthenshire) — **declined 2026-09-25 (not the right fit; they record via the Definitive Map), offered to share with Ramblers colleagues; Chris asked for a DLYW introduction 2026-09-26.**
