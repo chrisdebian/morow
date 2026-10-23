@@ -3494,6 +3494,13 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   see which two trigger paths raced. New tests: `UploadDiagnostic.fromJson` legacy-entry fallback,
   trigger round-trips through `uploadTrace()`, diagnostics screen displays it. All four mandatory
   checks pass, coverage 83.9%.
+  **2026-10-23: possible recurrence (Chris spotted it; not yet investigated).** Four OSM "GPX Import
+  success" emails for one day's drives, all described "MOROW drive 2026-10-23": two at 13:49:10 UTC
+  and two at 14:09:11 UTC, each pair in the same second. That matches the duplicate signature, but
+  two genuine short drives can look similar (see the 2026-09-19 07:53/07:54 pair), so check first:
+  read `UploadDiagnosticsScreen` on the Pixel (the `trigger` field should name the two racing
+  paths), and compare the OSM trace IDs and point counts for each pair. Chris: look at it in the
+  next few days.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 
