@@ -308,8 +308,9 @@ never deleting), not a queue to work through.
    "about X MB" (server-side `size_bytes`, cached in the background, within ~100 bytes of the real
    response on the dev DB) and the list starts with a short explanation. Commit `ce618da`, unreleased.
    **Backend not deployed yet**: the app shows "size unknown" until it is. Deploy with the Overpass fix.
-5. **Overpass reliability fix** (see the first Critical — Known Bugs entry, 2026-10-17): fallback server, timeouts
-   aligned with nginx, serve stale cache on failure. Awaiting Chris's go-ahead.
+5. ~~**Overpass reliability fix**~~ **Code done 2026-10-24** (see the first Critical — Known Bugs entry): fallback
+   server, timeouts aligned with nginx, serve stale cache on failure. **Not deployed yet**: Chris runs `deploy.sh`
+   plus the nginx 60 s change on the server.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
@@ -528,7 +529,7 @@ PRoW Open Data/UKBOTA.
 
 ### Critical — Known Bugs
 
-- [ ] **"Couldn't load path data" seen very often (reported 2026-10-17 20:48, Chris, Corsham).** Not a MOROW
+- [x] **"Couldn't load path data" seen very often (reported 2026-10-17 20:48, Chris, Corsham).** Not a MOROW
   regression: tested 2026-10-17 ~20:50 BST, overpass-api.de was at capacity (immediate 502 "All query workers are
   busy and the request queue is full") and the queries it did answer took 32–35 s. Our chain can't absorb that:
   nginx `proxy_read_timeout 30s` (`backend/deploy/morow-api.nginx.conf`) cuts the request before the backend's own
@@ -539,6 +540,14 @@ PRoW Open Data/UKBOTA.
   1. Fall back to maps.mail.ru when overpass-api.de is busy or too slow.
   2. Per-attempt timeouts that fit inside nginx's window; raise nginx `proxy_read_timeout` to ~60 s (server config).
   3. Serve the last cached result for the area (up to ~24 h old) when every server fails, instead of an error.
+  **Done 2026-10-24 (code; not deployed yet):** all three in `backend/app/services/overpass_service.py`.
+  Primary then `overpass_fallback_url` (maps.mail.ru, answered a test query in 21.7 s on 2026-10-24), one
+  attempt each, 25 s per attempt inside a 55 s total budget (replaces the same-server retry); fresh cache
+  15 min, stale answers kept up to 24 h and served only when both servers fail; cache now hard-capped at
+  200 entries per worker. Repo copy of the nginx config raised to 60 s. **To go live:** `deploy.sh`, then
+  on the server set `proxy_read_timeout`/`proxy_send_timeout` to 60s in `/etc/nginx/sites-available/morow-api`
+  (every server block: certbot added the HTTPS one, so edit in place rather than copying the repo file over it;
+  `deploy.sh` doesn't touch nginx), then `nginx -t && systemctl reload nginx`.
 
 - [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
   Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed

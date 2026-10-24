@@ -20,15 +20,26 @@ plain in-process dict, not shared across the deployment's 2 uvicorn
 workers — a real limitation, not a full fix, but still cuts duplicate
 Overpass hits (e.g. a client retry after a dropped connection reusing the
 exact same bbox) roughly in half on average.
+
+Fallback server, time budget and stale cache added 2026-10-24 (roadmap
+"Couldn't load path data" entry, 2026-10-17): overpass-api.de was at
+capacity, answering in 32–35 s when it answered at all, while nginx cut
+every request at 30 s. Now a busy primary falls through to a second public
+server, every attempt fits inside one overall deadline below nginx's
+limit, and when every server fails the last good answer for the same area
+(up to a day old) is served instead of an error. PRoW tagging changes
+slowly, so a day-old answer is far more useful to a walker than a banner.
 """
 
-import asyncio
+import logging
 import time
 
 import httpx
 from fastapi import HTTPException, status
 
 from ..config import get_settings
+
+logger = logging.getLogger(__name__)
 
 # `footway` is the OSM-standard tag for a paved pedestrian path; `footpath`
 # is a rare non-standard synonym — same highway-type list as the client's
@@ -39,24 +50,40 @@ _HIGHWAY_TYPES = r"^(footway|footpath|bridleway|cycleway)$"
 # cache is safe — long enough to absorb a retry storm or a user panning
 # back over the same spot, short enough that a real edit shows up the same
 # session.
-_CACHE_TTL_SECONDS = 900  # 15 minutes
-_CACHE_MAX_ENTRIES = 500  # prune opportunistically past this, not a hard cap
+_CACHE_FRESH_SECONDS = 900  # 15 minutes: served without asking Overpass
+# Only served when every server has failed — see module docstring.
+_CACHE_STALE_SECONDS = 86400  # 24 hours
+# A hard cap now that entries live for a day: each response can be a few
+# hundred KB, and each uvicorn worker holds its own copy of the cache.
+_CACHE_MAX_ENTRIES = 200
 
-# One retry is enough to ride out Overpass's own transient blips (429s,
-# dropped connections under load) without compounding the client's own
-# 30s-ish patience into a multi-minute wait on a genuine outage.
-_MAX_ATTEMPTS = 2
-_RETRY_BACKOFF_SECONDS = 1.5
+# The whole request has to finish inside nginx's proxy_read_timeout (60 s,
+# deploy/morow-api.nginx.conf) with room to spare, and each attempt gets
+# its own limit so one slow server can't use up the whole budget.
+_TOTAL_BUDGET_SECONDS = 55.0
+_ATTEMPT_TIMEOUT_SECONDS = 25.0
+# Not worth starting an attempt that has less time than this left.
+_MIN_ATTEMPT_SECONDS = 3.0
 
+# Insertion-ordered, oldest first: a refresh deletes then re-inserts, so the
+# front of the dict is always the least recently fetched entry.
 _cache: dict[tuple[float, float, float, float], tuple[float, dict]] = {}
 
 
-def _prune_expired_cache_entries(now: float) -> None:
-    if len(_cache) <= _CACHE_MAX_ENTRIES:
-        return
-    expired = [key for key, (expires_at, _) in _cache.items() if expires_at <= now]
-    for key in expired:
-        del _cache[key]
+def _store_in_cache(
+    key: tuple[float, float, float, float], now: float, body: dict
+) -> None:
+    _cache.pop(key, None)
+    _cache[key] = (now, body)
+    expired = [
+        k
+        for k, (fetched_at, _) in _cache.items()
+        if now - fetched_at >= _CACHE_STALE_SECONDS
+    ]
+    for k in expired:
+        del _cache[k]
+    while len(_cache) > _CACHE_MAX_ENTRIES:
+        del _cache[next(iter(_cache))]
 
 
 def _build_query(min_lon: float, min_lat: float, max_lon: float, max_lat: float) -> str:
@@ -83,9 +110,11 @@ async def fetch_prow_ways(
 
     Returns Overpass's raw JSON response body unchanged — the client's
     ProwService does its own classification from this same shape, exactly
-    as it did when talking to Overpass directly. Serves a cached response
-    when one exists and hasn't expired; otherwise fetches fresh, retrying
-    once on a transient failure before giving up.
+    as it did when talking to Overpass directly. Serves a fresh cached
+    response when there is one; otherwise tries the primary server, then
+    the fallback, within one overall time budget. If both fail, serves a
+    stale cached response for the same area when there is one, and only
+    then gives up with a 502.
     """
     now = time.monotonic()
     cache_key = (
@@ -95,21 +124,24 @@ async def fetch_prow_ways(
         round(max_lat, 5),
     )
     cached = _cache.get(cache_key)
-    if cached is not None:
-        expires_at, response_body = cached
-        if expires_at > now:
-            return response_body
-        del _cache[cache_key]
+    if cached is not None and now - cached[0] < _CACHE_FRESH_SECONDS:
+        return cached[1]
 
     settings = get_settings()
     query = _build_query(min_lon, min_lat, max_lon, max_lat)
+    deadline = now + _TOTAL_BUDGET_SECONDS
 
     last_exc: Exception | None = None
-    for attempt in range(1, _MAX_ATTEMPTS + 1):
+    for url in (settings.overpass_url, settings.overpass_fallback_url):
+        remaining = deadline - time.monotonic()
+        if remaining < _MIN_ATTEMPT_SECONDS:
+            break
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(
+                timeout=min(_ATTEMPT_TIMEOUT_SECONDS, remaining)
+            ) as client:
                 response = await client.post(
-                    settings.overpass_url,
+                    url,
                     headers={
                         "User-Agent": "MOROW/0.4 (codeberg.org/morow/morow)",
                         "Content-Type": "application/x-www-form-urlencoded",
@@ -117,19 +149,23 @@ async def fetch_prow_ways(
                     content=query,
                 )
         except httpx.RequestError as exc:
+            logger.warning("Overpass request to %s failed: %r", url, exc)
             last_exc = exc
-        else:
-            if response.status_code == 200:
-                body = response.json()
-                _prune_expired_cache_entries(now)
-                _cache[cache_key] = (now + _CACHE_TTL_SECONDS, body)
-                return body
-            last_exc = HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY, detail="overpass_error"
-            )
+            continue
 
-        if attempt < _MAX_ATTEMPTS:
-            await asyncio.sleep(_RETRY_BACKOFF_SECONDS)
+        if response.status_code == 200:
+            body = response.json()
+            _store_in_cache(cache_key, time.monotonic(), body)
+            return body
+        logger.warning("Overpass server %s returned %s", url, response.status_code)
+        last_exc = HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail="overpass_error"
+        )
+
+    cached = _cache.get(cache_key)
+    if cached is not None and time.monotonic() - cached[0] < _CACHE_STALE_SECONDS:
+        logger.warning("All Overpass servers failed; serving a stale cached response")
+        return cached[1]
 
     if isinstance(last_exc, HTTPException):
         raise last_exc

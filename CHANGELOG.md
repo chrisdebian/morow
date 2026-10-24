@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The "Download an area" list now shows roughly how big each download is (for example "about 7.9 MB") before you start it, and explains at the top what a download is for: it saves the council's rights of way records on your phone so the council data gaps layer works without a signal. If the size isn't known yet, the list says "size unknown".
 
+### Fixed
+
+- Path data loads more reliably when the main public OpenStreetMap data server is overloaded. MOROW's server now tries a second public server, keeps every attempt within the time the connection allows, and, if both servers fail, shows the paths it last fetched for that area (up to a day old) instead of "Couldn't load path data".
+
 ## [0.8.23] - 2026-10-17
 
 ### Added

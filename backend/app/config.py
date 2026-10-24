@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     # another public Overpass mirror without an app release — see
     # services/overpass_service.py.
     overpass_url: str = "https://overpass-api.de/api/interpreter"
+    # Tried when overpass_url is busy or failing (added 2026-10-24: it was
+    # the only public mirror answering when overpass-api.de was at capacity).
+    overpass_fallback_url: str = (
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+    )
 
 
 @lru_cache
