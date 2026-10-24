@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -306,11 +306,10 @@ never deleting), not a queue to work through.
    one-nudge rule it was marked `no reply (19wk)` on 2026-10-17 (Chris's OK) rather than chased again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
 3. ~~**Code:** explain downloads in the region picker~~ **Done 2026-10-17**: each row shows
    "about X MB" (server-side `size_bytes`, cached in the background, within ~100 bytes of the real
-   response on the dev DB) and the list starts with a short explanation. Commit `ce618da`, unreleased.
+   response on the dev DB) and the list starts with a short explanation. Commit `ce618da`, released in v0.8.24.
    **Backend not deployed yet**: the app shows "size unknown" until it is. Deploy with the Overpass fix.
 5. ~~**Overpass reliability fix**~~ **Code done 2026-10-24** (see the first Critical — Known Bugs entry): fallback
-   server, timeouts aligned with nginx, serve stale cache on failure. **Not deployed yet**: Chris runs `deploy.sh`
-   plus the nginx 60 s change on the server.
+   server, timeouts aligned with nginx, serve stale cache on failure. **Deployed 2026-10-24**, released in v0.8.24.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
@@ -544,7 +543,10 @@ PRoW Open Data/UKBOTA.
   Primary then `overpass_fallback_url` (maps.mail.ru, answered a test query in 21.7 s on 2026-10-24), one
   attempt each, 25 s per attempt inside a 55 s total budget (replaces the same-server retry); fresh cache
   15 min, stale answers kept up to 24 h and served only when both servers fail; cache now hard-capped at
-  200 entries per worker. Repo copy of the nginx config raised to 60 s. **To go live:** `deploy.sh`, then
+  200 entries per worker. Repo copy of the nginx config raised to 60 s. **DEPLOYED 2026-10-24** (Chris; live
+  nginx file confirmed at 60 s). Live test, Corsham: 502 at 26 s (both public servers failing, cache empty after
+  the restart), then 200 in 42 s (273 ways), which nginx would have cut off before. Left: the cache is in memory
+  and per worker, so a restart empties it. Steps used: `deploy.sh`, then
   on the server set `proxy_read_timeout`/`proxy_send_timeout` to 60s in `/etc/nginx/sites-available/morow-api`
   (every server block: certbot added the HTTPS one, so edit in place rather than copying the repo file over it;
   `deploy.sh` doesn't touch nginx), then `nginx -t && systemctl reload nginx`.

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.24] - 2026-10-24
+
 ### Added
 
 - The "Download an area" list now shows roughly how big each download is (for example "about 7.9 MB") before you start it, and explains at the top what a download is for: it saves the council's rights of way records on your phone so the council data gaps layer works without a signal. If the size isn't known yet, the list says "size unknown".

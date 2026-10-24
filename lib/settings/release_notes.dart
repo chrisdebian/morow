@@ -18,6 +18,10 @@ const Map<String, List<String>> releaseNotes = {
     'MOROW NOW TELLS YOU WHEN A NEWER VERSION IS AVAILABLE',
     'TAP THE BANNER AT THE TOP OF THE MAP TO DOWNLOAD IT',
   ],
+  '0.8.24': [
+    'DOWNLOAD AN AREA NOW SHOWS HOW BIG EACH DOWNLOAD IS',
+    'PATH DATA LOADS MORE RELIABLY WHEN THE MAP DATA SERVER IS BUSY',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.
