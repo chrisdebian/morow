@@ -22,13 +22,11 @@ from app.services.overpass_service import _build_query, fetch_prow_ways
 _BBOX = {"min_lon": -2.2, "min_lat": 51.4, "max_lon": -2.0, "max_lat": 51.5}
 _OVERPASS_RESPONSE = {"elements": [{"type": "way", "id": 1}]}
 _STALE_RESPONSE = {"elements": [{"type": "way", "id": 2}]}
-_CACHE_KEY = (
-    round(_BBOX["min_lon"], 5),
-    round(_BBOX["min_lat"], 5),
-    round(_BBOX["max_lon"], 5),
-    round(_BBOX["max_lat"], 5),
-)
+_CACHE_KEY = overpass_service._snap_bbox(**_BBOX)[0]
 _PATCH_CLIENT = "app.services.overpass_service.httpx.AsyncClient"
+# Captured before the autouse fixture below replaces them for each test.
+_REAL_DB_LOAD = overpass_service._db_load
+_REAL_DB_STORE = overpass_service._db_store
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +36,19 @@ def _clear_cache() -> None:
     overpass_service._cache.clear()
     yield
     overpass_service._cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _db() -> dict[str, AsyncMock]:
+    # No real database in these tests: an empty database cache by default,
+    # and writes recorded. Tests that need a database hit override these.
+    db_load = AsyncMock(return_value=None)
+    db_store = AsyncMock()
+    with (
+        patch.object(overpass_service, "_db_load", db_load),
+        patch.object(overpass_service, "_db_store", db_store),
+    ):
+        yield {"load": db_load, "store": db_store}
 
 
 def _mock_client(responses: list[httpx.Response | Exception]) -> MagicMock:
@@ -234,7 +245,7 @@ async def test_serves_stale_cache_when_every_server_fails() -> None:
 
 
 @pytest.mark.asyncio
-async def test_does_not_serve_cache_older_than_a_day() -> None:
+async def test_does_not_serve_cache_older_than_the_stale_window() -> None:
     _seed_cache(overpass_service._CACHE_STALE_SECONDS + 1, _STALE_RESPONSE)
     client = _mock_client([httpx.Response(504), httpx.Response(504)])
     with (
@@ -250,8 +261,113 @@ def test_cache_is_capped_and_drops_the_oldest_entry_first() -> None:
     now = 1_000_000.0
     cap = overpass_service._CACHE_MAX_ENTRIES
     for i in range(cap + 1):
-        overpass_service._store_in_cache((float(i), 0.0, 0.0, 0.0), now, {})
+        overpass_service._store_in_cache((i, 0, 0, 0), now, {})
 
     assert len(overpass_service._cache) == cap
-    assert (0.0, 0.0, 0.0, 0.0) not in overpass_service._cache
-    assert (float(cap), 0.0, 0.0, 0.0) in overpass_service._cache
+    assert (0, 0, 0, 0) not in overpass_service._cache
+    assert (cap, 0, 0, 0) in overpass_service._cache
+
+
+# --- Grid snapping and the database cache (2026-10-26) ---
+
+_APP_SIZED = {
+    "min_lon": -2.008,
+    "min_lat": 51.332,
+    "max_lon": -1.972,
+    "max_lat": 51.368,
+}
+
+
+@pytest.mark.parametrize(
+    "bbox",
+    [
+        _BBOX,
+        _APP_SIZED,
+        {"min_lon": 0.0011, "min_lat": 50.0, "max_lon": 0.0371, "max_lat": 50.036},
+        {
+            "min_lon": -5.7177,
+            "min_lat": 49.9599,
+            "max_lon": -5.6817,
+            "max_lat": 49.9959,
+        },
+    ],
+)
+def test_snapped_box_contains_the_requested_box(bbox: dict) -> None:
+    _, (min_lon, min_lat, max_lon, max_lat) = overpass_service._snap_bbox(**bbox)
+    assert min_lon <= bbox["min_lon"]
+    assert min_lat <= bbox["min_lat"]
+    assert max_lon >= bbox["max_lon"]
+    assert max_lat >= bbox["max_lat"]
+
+
+def test_app_sized_request_snaps_to_a_box_0_05_degrees_across() -> None:
+    _, (min_lon, min_lat, max_lon, max_lat) = overpass_service._snap_bbox(**_APP_SIZED)
+    assert max_lon - min_lon == pytest.approx(0.05)
+    assert max_lat - min_lat == pytest.approx(0.05)
+
+
+def test_requests_a_few_metres_apart_share_a_cache_key() -> None:
+    # Exactly what the old exact-box key got wrong: the phone moving a
+    # little gave a new key every time, so nothing was ever reused.
+    moved = {k: v + 0.001 for k, v in _APP_SIZED.items()}
+    assert (
+        overpass_service._snap_bbox(**moved)[0]
+        == (overpass_service._snap_bbox(**_APP_SIZED)[0])
+    )
+
+
+@pytest.mark.asyncio
+async def test_queries_overpass_with_the_snapped_box() -> None:
+    client = _mock_client([httpx.Response(200, json=_OVERPASS_RESPONSE)])
+    with patch(_PATCH_CLIENT, return_value=client):
+        await fetch_prow_ways(**_APP_SIZED)
+
+    sent = client.post.await_args.kwargs["content"]
+    assert "(51.325,-2.015,51.375,-1.965)" in sent
+
+
+@pytest.mark.asyncio
+async def test_a_successful_answer_is_saved_to_the_database(
+    _db: dict[str, AsyncMock],
+) -> None:
+    client = _mock_client([httpx.Response(200, json=_OVERPASS_RESPONSE)])
+    with patch(_PATCH_CLIENT, return_value=client):
+        await fetch_prow_ways(**_BBOX)
+
+    _db["store"].assert_awaited_once_with(_CACHE_KEY, _OVERPASS_RESPONSE)
+
+
+@pytest.mark.asyncio
+async def test_a_fresh_database_answer_is_served_without_asking_overpass(
+    _db: dict[str, AsyncMock],
+) -> None:
+    _db["load"].return_value = (60.0, _STALE_RESPONSE)
+    client = _mock_client([])
+    with patch(_PATCH_CLIENT, return_value=client):
+        result = await fetch_prow_ways(**_BBOX)
+
+    assert result == _STALE_RESPONSE
+    assert client.post.await_count == 0
+
+
+@pytest.mark.asyncio
+async def test_a_stale_database_answer_is_served_when_every_server_fails(
+    _db: dict[str, AsyncMock],
+) -> None:
+    # Two days old: past the fresh window, so Overpass is tried first.
+    _db["load"].return_value = (2 * 86400.0, _STALE_RESPONSE)
+    client = _mock_client([httpx.Response(504), httpx.RequestError("timeout")])
+    with patch(_PATCH_CLIENT, return_value=client):
+        result = await fetch_prow_ways(**_BBOX)
+
+    assert result == _STALE_RESPONSE
+    assert client.post.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_database_errors_are_logged_not_raised() -> None:
+    # The real functions this time, not the fixture's fakes.
+    failing = AsyncMock(side_effect=OSError("database down"))
+    with patch.object(overpass_service, "get_pool", failing):
+        assert await _REAL_DB_LOAD(_CACHE_KEY) is None
+        await _REAL_DB_STORE(_CACHE_KEY, _OVERPASS_RESPONSE)

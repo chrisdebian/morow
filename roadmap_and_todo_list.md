@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-10-26 (**Overpass cache fix coded, not deployed**: grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -550,6 +550,17 @@ PRoW Open Data/UKBOTA.
   on the server set `proxy_read_timeout`/`proxy_send_timeout` to 60s in `/etc/nginx/sites-available/morow-api`
   (every server block: certbot added the HTTPS one, so edit in place rather than copying the repo file over it;
   `deploy.sh` doesn't touch nginx), then `nginx -t && systemctl reload nginx`.
+- [ ] **Still seen almost all the time (Chris, 2026-10-26).** Server logs, 24 h to 10-26: 34 of 51
+  `/prow-ways` requests failed (502) and 1 stale answer was served. Causes: overpass-api.de overloaded
+  (connect errors, timeouts, 502, 429) and the fallback maps.mail.ru answering 504 or timing out; the
+  server can reach overpass-api.de, so it isn't blocked. The 10-24 cache barely helped: its key was the
+  exact box around the phone, so moving a few metres missed it, and a restart emptied it.
+  **Fix coded 2026-10-26, not yet deployed**: requests snap to a 0.005° grid (the app's 0.036° box
+  becomes 0.05°, always containing the request), so nearby requests share one answer; answers are kept
+  in a new `overpass_cache` table (migration 0004, max 300 rows, 7 days), shared by both workers and
+  surviving restarts; stale answers served for up to 7 days when both servers fail. Database errors
+  only log. SQL checked against a throwaway Postgres 15. Tick once deployed and the failure rate drops.
+  Bigger option kept for later: load GB footpath data from a Geofabrik extract into our own database.
 
 - [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
   Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed

@@ -29,15 +29,27 @@ server, every attempt fits inside one overall deadline below nginx's
 limit, and when every server fails the last good answer for the same area
 (up to a day old) is served instead of an error. PRoW tagging changes
 slowly, so a day-old answer is far more useful to a walker than a banner.
+
+Grid snapping and a database cache added 2026-10-26: the 10-24 cache was
+keyed on the exact box around the phone's position, so moving a few metres
+made a new key and the stale fallback almost never had anything to serve
+(34 of 51 requests failed in the 24 hours to 10-26). Requests are now
+snapped to a fixed grid, so nearby requests share one answer, and answers
+are kept in Postgres (overpass_cache), surviving restarts and shared by
+both workers. The database is best-effort: if it fails, requests still go
+to Overpass as before.
 """
 
+import json
 import logging
+import math
 import time
 
 import httpx
 from fastapi import HTTPException, status
 
 from ..config import get_settings
+from ..database import get_pool
 
 logger = logging.getLogger(__name__)
 
@@ -52,10 +64,20 @@ _HIGHWAY_TYPES = r"^(footway|footpath|bridleway|cycleway)$"
 # session.
 _CACHE_FRESH_SECONDS = 900  # 15 minutes: served without asking Overpass
 # Only served when every server has failed — see module docstring.
-_CACHE_STALE_SECONDS = 86400  # 24 hours
-# A hard cap now that entries live for a day: each response can be a few
-# hundred KB, and each uvicorn worker holds its own copy of the cache.
-_CACHE_MAX_ENTRIES = 200
+_CACHE_STALE_SECONDS = 7 * 86400  # 7 days
+# A hard cap: each response can be a few hundred KB, and each uvicorn
+# worker holds its own copy. The database below is the long-term store.
+_CACHE_MAX_ENTRIES = 100
+# Kept small: the server's disk has had little headroom (see the
+# 2026-09-21 disk-full incident). Oldest rows are dropped first.
+_DB_MAX_ROWS = 300
+
+# Grid step for snapping request boxes, in degrees (about 550 m north-south,
+# 350 m east-west in Britain). The app asks for a box about 0.036 degrees
+# across; snapped, it becomes 0.05 degrees, so each answer covers a bit
+# more ground than asked for, and every request whose centre falls in the
+# same grid cell shares it.
+_GRID_DEGREES = 0.005
 
 # The whole request has to finish inside nginx's proxy_read_timeout (60 s,
 # deploy/morow-api.nginx.conf) with room to spare, and each attempt gets
@@ -67,12 +89,80 @@ _MIN_ATTEMPT_SECONDS = 3.0
 
 # Insertion-ordered, oldest first: a refresh deletes then re-inserts, so the
 # front of the dict is always the least recently fetched entry.
-_cache: dict[tuple[float, float, float, float], tuple[float, dict]] = {}
+_cache: dict[tuple[int, int, int, int], tuple[float, dict]] = {}
 
 
-def _store_in_cache(
-    key: tuple[float, float, float, float], now: float, body: dict
-) -> None:
+def _snap_bbox(
+    min_lon: float, min_lat: float, max_lon: float, max_lat: float
+) -> tuple[tuple[int, int, int, int], tuple[float, float, float, float]]:
+    """Snaps a request box to the grid, returning (cache key, snapped box).
+
+    The centre moves to the nearest grid point (at most half a step), and
+    each half-width grows by half a step and rounds up to whole steps, so
+    the snapped box always contains the requested one.
+    """
+    g = _GRID_DEGREES
+    centre_x = round((min_lon + max_lon) / 2 / g)
+    centre_y = round((min_lat + max_lat) / 2 / g)
+    # The small tolerance stops float noise (0.0230000001 / 0.005) adding a
+    # whole extra step.
+    half_x = math.ceil(((max_lon - min_lon) / 2 + g / 2) / g - 1e-9)
+    half_y = math.ceil(((max_lat - min_lat) / 2 + g / 2) / g - 1e-9)
+    snapped = (
+        round((centre_x - half_x) * g, 6),
+        round((centre_y - half_y) * g, 6),
+        round((centre_x + half_x) * g, 6),
+        round((centre_y + half_y) * g, 6),
+    )
+    return (centre_x, centre_y, half_x, half_y), snapped
+
+
+def _cell_id(key: tuple[int, int, int, int]) -> str:
+    return ":".join(str(part) for part in key)
+
+
+async def _db_load(key: tuple[int, int, int, int]) -> tuple[float, dict] | None:
+    """Returns (age in seconds, body) for [key] from the database, or None."""
+    try:
+        pool = await get_pool()
+        row = await pool.fetchrow(
+            "SELECT extract(epoch FROM now() - fetched_at) AS age, "
+            "body::text AS body FROM overpass_cache WHERE cell = $1",
+            _cell_id(key),
+        )
+    except Exception as exc:  # best-effort: never fail a request over this
+        logger.warning("Overpass cache read failed: %r", exc)
+        return None
+    if row is None:
+        return None
+    return float(row["age"]), json.loads(row["body"])
+
+
+async def _db_store(key: tuple[int, int, int, int], body: dict) -> None:
+    """Saves [body] for [key], then trims expired and surplus rows."""
+    try:
+        pool = await get_pool()
+        await pool.execute(
+            "INSERT INTO overpass_cache (cell, fetched_at, body) "
+            "VALUES ($1, now(), $2::jsonb) "
+            "ON CONFLICT (cell) DO UPDATE "
+            "SET fetched_at = excluded.fetched_at, body = excluded.body",
+            _cell_id(key),
+            json.dumps(body),
+        )
+        await pool.execute(
+            "DELETE FROM overpass_cache "
+            "WHERE fetched_at < now() - make_interval(secs => $1) "
+            "OR cell IN (SELECT cell FROM overpass_cache "
+            "ORDER BY fetched_at DESC OFFSET $2)",
+            float(_CACHE_STALE_SECONDS),
+            _DB_MAX_ROWS,
+        )
+    except Exception as exc:  # best-effort: never fail a request over this
+        logger.warning("Overpass cache write failed: %r", exc)
+
+
+def _store_in_cache(key: tuple[int, int, int, int], now: float, body: dict) -> None:
     _cache.pop(key, None)
     _cache[key] = (now, body)
     expired = [
@@ -110,25 +200,28 @@ async def fetch_prow_ways(
 
     Returns Overpass's raw JSON response body unchanged — the client's
     ProwService does its own classification from this same shape, exactly
-    as it did when talking to Overpass directly. Serves a fresh cached
-    response when there is one; otherwise tries the primary server, then
-    the fallback, within one overall time budget. If both fail, serves a
-    stale cached response for the same area when there is one, and only
-    then gives up with a 502.
+    as it did when talking to Overpass directly. The box is snapped to the
+    grid first (see _snap_bbox), so the answer covers a little more than
+    asked. Serves a fresh cached response (memory, then database) when
+    there is one; otherwise tries the primary server, then the fallback,
+    within one overall time budget. If both fail, serves a stale cached
+    response for the same grid cell when there is one, and only then gives
+    up with a 502.
     """
     now = time.monotonic()
-    cache_key = (
-        round(min_lon, 5),
-        round(min_lat, 5),
-        round(max_lon, 5),
-        round(max_lat, 5),
-    )
+    cache_key, snapped = _snap_bbox(min_lon, min_lat, max_lon, max_lat)
     cached = _cache.get(cache_key)
+    if cached is None:
+        from_db = await _db_load(cache_key)
+        if from_db is not None:
+            age, body = from_db
+            _store_in_cache(cache_key, now - age, body)
+            cached = _cache.get(cache_key)
     if cached is not None and now - cached[0] < _CACHE_FRESH_SECONDS:
         return cached[1]
 
     settings = get_settings()
-    query = _build_query(min_lon, min_lat, max_lon, max_lat)
+    query = _build_query(*snapped)
     deadline = now + _TOTAL_BUDGET_SECONDS
 
     last_exc: Exception | None = None
@@ -156,13 +249,14 @@ async def fetch_prow_ways(
         if response.status_code == 200:
             body = response.json()
             _store_in_cache(cache_key, time.monotonic(), body)
+            await _db_store(cache_key, body)
             return body
         logger.warning("Overpass server %s returned %s", url, response.status_code)
         last_exc = HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY, detail="overpass_error"
         )
 
-    cached = _cache.get(cache_key)
+    cached = _cache.get(cache_key) or cached
     if cached is not None and time.monotonic() - cached[0] < _CACHE_STALE_SECONDS:
         logger.warning("All Overpass servers failed; serving a stale cached response")
         return cached[1]
