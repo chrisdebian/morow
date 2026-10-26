@@ -766,12 +766,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       // genuinely succeeded, so self-heal the status instead of uploading
       // a second, duplicate trace to OSM. See roadmap 2026-08-10 field
       // finding (a walk uploaded twice with no visible sign in the app).
-      if (walk.osmTraceId != null) {
+      // The coordinator's record covers a stale [walk] snapshot whose upload
+      // finished elsewhere moments ago - see UploadCoordinator.markUploaded.
+      final knownTraceId =
+          walk.osmTraceId ?? _uploadCoordinator.uploadedTraceId(walk.id);
+      if (knownTraceId != null) {
         debugPrint(
           'MapScreen: walk ${walk.id} already has osmTraceId '
-          '${walk.osmTraceId} - self-healing status without re-uploading',
+          '$knownTraceId - self-healing status without re-uploading',
         );
-        await _walkRepo.markUploaded(walk.id, osmTraceId: walk.osmTraceId!);
+        await _walkRepo.markUploaded(walk.id, osmTraceId: knownTraceId);
         return;
       }
 
@@ -786,6 +790,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         await _walkRepo.updateUploadStatus(walk.id, UploadStatus.failed);
         return;
       }
+      _uploadCoordinator.markUploaded(walk.id, traceId);
       await _walkRepo.markUploaded(walk.id, osmTraceId: traceId);
 
       final matches = WayMatcher.match(walk.points, _prowWays);

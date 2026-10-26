@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -3459,7 +3459,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
   **Released in v0.8.18 (2026-09-18).**
 
-- [ ] **A sixth duplicate-upload recurrence, found 2026-09-19 — a different mechanism from the
+- [x] **A sixth duplicate-upload recurrence, found 2026-09-19 — a different mechanism from the
   fifth, not a regression of the v0.8.18 fix.** Chris noticed a second "MOROW drive 2026-09-19"
   trace on OSM's "My Traces" page during a `fourByFour` drive; the phone had `versionName=0.8.17`
   installed (a direct-install build containing the fifth-recurrence fix, built same session as
@@ -3512,6 +3512,18 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
   read `UploadDiagnosticsScreen` on the Pixel (the `trigger` field should name the two racing
   paths), and compare the OSM trace IDs and point counts for each pair. Chris: look at it in the
   next few days.
+  **2026-10-26: confirmed and fixed.** `UploadDiagnosticsScreen` on the Pixel (v0.8.24) showed
+  both pairs were the same walk uploaded twice, both `success`: `b4dfd284...` `drive_stop` 14:49:01
+  then `app_resumed` 14:49:03, and `3e3de589...` `drive_stop` 15:09:02 then `app_resumed` 15:09:03
+  (local time). That confirms the hypothesis above. The resume scan's `listWalks()` snapshot still
+  had no `osmTraceId`, and it reached the walk just after the drive-stop upload had released the
+  per-walk lock. **Fix**: `UploadCoordinator` now also remembers each walk OSM accepted this
+  session (`markUploaded` / `uploadedTraceId`, set while the lock is still held). `_uploadWalk()`
+  and `WalkHistoryScreen`'s manual retry check it after acquiring the lock, alongside the walk's
+  own `osmTraceId`, and take the existing self-heal path instead of uploading again. New
+  regression test reproduces the exact sequence (failed with 2 uploads before the fix); the
+  existing "retries pending walks when the app resumes" test now makes its startup upload fail,
+  since it had been relying on a successful upload being retried. 447 tests green, coverage 86.0%.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 

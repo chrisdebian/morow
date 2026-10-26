@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A drive or walk could occasionally be uploaded to OpenStreetMap twice when you stopped recording and then came back to the app a second or two later. MOROW now remembers which recordings have already been uploaded, so it no longer sends the same one again.
+
 ## [0.8.24] - 2026-10-24
 
 ### Added

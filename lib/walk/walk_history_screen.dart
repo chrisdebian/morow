@@ -52,10 +52,12 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
       // non-null osmTraceId is proof OSM already accepted this walk's
       // trace in a prior attempt, even if the local status is still stuck
       // showing something else — re-uploading would create a duplicate.
-      if (walk.osmTraceId != null) {
+      final knownTraceId =
+          walk.osmTraceId ?? widget.uploadCoordinator.uploadedTraceId(walk.id);
+      if (knownTraceId != null) {
         await widget.walkRepository.markUploaded(
           walk.id,
-          osmTraceId: walk.osmTraceId!,
+          osmTraceId: knownTraceId,
         );
       } else {
         final traceId = await uploader.uploadTrace(
@@ -63,6 +65,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
           trigger: 'manual_retry',
         );
         if (traceId != null) {
+          widget.uploadCoordinator.markUploaded(walk.id, traceId);
           await widget.walkRepository.markUploaded(
             walk.id,
             osmTraceId: traceId,

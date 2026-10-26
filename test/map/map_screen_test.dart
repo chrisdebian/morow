@@ -1572,6 +1572,12 @@ void main() {
     when(
       () => locationService.requestPermission(),
     ).thenAnswer((_) async => LocationPermissionStatus.denied);
+    // The startup attempt fails (no signal), so the walk is genuinely still
+    // pending when the app resumes. A startup *success* must not be retried
+    // - see the seventh-recurrence test below.
+    when(
+      () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+    ).thenAnswer((_) async => null);
 
     await tester.pumpWidget(MaterialApp(home: widget()));
     await tester.pumpAndSettle();
@@ -1649,6 +1655,85 @@ void main() {
           pendingWalk,
           trigger: any(named: 'trigger'),
         ),
+      ).called(1);
+    },
+  );
+
+  testWidgets(
+    'a resume scan that reaches a walk just after its drive-stop upload '
+    'finished does not re-upload it',
+    (tester) async {
+      // Regression test for the seventh duplicate-upload recurrence
+      // (2026-10-23, read off the diagnostics screen 2026-10-26): the same
+      // walk ID uploaded twice, both `success`, first `drive_stop` then
+      // `app_resumed` 1-2s later. The resume scan's listWalks() snapshot
+      // still showed the walk as pending with no osmTraceId, and it only
+      // reached the walk after the drive-stop upload had released its
+      // per-walk lock, so the lock alone didn't stop it.
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'osm_data_licence_shown': true,
+        'access_disclaimer_shown': true,
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(() => locationService.getPositionStream()).thenAnswer(
+        (_) => Stream.fromIterable([
+          const LatLng(53, -2),
+          const LatLng(53.001, -2),
+        ]),
+      );
+      late Walk startedWalk;
+      when(() => walkRepository.startWalk(any())).thenAnswer((invocation) {
+        startedWalk = invocation.positionalArguments.first as Walk;
+        return Future.value();
+      });
+
+      final uploadStarted = Completer<void>();
+      final uploadResult = Completer<int?>();
+      when(
+        () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+      ).thenAnswer((_) {
+        if (!uploadStarted.isCompleted) uploadStarted.complete();
+        return uploadResult.future;
+      });
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pump();
+      // The drive-stop upload is now in flight, holding the per-walk lock.
+      await uploadStarted.future;
+
+      // The resume scan starts and asks for its snapshot, which comes back
+      // only after the drive-stop upload has finished - still stale.
+      final snapshot = Completer<List<Walk>>();
+      when(() => walkRepository.listWalks()).thenAnswer((_) => snapshot.future);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      uploadResult.complete(12345);
+      await tester.pump();
+
+      snapshot.complete([
+        Walk(
+          id: startedWalk.id,
+          activityType: ActivityType.walker,
+          startedAt: startedWalk.startedAt,
+          endedAt: startedWalk.startedAt.add(const Duration(minutes: 5)),
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      verify(
+        () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
       ).called(1);
     },
   );
