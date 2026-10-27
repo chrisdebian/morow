@@ -312,7 +312,7 @@ never deleting), not a queue to work through.
    server, timeouts aligned with nginx, serve stale cache on failure. **Deployed 2026-10-24**, released in v0.8.24.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
-   size the GB path import on the laptop, then Chris decides the server disk upgrade. See the
+   size the GB path import on the UM700, then Chris decides the server disk upgrade. See the
    "Still seen almost all the time" entry under Critical — Known Bugs.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
@@ -573,14 +573,14 @@ PRoW Open Data/UKBOTA.
   - [ ] **Option B: serve paths from our own database (agreed in principle 2026-10-27, after heavy jobs
     and a build).** Import PRoW-relevant ways from the Geofabrik Great Britain extract, so requests no
     longer depend on the public Overpass servers.
-    - [ ] Measure first, on the laptop (one heavy job; not overnight, UM700 fan): download the GB extract
+    - [ ] Measure first, on the UM700 (one heavy job; not overnight, fan noise): download the GB extract
       (~2 GB `.osm.pbf`), filter with osmium (footway/path/bridleway/track + PRoW designation tags), load
       into a throwaway Postgres, and record the real table size.
     - [ ] Chris: decide the disk upgrade at Mythic Beasts from that figure (now 4.8 GB disk, 1.3 GB free,
       database 1.05 GB, 1 GB RAM; rough guess 2–5 GB needed, so 10–20 GB to leave room). Check prices in
       the control panel.
     - [ ] Design: table + index, `/prow-ways` reads the database first, Overpass as fallback or not at all;
-      how to refresh (weekly/monthly re-import from the laptop, small upload, not processed on the 1 GB server).
+      how to refresh (weekly/monthly re-import on the UM700, small upload, not processed on the 1 GB server).
     - [ ] Build, test, deploy, then recheck the 502 rate.
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
