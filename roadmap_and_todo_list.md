@@ -311,6 +311,9 @@ never deleting), not a queue to work through.
 5. ~~**Overpass reliability fix**~~ **Code done 2026-10-24** (see the first Critical — Known Bugs entry): fallback
    server, timeouts aligned with nginx, serve stale cache on failure. **Deployed 2026-10-24**, released in v0.8.24.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
+6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
+   size the GB path import on the laptop, then Chris decides the server disk upgrade. See the
+   "Still seen almost all the time" entry under Critical — Known Bugs.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
@@ -562,7 +565,25 @@ PRoW Open Data/UKBOTA.
   only log. SQL checked against a throwaway Postgres 15. **Deployed 2026-10-26 ~12:00 UTC** (`3580aa4`, migration
   0004 ran, health OK, fastapi 0.162 live too). Live test: first request 12.8 s, same spot again 0.31 s, a spot
   ~100 m away 0.13 s; one row = 138 KB. Tick once a day of logs shows the failure rate has dropped.
-  Bigger option kept for later: load GB footpath data from a Geofabrik extract into our own database.
+  **Recheck 2026-10-27: not improved.** Since the deploy, 23 OK and 28 failed (502), nearly all in one
+  ~6 min burst (20:41–20:47 UTC 10-26) from one phone panning around Corsham, a request every 1–2 s.
+  Both public servers were failing throughout (overpass-api.de 502/timeouts and 429 "too many requests",
+  partly caused by our own rapid requests; maps.mail.ru 504/timeouts). The cache helped where it could
+  (5 stale answers served, 13 cells stored), but a cell never fetched before can't be served. Small sample.
+  - [ ] **Option B: serve paths from our own database (agreed in principle 2026-10-27, after heavy jobs
+    and a build).** Import PRoW-relevant ways from the Geofabrik Great Britain extract, so requests no
+    longer depend on the public Overpass servers.
+    - [ ] Measure first, on the laptop (one heavy job; not overnight, UM700 fan): download the GB extract
+      (~2 GB `.osm.pbf`), filter with osmium (footway/path/bridleway/track + PRoW designation tags), load
+      into a throwaway Postgres, and record the real table size.
+    - [ ] Chris: decide the disk upgrade at Mythic Beasts from that figure (now 4.8 GB disk, 1.3 GB free,
+      database 1.05 GB, 1 GB RAM; rough guess 2–5 GB needed, so 10–20 GB to leave room). Check prices in
+      the control panel.
+    - [ ] Design: table + index, `/prow-ways` reads the database first, Overpass as fallback or not at all;
+      how to refresh (weekly/monthly re-import from the laptop, small upload, not processed on the 1 GB server).
+    - [ ] Build, test, deploy, then recheck the 502 rate.
+  - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
+    to stop the 429s. Doesn't help when the servers are actually down.
 
 - [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
   Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed
