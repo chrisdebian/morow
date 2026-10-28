@@ -314,6 +314,9 @@ never deleting), not a queue to work through.
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
    "Still seen almost all the time" entry under Critical — Known Bugs.
+7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
+   upload and ask the user; then check existing traces on the device and in the OSM account. See the
+   first entry under Critical — Known Bugs.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
@@ -530,6 +533,28 @@ PRoW Open Data/UKBOTA.
 ## Part 3 — Open Work
 
 ### Critical — Known Bugs
+
+- [ ] **Investigate: GPS loss can turn a walk into a straight line, which then goes to OSM (logged 2026-10-28,
+  Chris).** Now and then the GPS signal drops out, and the finished track is a straight line from the
+  start to the finish instead of the real route. MOROW uploads it to OSM as normal.
+  **Why it matters:** a false straight line is bad data in OSM's public GPS traces, which mappers trace
+  from. It is also the opposite of what MOROW is for (ground-truthed traces). It may also mark the wrong
+  paths as walked, because `WayMatcher` matches the trace against nearby ways (not checked yet).
+  **What we want (to investigate, not built):**
+  1. **Detect it before upload.** A real straight road still has many evenly spaced points. A GPS-loss
+     line has a long time and distance gap between two points. So "long gap" is probably a better signal
+     than "straight". Decide the thresholds from real walks.
+  2. **Ask the user** when it's detected: show the trace and ask "Does this trace look right?" before it
+     goes to OSM. Upload if yes (e.g. a genuinely straight road); if no, hold it, or perhaps upload only
+     the good parts (to decide).
+  3. **Existing traces on the device**: run the same check over saved walks and flag suspect ones.
+  4. **Existing traces in the user's OSM account**: list their uploaded traces through the OSM API, flag
+     suspect ones, and let the user decide what to do (e.g. delete or make private). Never change them
+     without the user's say-so.
+  **Questions to answer first:** how often it happens (check recent walks for big point gaps); whether
+  the 30 s "GPS signal lost" watchdog (2026-07-27) already marks these gaps; what the OSM API allows
+  for a user's own traces; what an upload that's waiting on the user means for the automatic upload
+  and retry flow (the duplicate-upload race shows that flow is delicate).
 
 - [x] **"Couldn't load path data" seen very often (reported 2026-10-17 20:48, Chris, Corsham).** Not a MOROW
   regression: tested 2026-10-17 ~20:50 BST, overpass-api.de was at capacity (immediate 502 "All query workers are
