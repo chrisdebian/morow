@@ -2757,6 +2757,30 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Colour key: make the lines thicker and the key bigger** *(noted 2026-10-29, Chris)* — when
+  looking up a colour in the map key (`lib/map/map_legend.dart`), the sample line is hard to see:
+  it looks narrower than the same line on the MOROW map. Code today: each key row's sample is a
+  32 × 12 box holding a 3 px line (`_LegendRow` default `thickness = 3`; two rows use 5 and 6).
+  On the map, ways are drawn at 3 px, the council-gap layer at 5 px and the confirmed-unwalked
+  halo at 8 px (`map_screen.dart`), and map lines read as heavier than a short key sample of the
+  same width. **Why:** the key only works if each colour is easy to match by eye, including for
+  users with low vision. To do: thicker samples (e.g. 6–8 px) in a longer box, larger text, and
+  check every row (incl. dashed and halo rows) against the map at a normal zoom on the Pixel.
+
+- **Strava heatmap overlay, behind a toggle (idea, check terms first)** *(noted 2026-10-29,
+  Chris)* — some OSM mappers use Strava's heatmap (where many people walk, run and ride) to
+  find paths that are used on the ground but missing or wrongly mapped in OSM. Idea: an optional
+  MOROW map layer, off by default, switched on with a toggle (like the council-gap layer).
+  **Why (draft):** a well-used line with no PRoW tagging, or a PRoW with no use at all, is a
+  lead for a survey or a tagging fix, which fits MOROW's OSM-contribution goal (Phase 4).
+  **Open questions before any work:**
+  - Terms and licence: Strava's terms may not allow its heatmap tiles in a third-party app, and
+    the detailed tiles need a Strava log-in. Check what Strava allows for OSM mapping today and
+    whether anything traced from it is ODbL-compatible. If it isn't allowed, drop the idea.
+  - Find the work Chris saw (who did it, what they used) and whether it is open data.
+  - Alternatives with clear terms, e.g. OSM's own public GPS traces layer.
+  - Data use and privacy: a heatmap reflects other people's activity; say so in the toggle's text.
+
 - **Type checking for the backend (low priority)** *(noted 2026-10-08, from Google's
   6 Oct 2026 announcement that it replaced Pytype with Meta's Pyrefly)* — `backend/` has no type
   checker today (none configured in `pyproject.toml`, `requirements.txt` or CI). FastAPI already
