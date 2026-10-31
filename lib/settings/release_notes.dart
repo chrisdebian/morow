@@ -22,6 +22,10 @@ const Map<String, List<String>> releaseNotes = {
     'DOWNLOAD AN AREA NOW SHOWS HOW BIG EACH DOWNLOAD IS',
     'PATH DATA LOADS MORE RELIABLY WHEN THE MAP DATA SERVER IS BUSY',
   ],
+  '0.8.25': [
+    'A WALK OR DRIVE IS NO LONGER UPLOADED TO OPENSTREETMAP TWICE',
+    '"COULDN\'T LOAD PATH DATA" SHOULD APPEAR MUCH LESS OFTEN',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.
