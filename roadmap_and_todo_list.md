@@ -317,6 +317,13 @@ never deleting), not a queue to work through.
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
+8. **Auto-prune old release APKs in `release.yml` (added 2026-11-02, Chris: do in the next few days).**
+   Copy PILLARPOINT's `tool/prune_release_apks.py` (its commit `8e56d0d`) and run it as a step just
+   before "Upload APK asset" with `--repo morow/morow --keep 5 --current-tag <tag>`; add a
+   `release-keep-forever.txt` (milestones, last release for a dropped Android version). APK files stay on
+   the newest 5 releases; release pages and notes are never deleted. Dry-run it first (`--dry-run`).
+   **Why:** v0.8.25's upload failed on 2026-10-31 on Codeberg's storage quota (~1.5 GB of old APKs).
+   Also: `update_checker.dart` should skip releases with no APK attached (it takes `releases.first`).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
