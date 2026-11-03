@@ -2764,6 +2764,18 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Import a walk from a GPX file** *(noted 2026-11-03, Chris; suggested by Andy Fellows,
+  footpath officer, Taf Ely Ramblers)* — let a user pick a GPX file recorded in another app
+  (e.g. MapMyWalk, OS Maps, Strava export) and add it to MOROW as a walk, including past walks.
+  **Why:** experienced walkers already record with another app and won't run a second one at the
+  same time (Andy's reply, 3 Nov). Importing their files means their walks still count towards
+  the "needs a visit" signal and walk history, without changing how they walk. Direct links to
+  Strava and similar services are out of scope for now (their terms and log-ins); a file works
+  with almost any app. **Open questions:** whether an imported walk should also be uploaded to
+  OSM as a trace (it may already be there, and duplicates are a known pain point); how to mark
+  imported walks (date taken from the file, not the import); checking files from Andy's own app
+  once he says which it is.
+
 - **Colour key: make the lines thicker and the key bigger** *(noted 2026-10-29, Chris)* — when
   looking up a colour in the map key (`lib/map/map_legend.dart`), the sample line is hard to see:
   it looks narrower than the same line on the MOROW map. Code today: each key row's sample is a
