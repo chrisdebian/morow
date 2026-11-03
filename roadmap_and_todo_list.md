@@ -2779,6 +2779,25 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Keep the map centred on you as you move, with an on/off switch** *(noted 2026-11-03, Chris's
+  reminder email)* — **Why:** when you're out, the blue dot can drift off the edge of the screen
+  and you have to keep tapping recentre. **What the code does today (checked 2026-11-03):** the map
+  already follows you, but **only while recording** (`_followingPosition` in `map_screen.dart`; the
+  live GPS stream only runs during a recording). Any pan or zoom turns following off, and tapping
+  recentre or starting a new recording turns it back on. There's no visible sign that it's on or
+  off. **Open questions:** follow when not recording too (needs location updates outside a
+  recording: battery); where the switch lives (a map button that shows its state, or Settings);
+  whether a pan should still pause following; TalkBack label for the button.
+
+- **Show a planned route on the map (GPX file)** *(noted 2026-11-03, Chris)* — load a GPX file of
+  a walk you *want* to do and show it on the map as a guide, e.g. to plan a walk along paths worth
+  checking for OpenStreetMap. **Not** the same as Priority Order item 9 (importing walks you've
+  already done, `docs/gpx_import_plan.md`); discussed the same day and not chosen for now.
+  **Why:** helps walkers plan visits to paths that need them. **Settled if built:** no times
+  needed, no points, nothing marked as walked, never uploaded to OSM, delete at any time.
+  **Open questions:** how it looks (e.g. a dashed line in a colour not already used, plus a key
+  entry); more than one route at once; could reuse step 3's GPX reader from the import plan.
+
 - **On-map GPS accuracy indicator, switchable in Settings** *(noted 2026-11-03, Chris)* — idea
   from CoMapeo Mobile's map screen: a small pill in the corner of the map showing the current fix
   accuracy (e.g. a green dot and "±25 m"), updating live; a Settings switch controls whether it's
