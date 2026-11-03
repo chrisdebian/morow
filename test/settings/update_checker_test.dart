@@ -5,7 +5,12 @@ import 'package:morow/settings/update_checker.dart';
 
 class _MockClient extends Mock implements http.Client {}
 
-String _releasesJson(String tag) => '[{"tag_name":"$tag","name":"MOROW $tag"}]';
+String _release(String tag, {bool apk = true}) {
+  final assets = apk ? '[{"name":"morow-${tag.substring(1)}.apk"}]' : '[]';
+  return '{"tag_name":"$tag","name":"MOROW $tag","assets":$assets}';
+}
+
+String _releasesJson(String tag) => '[${_release(tag)}]';
 
 void main() {
   late _MockClient client;
@@ -67,6 +72,38 @@ void main() {
       when(
         () => client.get(any()),
       ).thenThrow(Exception('network error'));
+
+      final result = await checker.checkForUpdate('0.4.1');
+      expect(result, isNull);
+    });
+
+    test('skips the newest release when it has no APK yet', () async {
+      final body = '[${_release('v0.6.0', apk: false)},${_release('v0.5.0')}]';
+      when(
+        () => client.get(any()),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final result = await checker.checkForUpdate('0.4.1');
+      expect(result, '0.5.0');
+    });
+
+    test('returns null when no release has an APK', () async {
+      final body = '[${_release('v0.6.0', apk: false)}]';
+      when(
+        () => client.get(any()),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final result = await checker.checkForUpdate('0.4.1');
+      expect(result, isNull);
+    });
+
+    test('ignores draft releases', () async {
+      const body =
+          '[{"tag_name":"v0.6.0","draft":true,'
+          '"assets":[{"name":"morow-0.6.0.apk"}]}]';
+      when(
+        () => client.get(any()),
+      ).thenAnswer((_) async => http.Response(body, 200));
 
       final result = await checker.checkForUpdate('0.4.1');
       expect(result, isNull);

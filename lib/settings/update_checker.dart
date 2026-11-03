@@ -5,6 +5,10 @@ import 'package:http/http.dart' as http;
 /// Asks Codeberg for the newest MOROW release. MOROW is sideload-only, so
 /// this is the only way a user hears that a newer APK exists. Ported from
 /// PillarPoint's checker; any failure returns null rather than an error.
+///
+/// Only a release with an APK attached counts: while a release is still
+/// being built (or if its upload failed) it has no file to download, so
+/// offering it as an update would send the user to an empty page.
 class UpdateChecker {
   UpdateChecker({http.Client? client}) : _client = client ?? http.Client();
 
@@ -12,15 +16,18 @@ class UpdateChecker {
 
   static const _releasesUrl =
       'https://codeberg.org/api/v1/repos/morow/morow/releases'
-      '?limit=1';
+      '?limit=10';
 
   Future<String?> checkForUpdate(String currentVersion) async {
     try {
       final response = await _client.get(Uri.parse(_releasesUrl));
       if (response.statusCode != 200) return null;
       final releases = jsonDecode(response.body) as List<dynamic>;
-      if (releases.isEmpty) return null;
-      final latest = releases.first as Map<String, dynamic>;
+      final latest = releases
+          .cast<Map<String, dynamic>>()
+          .where(_hasApk)
+          .firstOrNull;
+      if (latest == null) return null;
       final tag = (latest['tag_name'] as String?)?.replaceFirst(
         RegExp('^v'),
         '',
@@ -30,6 +37,15 @@ class UpdateChecker {
     } on Object catch (_) {
       return null;
     }
+  }
+
+  static bool _hasApk(Map<String, dynamic> release) {
+    if (release['draft'] == true) return false;
+    final assets = release['assets'];
+    if (assets is! List) return false;
+    return assets.any(
+      (a) => a is Map && ((a['name'] as String?)?.endsWith('.apk') ?? false),
+    );
   }
 
   static bool _isNewer(String candidate, String current) {

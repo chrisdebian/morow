@@ -317,7 +317,7 @@ never deleting), not a queue to work through.
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
-8. **Auto-prune old release APKs in `release.yml` (added 2026-11-02, Chris: do in the next few days).**
+8. ~~**Auto-prune old release APKs in `release.yml` (added 2026-11-02, Chris: do in the next few days).**~~ **Done 2026-11-03:** `tool/prune_release_apks.py` (copied from PILLARPOINT) runs before "Upload APK asset"; `release-keep-forever.txt` added (empty); the create step now reuses an existing release for the tag instead of always POSTing; `update_checker.dart` asks for 10 releases and takes the newest non-draft one with an `.apk` attached (3 new tests). Dry run 2026-11-03: nothing to prune (APKs on v0.8.21–v0.8.25); v0.8.26 will drop v0.8.21's APK. First real run is the next release: check its log.
    Copy PILLARPOINT's `tool/prune_release_apks.py` (its commit `8e56d0d`) and run it as a step just
    before "Upload APK asset" with `--repo morow/morow --keep 5 --current-tag <tag>`; add a
    `release-keep-forever.txt` (milestones, last release for a dropped Android version). APK files stay on

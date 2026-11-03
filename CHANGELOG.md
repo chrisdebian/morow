@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- MOROW no longer tells you about an update before its download is ready. If a new release is still being published, or its file failed to upload, the app now offers the newest release you can actually download.
+
 ## [0.8.25] - 2026-10-31
 
 ### Fixed
