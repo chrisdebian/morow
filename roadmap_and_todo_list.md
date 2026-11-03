@@ -2785,9 +2785,13 @@ These are worth keeping but not yet prioritised:
   already follows you, but **only while recording** (`_followingPosition` in `map_screen.dart`; the
   live GPS stream only runs during a recording). Any pan or zoom turns following off, and tapping
   recentre or starting a new recording turns it back on. There's no visible sign that it's on or
-  off. **Open questions:** follow when not recording too (needs location updates outside a
-  recording: battery); where the switch lives (a map button that shows its state, or Settings);
-  whether a pan should still pause following; TalkBack label for the button.
+  off. **Decided (Chris, 2026-11-03):** (1) while recording only, for now; (2) a Settings switch,
+  "Keep the map centred on me while recording", on by default (off = the map stays where you put
+  it); (3) the recentre button shows whether following is on (e.g. filled icon = following,
+  outline = paused after a pan), with a TalkBack label saying which, so a quiet pause doesn't look
+  like the switch failing. Not a separate map button: rarely changed, and the map already has
+  several. **Open questions:** whether a pan should still pause following when the switch is on
+  (today it does); the exact icons.
 
 - **Show a planned route on the map (GPX file)** *(noted 2026-11-03, Chris)* — load a GPX file of
   a walk you *want* to do and show it on the map as a guide, e.g. to plan a walk along paths worth
