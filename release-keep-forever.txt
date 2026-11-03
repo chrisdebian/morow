@@ -1,0 +1,9 @@
+# Releases whose APK files are never pruned (see tool/prune_release_apks.py).
+# One tag per line; '#' starts a comment.
+#
+# release.yml keeps APK files on the newest 5 releases only; every release page
+# and its notes stay forever. List a tag here to keep its APK too, for:
+#   - the last release that supports an Android version we later drop
+#   - milestone releases (e.g. v1.0)
+#
+# None yet: MOROW has never raised its minimum Android version.

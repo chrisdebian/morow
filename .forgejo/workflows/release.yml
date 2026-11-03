@@ -70,8 +70,21 @@ jobs:
             -H "Authorization: token ${{ secrets.CODEBERG_TOKEN }}" \
             -H "Content-Type: application/json" \
             -d '{"has_releases":true}' > /dev/null
+          # Reuse a release that already exists for this tag (e.g. a re-run after a
+          # failed upload); otherwise create one. Before 2026-11 this always POSTed,
+          # so a re-run failed until the old release was deleted by hand.
           RESPONSE=$(python3 -c "
-          import urllib.request, json
+          import urllib.request, urllib.error, json
+          auth = {'Authorization': 'token ${{ secrets.CODEBERG_TOKEN }}'}
+          try:
+            with urllib.request.urlopen(urllib.request.Request(
+                'https://codeberg.org/api/v1/repos/morow/morow/releases/tags/$TAG',
+                headers=auth)) as r:
+              print(json.load(r)['id'])
+              raise SystemExit(0)
+          except urllib.error.HTTPError as e:
+            if e.code != 404:
+              raise
           body = {
             'tag_name': '$TAG',
             'name': 'MOROW $TAG',
@@ -97,6 +110,19 @@ jobs:
             print(json.load(r)['id'])
           ")
           echo "release_id=${RESPONSE}" >> "$GITHUB_OUTPUT"
+
+      # Keeps APKs on the newest 5 releases plus release-keep-forever.txt;
+      # release pages and notes are never deleted. Runs before the upload so a
+      # full Codeberg storage quota can't block it (as happened for v0.8.25).
+      - name: Prune APKs from old releases
+        env:
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          python3 tool/prune_release_apks.py \
+            --repo morow/morow \
+            --keep 5 \
+            --current-tag "$TAG"
 
       - name: Upload APK asset
         env:
