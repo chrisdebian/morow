@@ -296,7 +296,7 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
-**Next up (refreshed 2026-10-17)**, in order:
+**Next up (refreshed 2026-10-17; item 9 added 2026-11-03)**, in order:
 1. **Chris only, security:** the release keystore password is still inline in two allow rules in
    `~/dev/.claude/settings.local.json` (checked 2026-10-17). See the item below.
 2. ~~**Outreach nudges due 2026-10-20**~~ **Done 2026-10-17** (6 weeks, per the stale-item rule): Furness Ramblers, Taff
@@ -324,6 +324,12 @@ never deleting), not a queue to work through.
    the newest 5 releases; release pages and notes are never deleted. Dry-run it first (`--dry-run`).
    **Why:** v0.8.25's upload failed on 2026-10-31 on Codeberg's storage quota (~1.5 GB of old APKs).
    Also: `update_checker.dart` should skip releases with no APK attached (it takes `releases.first`).
+9. **Import a walk from a GPX file — look at this next (added 2026-11-03, Chris).** Promoted from
+   the Parking Lot (full entry and open questions there). **Why now:** Andy Fellows, footpath
+   officer at Taf Ely Ramblers, already records walks in another app and won't run two; if MOROW
+   can take his files, he could become a tester. **First steps:** (a) ask Andy which app he uses
+   and for one or two sample GPX files (waits on Andy); (b) write a short plan: file picker, GPX
+   parsing, how an imported walk is marked, and whether it goes to OSM (risk of duplicate traces).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
@@ -2774,7 +2780,7 @@ These are worth keeping but not yet prioritised:
   `fixQualityFor()` thresholds (good ≤ 15 m, fair ≤ 30 m) so both apps match.
 
 - **Import a walk from a GPX file** *(noted 2026-11-03, Chris; suggested by Andy Fellows,
-  footpath officer, Taf Ely Ramblers)* — let a user pick a GPX file recorded in another app
+  footpath officer, Taf Ely Ramblers; **promoted to Priority Order item 9 the same day**)* — let a user pick a GPX file recorded in another app
   (e.g. MapMyWalk, OS Maps, Strava export) and add it to MOROW as a walk, including past walks.
   **Why:** experienced walkers already record with another app and won't run a second one at the
   same time (Andy's reply, 3 Nov). Importing their files means their walks still count towards
