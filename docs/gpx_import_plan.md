@@ -1,7 +1,7 @@
 # Plan: import a walk from a GPX file
 
 Written 2026-11-03. Roadmap: Priority Order item 9 (and its Parking Lot entry).
-Status: **plan only — no code yet.** Decisions for Chris are at the end.
+Status: **plan agreed 2026-11-03 — no code yet.** Decisions are at the end.
 
 ## Why
 
@@ -102,17 +102,19 @@ Each step is one small, separately tested change.
 - Check Andy's sample files (once he sends them) in the tests and on the Pixel 10.
 - CHANGELOG, What's Changed entry, release, then let Andy know.
 
-## Decisions for Chris
+## Decisions (Chris, 2026-11-03)
 
-1. **Files with no times** (planned routes, some exports): refuse them? *Suggested: yes* —
-   without times a file can't show a walk really happened.
-2. **Do imported walks earn points** and count on the server the same as recorded ones?
-   *Suggested: yes, but marked as imported on the server* so stats can tell them apart.
-3. **OSM upload for imports:** leave it out of the first release (step 6 later)?
-   *Suggested: yes* — simplest, and avoids duplicate traces.
-4. **How far back?** Any date, or a limit? *Suggested: any date* — Andy asked about past walks.
-5. **Paths marked before step 1** can't be unmarked by deleting an old walk. Accept that,
-   or add a "Reset my walked paths" button in Settings? *Suggested: accept for now*, and
-   add the button only if someone needs it.
-6. **Step 1 is a fix in its own right** (deleting a recorded walk leaves its paths marked).
-   Release it on its own first? *Suggested: yes*.
+This feature imports **past walks** recorded in another app (what Andy asked for), not
+planned routes. A planned-route feature (show a route you want to walk on the map) was
+discussed and not chosen.
+
+1. **Files with no times are refused** — without times a file can't show a walk happened.
+2. **Imported walks earn points and mark paths as walked**, the same as recorded walks,
+   but are marked as imported on the server so stats can tell them apart.
+3. **No OSM upload for imports in the first release** — step 6 is left for later.
+4. **Any date** is allowed.
+5. **Paths marked before step 1** can't be unmarked by deleting an old walk: accepted for
+   now (a "Reset my walked paths" button only if someone needs it).
+6. **Step 1 is released on its own first**, since it also fixes recorded walks.
+
+Next: step 1.
