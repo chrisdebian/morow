@@ -2764,6 +2764,15 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **On-map GPS accuracy indicator, switchable in Settings** *(noted 2026-11-03, Chris)* — idea
+  from CoMapeo Mobile's map screen: a small pill in the corner of the map showing the current fix
+  accuracy (e.g. a green dot and "±25 m"), updating live; a Settings switch controls whether it's
+  shown. **Why:** before and during a walk, you can see whether the GPS is good enough for the
+  trace to be useful evidence (a poor fix makes a wobbly trace that may not match the path), and
+  it explains a wandering blue dot indoors or under trees. **Open questions:** default on or off;
+  colour must not be the only signal (text too); TalkBack label; reuse PillarPoint's
+  `fixQualityFor()` thresholds (good ≤ 15 m, fair ≤ 30 m) so both apps match.
+
 - **Import a walk from a GPX file** *(noted 2026-11-03, Chris; suggested by Andy Fellows,
   footpath officer, Taf Ely Ramblers)* — let a user pick a GPX file recorded in another app
   (e.g. MapMyWalk, OS Maps, Strava export) and add it to MOROW as a walk, including past walks.
