@@ -330,6 +330,7 @@ never deleting), not a queue to work through.
    can take his files, he could become a tester. **First steps:** (a) ask Andy which app he uses
    and for one or two sample GPX files (waits on Andy); (b) write a short plan: file picker, GPX
    parsing, how an imported walk is marked, and whether it goes to OSM (risk of duplicate traces).
+   **Plan written 2026-11-03: `docs/gpx_import_plan.md`** (7 steps, 6 decisions for Chris). Step (b) done.
    **Must have (Chris, 2026-11-03): the user can delete an imported walk whenever they want, and
    it then disappears from the map.** A file imported by mistake must never be stuck there for
    good. Today, swipe-to-delete in Activity removes only the local record; an uploaded OSM trace
@@ -3214,6 +3215,12 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
       the more natural moment to offer one than after-the-fact history deletion. Related to the
       item above — fixing either one substantially covers the other's use case, so worth deciding
       together rather than building both independently.
+
+- [ ] **Deleting a walk leaves its paths marked as walked** *(found 2026-11-03, writing the GPX
+      import plan)* — `deleteWalk()` removes the walk and its points only. The phone's
+      `walked_ways` table has no walk link, and the server has no way to delete a walk
+      (`POST /api/v1/walks` only), so the map keeps showing the deleted walk's paths as walked.
+      Fix is step 1 of `docs/gpx_import_plan.md`.
 
 ### Backend dependencies
 
