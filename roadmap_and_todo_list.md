@@ -303,7 +303,7 @@ never deleting), not a queue to work through.
    Ely Ramblers, Corsham Wanderers, Ramblers DLYW and Robert Whittaker (all sent 2026-09-08), plus
    BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. **5 nudges SENT 2026-10-17
    18:58 UTC** by Chris, as replies in each original thread (Pete, George, Taff Ely, Robert, BHS). **Ramblers DLYW skipped**: already chased once (June original, 09-08 follow-up), so per the
-   one-nudge rule it was marked `no reply (19wk)` on 2026-10-17 (Chris's OK) rather than chased again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`.
+   one-nudge rule it was marked `no reply (19wk)` on 2026-10-17 (Chris's OK) rather than chased again. Any still silent by 2026-11-03 go to `no reply (8wk)` in `outreach_tracker.md`. **Done 2026-11-03:** Gmail checked, George Cubiss (Furness), Robert Whittaker and BHS marked `no reply (8wk)`; Pete (Corsham) declined 10-20; Taf Ely replied 11-03 (Andy Fellows).
 3. ~~**Code:** explain downloads in the region picker~~ **Done 2026-10-17**: each row shows
    "about X MB" (server-side `size_bytes`, cached in the background, within ~100 bytes of the real
    response on the dev DB) and the list starts with a short explanation. Commit `ce618da`, released in v0.8.24.
