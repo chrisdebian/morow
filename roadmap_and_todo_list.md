@@ -330,6 +330,12 @@ never deleting), not a queue to work through.
    can take his files, he could become a tester. **First steps:** (a) ask Andy which app he uses
    and for one or two sample GPX files (waits on Andy); (b) write a short plan: file picker, GPX
    parsing, how an imported walk is marked, and whether it goes to OSM (risk of duplicate traces).
+   **Must have (Chris, 2026-11-03): the user can delete an imported walk whenever they want, and
+   it then disappears from the map.** A file imported by mistake must never be stuck there for
+   good. Today, swipe-to-delete in Activity removes only the local record; an uploaded OSM trace
+   stays. So for imports: don't upload to OSM automatically (ask, or leave it off), and if it was
+   uploaded, deleting should offer to remove the OSM trace too (the OSM API lets the owner delete
+   their own trace: `DELETE /api/0.6/gpx/{id}`).
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
@@ -2790,6 +2796,8 @@ These are worth keeping but not yet prioritised:
   OSM as a trace (it may already be there, and duplicates are a known pain point); how to mark
   imported walks (date taken from the file, not the import); checking files from Andy's own app
   once he says which it is.
+  **Must have:** an imported walk can be deleted at any time and is then gone from the map
+  (see Priority Order item 9).
 
 - **Colour key: make the lines thicker and the key bigger** *(noted 2026-10-29, Chris)* — when
   looking up a colour in the map key (`lib/map/map_legend.dart`), the sample line is hard to see:
