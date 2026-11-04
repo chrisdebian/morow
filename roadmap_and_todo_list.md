@@ -297,8 +297,8 @@ list further down is nearly all `[x]` (fixed, kept for history per this doc's ow
 never deleting), not a queue to work through.
 
 **Next up (refreshed 2026-10-17; item 9 added 2026-11-03)**, in order:
-1. **Chris only, security:** the release keystore password is still inline in two allow rules in
-   `~/dev/.claude/settings.local.json` (checked 2026-10-17). See the item below.
+1. ~~**Chris only, security:** the release keystore password is still inline in two allow rules in
+   `~/dev/.claude/settings.local.json`.~~ **Done 2026-11-04:** both rules removed; Chris decided not to change the passwords. See the item below.
 2. ~~**Outreach nudges due 2026-10-20**~~ **Done 2026-10-17** (6 weeks, per the stale-item rule): Furness Ramblers, Taff
    Ely Ramblers, Corsham Wanderers, Ramblers DLYW and Robert Whittaker (all sent 2026-09-08), plus
    BHS (sent 2026-08-31, now 7 weeks). Gmail checked 2026-10-17: no replies. **5 nudges SENT 2026-10-17
@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs.
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Next: the design.**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
@@ -349,9 +349,11 @@ only "explain downloads in the region picker" is left.
 release keystore password is saved in plain text in an old Claude Code allow rule (a
 `flutter build apk --release` command with `MOROW_KEYSTORE_PASSWORD=…` inline) in
 `~/dev/.claude/settings.local.json`. Treat it as exposed.
-- [ ] Delete that allow rule (via `/permissions` or by editing the file).
-- [ ] Decide whether to change the keystore and key passwords (`keytool -storepasswd` / `-keypasswd`).
+- [x] Delete that allow rule (via `/permissions` or by editing the file). **Done 2026-11-04:** two rules
+      removed from the file (Chris asked Claude to do it); no mention of the password variable is left in it.
+- [x] Decide whether to change the keystore and key passwords (`keytool -storepasswd` / `-keypasswd`).
       The signing key itself stays the same, so installed apps still accept updates.
+      **Decided 2026-11-04 (Chris): don't change them.**
 - [ ] Future release builds: read the password from an env file or prompt, never inline in a command.
 
 ~~**Blocking, Chris only, ~1 minute — at the laptop (added 2026-10-10)**~~ — **done 2026-10-12**: permission rule added, and `9c06539` deployed (fastapi 0.143, uvicorn 0.54, asyncpg 0.32, pytest 9.1; Renovate #10/#11 merged first after a python-jose CVE-ignore unblocked CI). Same session: server rebooted onto kernel 6.1.0-53, old kernels purged, journal/apt trimmed, and `council_ways` rebuilt (2.0 GB → 1.04 GB, 537,039 rows, backup in `~/dev/morow-backups/`). Free disk 248 MB → 1.45 GB. Original note: backend Renovate bumps (#3/#4/#7/#8/#9: fastapi 0.142, uvicorn 0.54, asyncpg 0.31, pytest 9.1) are merged and backend CI is green on `711adac`, but not deployed to production. Claude's SSH to the server is blocked by the auto-mode classifier; add the rule `Bash(ssh root@morow.2e0fru.uk *)` via `/permissions` (not available over Remote Control), then Claude runs `df` pre-flight → `deploy.sh` → health check. v0.8.21 (client) released 2026-10-10.
@@ -620,15 +622,27 @@ PRoW Open Data/UKBOTA.
   - [ ] **Option B: serve paths from our own database (agreed in principle 2026-10-27, after heavy jobs
     and a build).** Import PRoW-relevant ways from the Geofabrik Great Britain extract, so requests no
     longer depend on the public Overpass servers.
-    - [ ] Measure first, on the UM700 (one heavy job; not overnight, fan noise): download the GB extract
+    - [x] Measure first, on the UM700 (one heavy job; not overnight, fan noise): download the GB extract
       (~2 GB `.osm.pbf`), filter with osmium (footway/path/bridleway/track + PRoW designation tags), load
-      into a throwaway Postgres, and record the real table size.
+      into a throwaway Postgres, and record the real table size. **Done 2026-11-04**, Geofabrik extract of
+      2026-11-03 (2.2 GB), Postgres 15, no PostGIS. Same paths the live Overpass query returns: 2,252,945 ways,
+      933 MB table, **1,145 MB with primary key and GiST index**, `pg_dump -Fc` 182 MB. Adding
+      `highway=path|track`: 3,120,797 ways, 1,349 MB table, 275 MB dump (1,563 MB with a plain bbox index).
+      Well under the ~5 GB limit, so no disk change. Filtering: 10 min, 4.3 GB RAM, with CI running; load ~35 s;
+      GiST build 48 s. **Not checked:** the server's free disk today (read refused; 6.0 GB on 10-27) and speed
+      on the server's own disk.
     - [x] Chris: decide the disk upgrade at Mythic Beasts from that figure (was 4.8 GB disk, 1.3 GB free,
       database 1.05 GB, 1 GB RAM; rough guess 2–5 GB needed, so 10–20 GB to leave room). **Done 2026-10-27,
       ahead of the measurement:** upgraded to 10 GB, resized online (no reboot): 9.7 GB, 6.0 GB free. If the
       measured import needs more than ~5 GB, revisit.
     - [ ] Design: table + index, `/prow-ways` reads the database first, Overpass as fallback or not at all;
       how to refresh (weekly/monthly re-import on the UM700, small upload, not processed on the 1 GB server).
+      **Chris, 2026-11-04: import only the paths the app asks for today** (not `highway=path|track` as well).
+      Findings to design around: (a) a plain bbox btree like `council_ways` isn't used: every request read the
+      whole table (1.1 s for Corsham's 0.05° box); a GiST index on `box(point(min_lon,min_lat),point(max_lon,max_lat))`
+      took 10 ms in a 1 GB container, no PostGIS needed; (b) dense areas are heavy: central London's box is 19,504
+      ways, ~3.8 MB, 1.4 s, so it needs a limit or smaller box; (c) a refresh holds old and new copies at once,
+      about 2.3 GB; (d) filtering must stay on the UM700 (4.3 GB RAM; server has 1 GB).
     - [ ] Build, test, deploy, then recheck the 502 rate.
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
