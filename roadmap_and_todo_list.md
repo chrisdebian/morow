@@ -330,6 +330,7 @@ never deleting), not a queue to work through.
    can take his files, he could become a tester. **First steps:** (a) ask Andy which app he uses
    and for one or two sample GPX files (waits on Andy); (b) write a short plan: file picker, GPX
    parsing, how an imported walk is marked, and whether it goes to OSM (risk of duplicate traces).
+   **2026-11-05: Andy replied: MapMyWalk, 2 sample GPX files attached to his email (not yet saved or opened; no reply sent yet).**
    **Plan written and agreed 2026-11-03: `docs/gpx_import_plan.md`** (7 steps). Chris: past walks only (not planned
    routes); files without times refused; imports earn points and mark paths, labelled imported; no OSM upload in
    the first release; any date. **Next: step 1** (deleting a walk clears its paths), released on its own first.
