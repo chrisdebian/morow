@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Next: the design.**
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Next: build step 1, after v0.8.26.**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
@@ -636,7 +636,7 @@ PRoW Open Data/UKBOTA.
       database 1.05 GB, 1 GB RAM; rough guess 2–5 GB needed, so 10–20 GB to leave room). **Done 2026-10-27,
       ahead of the measurement:** upgraded to 10 GB, resized online (no reboot): 9.7 GB, 6.0 GB free. If the
       measured import needs more than ~5 GB, revisit.
-    - [ ] Design: table + index, `/prow-ways` reads the database first, Overpass as fallback or not at all;
+    - [x] Design: **agreed 2026-11-05: `docs/overpass_option_b_design.md`** (server disk rechecked 11-05: 6.0 GB free). Chris: refresh monthly, no Overpass inside Great Britain, limit of 25,000 ways per answer. Table + index, `/prow-ways` reads the database first, Overpass as fallback or not at all;
       how to refresh (weekly/monthly re-import on the UM700, small upload, not processed on the 1 GB server).
       **Chris, 2026-11-04: import only the paths the app asks for today** (not `highway=path|track` as well).
       Findings to design around: (a) a plain bbox btree like `council_ways` isn't used: every request read the
