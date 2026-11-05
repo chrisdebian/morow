@@ -99,6 +99,15 @@ void main() {
       () => walkRepository.addWalkedWayIds(any()),
     ).thenAnswer((_) async {});
     when(
+      () => walkRepository.recordWalkedWays(any(), any()),
+    ).thenAnswer((_) async {});
+    when(
+      () => walkRepository.pendingServerDeletes(),
+    ).thenAnswer((_) async => []);
+    when(
+      () => walkRepository.clearPendingServerDelete(any()),
+    ).thenAnswer((_) async {});
+    when(
       () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
     ).thenAnswer((_) async => 12345);
     walkedWaysRepository = MockWalkedWaysRepository();
@@ -2114,6 +2123,32 @@ void main() {
             distanceMetres: any(named: 'distanceMetres'),
           ),
         ).called(1);
+      },
+    );
+
+    testWidgets(
+      'a deleted walk is sent to the server, and kept for retry if that fails',
+      (tester) async {
+        when(
+          () => walkRepository.pendingServerDeletes(),
+        ).thenAnswer((_) async => ['gone', 'stuck']);
+        when(
+          () => walkedWaysRepository.deleteWalk('gone'),
+        ).thenAnswer((_) async => true);
+        when(
+          () => walkedWaysRepository.deleteWalk('stuck'),
+        ).thenAnswer((_) async => false);
+        when(
+          () => locationService.requestPermission(),
+        ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+        await tester.pumpWidget(MaterialApp(home: widget()));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => walkRepository.clearPendingServerDelete('gone'),
+        ).called(1);
+        verifyNever(() => walkRepository.clearPendingServerDelete('stuck'));
       },
     );
 

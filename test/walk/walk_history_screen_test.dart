@@ -389,7 +389,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Delete this walk?'), findsOneWidget);
-      verifyNever(() => repo.deleteWalk(any()));
+      verifyNever(() => repo.deleteWalkByUser(any()));
     });
 
     testWidgets(
@@ -433,9 +433,10 @@ void main() {
 
         expect(
           find.text(
-            'This removes it from your history on this device. It has '
-            'already been uploaded to OpenStreetMap, so its trace stays '
-            'there.',
+            'This removes it from your history and from MOROW. Its paths '
+            'come off your map, unless another walk covered them or an older '
+            'version of MOROW recorded it. It has already been uploaded to '
+            'OpenStreetMap, so its trace stays there.',
           ),
           findsOneWidget,
         );
@@ -456,7 +457,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(Dismissible), findsOneWidget);
-        verifyNever(() => repo.deleteWalk(any()));
+        verifyNever(() => repo.deleteWalkByUser(any()));
       },
     );
 
@@ -469,7 +470,7 @@ void main() {
           listCalls++;
           return listCalls == 1 ? [walk] : [];
         });
-        when(() => repo.deleteWalk(any())).thenAnswer((_) async {});
+        when(() => repo.deleteWalkByUser(any())).thenAnswer((_) async {});
 
         await tester.pumpWidget(_wrap(repo));
         await tester.pumpAndSettle();
@@ -479,7 +480,7 @@ void main() {
         await tester.tap(find.text('Delete'));
         await tester.pumpAndSettle();
 
-        verify(() => repo.deleteWalk('to-delete')).called(1);
+        verify(() => repo.deleteWalkByUser('to-delete')).called(1);
         expect(find.text('Walk deleted'), findsOneWidget);
         expect(find.text('No walks recorded yet.'), findsOneWidget);
       },

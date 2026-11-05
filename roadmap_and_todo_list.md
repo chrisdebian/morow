@@ -3256,7 +3256,7 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
       item above — fixing either one substantially covers the other's use case, so worth deciding
       together rather than building both independently.
 
-- [ ] **Deleting a walk leaves its paths marked as walked** *(found 2026-11-03, writing the GPX
+- [x] **Deleting a walk leaves its paths marked as walked** *(✔ 2026-11-05; found 2026-11-03, writing the GPX
       import plan)* — `deleteWalk()` removes the walk and its points only. The phone's
       `walked_ways` table has no walk link, and the server has no way to delete a walk
       (`POST /api/v1/walks` only), so the map keeps showing the deleted walk's paths as walked.

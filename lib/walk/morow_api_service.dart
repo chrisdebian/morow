@@ -142,4 +142,28 @@ class MorowApiService implements WalkedWaysRepository {
       return false;
     }
   }
+
+  @override
+  Future<bool> deleteWalk(String walkId) async {
+    try {
+      final jwt = await _getJwt();
+      if (jwt == null) return false;
+
+      final response = await _client
+          .delete(
+            Uri.parse('$_baseUrl/api/v1/walks/$walkId'),
+            headers: {'Authorization': 'Bearer $jwt'},
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 401) {
+        await _clearJwt();
+        return false;
+      }
+      // 404: most walks never reached the server (no paths matched, say).
+      return response.statusCode == 204 || response.statusCode == 404;
+    } on Exception {
+      return false;
+    }
+  }
 }

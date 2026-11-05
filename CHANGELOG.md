@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deleting a walk now takes its paths off your map and removes it from MOROW's server, along with the points it earned. A path stays marked if another walk also covered it. Walks recorded before this update can't unmark their paths on your phone. Their OpenStreetMap traces are not changed.
 - MOROW no longer tells you about an update before its download is ready. If a new release is still being published, or its file failed to upload, the app now offers the newest release you can actually download.
 
 ## [0.8.25] - 2026-10-31

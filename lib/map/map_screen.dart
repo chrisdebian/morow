@@ -331,9 +331,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     setState(() {
       _prowWays = ways;
       // Union, not replace: fetchWalkedWayIds() silently returns an empty
-      // set on any network/auth failure (see MorowApiService), and there's
-      // no "unwalk" operation, so a transient failure here should never
-      // erase previously known walked-way state.
+      // set on any network/auth failure (see MorowApiService), so a transient
+      // failure here should never erase previously known walked-way state.
+      // Deleting a walk is the one thing that removes paths: see
+      // _syncDeletedWalks.
       _walkedWayIds = {..._walkedWayIds, ...results.$2};
       _lastFetchCenter = center;
     });
@@ -803,7 +804,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       // WalkRepository.addWalkedWayIds). Backend submission failing (e.g. no
       // signal in the field, the normal case for PRoW walking) must not lose
       // this locally.
-      await _walkRepo.addWalkedWayIds(wayIds);
+      await _walkRepo.recordWalkedWays(walk.id, wayIds);
       if (mounted) {
         setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
       }
@@ -820,6 +821,38 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _openWalkHistory() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WalkHistoryScreen(
+          walkRepository: _walkRepo,
+          traceUploader: _traceUploader,
+          uploadCoordinator: _uploadCoordinator,
+        ),
+      ),
+    );
+    await _syncDeletedWalks();
+  }
+
+  /// Tells the server about walks the user has deleted, retrying any it
+  /// missed earlier, then rebuilds the walked paths on the map. Rebuilt rather
+  /// than unioned, since a deleted walk's paths have to come off.
+  Future<void> _syncDeletedWalks() async {
+    final pending = await _walkRepo.pendingServerDeletes();
+    if (pending.isEmpty) return;
+    for (final walkId in pending) {
+      if (await _walkedWaysRepo.deleteWalk(walkId)) {
+        await _walkRepo.clearPendingServerDelete(walkId);
+      }
+    }
+    final results = await (
+      _walkRepo.loadWalkedWayIds(),
+      _walkedWaysRepo.fetchWalkedWayIds(),
+    ).wait;
+    if (!mounted) return;
+    setState(() => _walkedWayIds = {...results.$1, ...results.$2});
+  }
+
   /// No-ops if a scan is already running -- see [_retryScanInFlight]'s docs
   /// for why this is needed on top of [_uploadCoordinator]'s per-walk lock.
   /// [trigger] identifies which caller started this scan (`cold_start` or
@@ -834,6 +867,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _retryScanInFlight = true;
     try {
       debugPrint('MapScreen: _retryPendingUploads triggered');
+      await _syncDeletedWalks();
       await _recoverInterruptedWalks();
       final walks = await _walkRepo.listWalks();
       // A walk still live in _walkRecorder has uploadStatus == pending (the
@@ -1015,15 +1049,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               ),
               PopupMenuItem<void>(
                 key: const Key('activity_history_menu_item'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => WalkHistoryScreen(
-                      walkRepository: _walkRepo,
-                      traceUploader: _traceUploader,
-                      uploadCoordinator: _uploadCoordinator,
-                    ),
-                  ),
-                ),
+                onTap: () => unawaited(_openWalkHistory()),
                 child: const ListTile(
                   leading: Icon(Icons.history),
                   title: Text('Activity history'),

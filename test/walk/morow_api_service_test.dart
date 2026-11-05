@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -202,6 +203,59 @@ void main() {
 
       final ids = await service.fetchWalkedWayIds();
       expect(ids, isEmpty);
+    });
+  });
+
+  group('deleteWalk', () {
+    Future<bool> deleteWithStatus(int status) async {
+      when(
+        () => storage.read(key: 'morow_jwt'),
+      ).thenAnswer((_) async => 'jwt');
+      when(
+        () => client.delete(any(), headers: any(named: 'headers')),
+      ).thenAnswer((_) async => http.Response('', status));
+      return service.deleteWalk('walk-1');
+    }
+
+    test('204 means deleted', () async {
+      expect(await deleteWithStatus(204), isTrue);
+      final uri =
+          verify(
+                () => client.delete(
+                  captureAny(),
+                  headers: any(named: 'headers'),
+                ),
+              ).captured.single
+              as Uri;
+      expect(uri.path, '/api/v1/walks/walk-1');
+    });
+
+    test('404 means nothing left to retry', () async {
+      expect(await deleteWithStatus(404), isTrue);
+    });
+
+    test('a server error is retried later', () async {
+      expect(await deleteWithStatus(500), isFalse);
+    });
+
+    test('405 from a server not yet updated is retried later', () async {
+      expect(await deleteWithStatus(405), isFalse);
+    });
+
+    test('no signal is retried later', () async {
+      when(
+        () => storage.read(key: 'morow_jwt'),
+      ).thenAnswer((_) async => 'jwt');
+      when(
+        () => client.delete(any(), headers: any(named: 'headers')),
+      ).thenThrow(const SocketException('no signal'));
+      expect(await service.deleteWalk('walk-1'), isFalse);
+    });
+
+    test('401 clears the stored token and is retried later', () async {
+      when(() => storage.delete(key: 'morow_jwt')).thenAnswer((_) async {});
+      expect(await deleteWithStatus(401), isFalse);
+      verify(() => storage.delete(key: 'morow_jwt')).called(1);
     });
   });
 

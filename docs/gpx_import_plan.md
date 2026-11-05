@@ -49,6 +49,8 @@ Each step is one small, separately tested change.
 
 ### Step 1 — Deleting a walk removes it from the map (needed first; helps recorded walks too)
 
+**Code done 2026-11-05, not yet released.** Needs the backend deployed.
+
 - Phone: link walked paths to the walk that walked them (a database upgrade, version 4 → 5:
   a table of walk ID + way ID). Deleting a walk removes its links; a path stays marked
   only if another walk also covered it.
@@ -117,4 +119,4 @@ discussed and not chosen.
    now (a "Reset my walked paths" button only if someone needs it).
 6. **Step 1 is released on its own first**, since it also fixes recorded walks.
 
-Next: step 1.
+Next: release step 1 (deploy the backend first), then step 2.

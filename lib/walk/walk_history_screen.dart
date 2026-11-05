@@ -95,7 +95,9 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
         title: const Text('Delete this walk?'),
         content: Text(
           walk.uploadStatus == UploadStatus.uploaded
-              ? 'This removes it from your history on this device. It has '
+              ? 'This removes it from your history and from MOROW. Its '
+                    'paths come off your map, unless another walk covered '
+                    'them or an older version of MOROW recorded it. It has '
                     'already been uploaded to OpenStreetMap, so its trace '
                     'stays there.'
               : 'This walk will be permanently removed from your history. '
@@ -117,7 +119,7 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
   }
 
   Future<void> _delete(Walk walk) async {
-    await widget.walkRepository.deleteWalk(walk.id);
+    await widget.walkRepository.deleteWalkByUser(walk.id);
     if (!mounted) return;
     setState(() {
       _walksFuture = widget.walkRepository.listWalks();

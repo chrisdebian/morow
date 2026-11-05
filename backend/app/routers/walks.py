@@ -1,5 +1,7 @@
+from uuid import UUID
+
 import asyncpg
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from ..database import get_pool
 from ..dependencies import get_current_user_id
@@ -127,3 +129,47 @@ async def submit_walk(
         total_points=total_points,
         breakdown=breakdown,
     )
+
+
+@router.delete("/walks/{walk_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_walk(
+    walk_id: UUID,
+    user_id: int = Depends(get_current_user_id),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> Response:
+    """Delete one of the current user's walks and undo its effect on the map.
+
+    Removes the walk, its walk_ways and its points_events (both cascade), and
+    lowers walk_count on each way it covered. A way left with no walks loses
+    its first/last walked details too. Another user's walk gets the same 404
+    as a walk that doesn't exist, so this can't be used to probe walk IDs.
+    """
+    async with pool.acquire() as conn, conn.transaction():
+        walk = await conn.fetchrow(
+            "SELECT walk_id FROM walks WHERE walk_id = $1 AND user_id = $2 FOR UPDATE",
+            walk_id,
+            user_id,
+        )
+        if walk is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+        way_rows = await conn.fetch(
+            "SELECT osm_way_id FROM walk_ways WHERE walk_id = $1",
+            walk_id,
+        )
+        await conn.execute("DELETE FROM walks WHERE walk_id = $1", walk_id)
+        await conn.execute(
+            """
+            UPDATE ways
+            SET walk_count = GREATEST(walk_count - 1, 0),
+                last_walked_at = CASE WHEN walk_count <= 1
+                                      THEN NULL ELSE last_walked_at END,
+                first_walked_at = CASE WHEN walk_count <= 1
+                                       THEN NULL ELSE first_walked_at END,
+                first_walked_by = CASE WHEN walk_count <= 1
+                                       THEN NULL ELSE first_walked_by END
+            WHERE osm_way_id = ANY($1::bigint[])
+            """,
+            [row["osm_way_id"] for row in way_rows],
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

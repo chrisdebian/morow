@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 // singleInstance: false keeps each call's in-memory database isolated -
@@ -314,6 +317,131 @@ void main() {
         expect(await repo.listWalks(), isEmpty);
       },
     );
+  });
+
+  group('deleting a walk clears its paths', () {
+    test('paths only this walk covered are removed', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.recordWalkedWays('1', [111, 222]);
+      expect(await repo.loadWalkedWayIds(), {111, 222});
+
+      await repo.deleteWalkByUser('1');
+
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+    });
+
+    test('a path another walk also covered stays marked', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.saveWalk(_completedWalk(id: '2'));
+      await repo.recordWalkedWays('1', [111, 222]);
+      await repo.recordWalkedWays('2', [222, 333]);
+
+      await repo.deleteWalkByUser('1');
+      expect(await repo.loadWalkedWayIds(), {222, 333});
+
+      await repo.deleteWalkByUser('2');
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+    });
+
+    test('a path restored from a backup stays marked', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.recordWalkedWays('1', [111, 222]);
+      await repo.addWalkedWayIds([222, 999]);
+
+      await repo.deleteWalkByUser('1');
+
+      expect(await repo.loadWalkedWayIds(), {222, 999});
+    });
+
+    test('recording paths for an already deleted walk does nothing', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.deleteWalkByUser('1');
+
+      await repo.recordWalkedWays('1', [111]);
+
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+    });
+
+    test('recording the same paths twice is safe', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.recordWalkedWays('1', [111]);
+      await repo.recordWalkedWays('1', [111]);
+
+      await repo.deleteWalkByUser('1');
+
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+    });
+
+    test('a user delete is queued for the server until cleared', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.deleteWalkByUser('1');
+      await repo.deleteWalkByUser('1');
+      expect(await repo.pendingServerDeletes(), ['1']);
+
+      await repo.clearPendingServerDelete('1');
+      expect(await repo.pendingServerDeletes(), isEmpty);
+    });
+
+    test('an internal delete is not queued for the server', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+      await repo.deleteWalk('1');
+      expect(await repo.pendingServerDeletes(), isEmpty);
+    });
+
+    test('upgrading from version 4 keeps existing paths marked', () async {
+      final dir = await Directory.systemTemp.createTemp('morow_v4_');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = p.join(dir.path, 'morow.db');
+      final old = await databaseFactoryFfiNoIsolate.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 4,
+          singleInstance: false,
+          onCreate: (db, _) async {
+            await db.execute(
+              'CREATE TABLE walks(id TEXT PRIMARY KEY, activity_type TEXT NOT '
+              'NULL, started_at INTEGER NOT NULL, ended_at INTEGER, '
+              'distance_metres REAL NOT NULL, upload_status TEXT NOT NULL '
+              "DEFAULT 'pending', osm_trace_id INTEGER)",
+            );
+            await db.execute(
+              'CREATE TABLE walk_points(id INTEGER PRIMARY KEY AUTOINCREMENT, '
+              'walk_id TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, '
+              'recorded_at INTEGER NOT NULL)',
+            );
+            await db.execute(
+              'CREATE TABLE walked_ways(osm_way_id INTEGER PRIMARY KEY, '
+              'recorded_at INTEGER NOT NULL)',
+            );
+            await db.insert('walked_ways', {
+              'osm_way_id': 111,
+              'recorded_at': 0,
+            });
+          },
+        ),
+      );
+      await old.close();
+
+      final repo = SqliteWalkRepository(
+        dbPath: path,
+        factory: databaseFactoryFfiNoIsolate,
+        singleInstance: false,
+      );
+      expect(await repo.loadWalkedWayIds(), {111});
+
+      await repo.saveWalk(_completedWalk());
+      await repo.recordWalkedWays('1', [111, 222]);
+      await repo.deleteWalkByUser('1');
+
+      expect(await repo.loadWalkedWayIds(), {111});
+    });
   });
 
   test('all activity types round-trip correctly', () async {

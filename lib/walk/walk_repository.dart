@@ -46,16 +46,32 @@ abstract interface class WalkRepository {
   /// launch with no points at all (killed before a single GPS fix arrived).
   Future<void> deleteWalk(String walkId);
 
+  /// The user chose to delete this walk: removes it as [deleteWalk] does, and
+  /// queues the same delete for MOROW's server (see [pendingServerDeletes]),
+  /// all in one write so a killed app can't do one without the other.
+  Future<void> deleteWalkByUser(String walkId);
+
+  /// Walks the user deleted that the server hasn't confirmed deleting yet.
+  Future<List<String>> pendingServerDeletes();
+
+  /// The server has confirmed the delete, so stop retrying it.
+  Future<void> clearPendingServerDelete(String walkId);
+
   /// Every OSM way ID confirmed as walked, persisted locally. This is the
   /// offline-durable record of "which ways have I not done yet" — unlike
   /// `WalkedWaysRepository.fetchWalkedWayIds`, which requires the backend
   /// and a network connection, this never depends on either.
   Future<Set<int>> loadWalkedWayIds();
 
-  /// Records [osmWayIds] as walked. Idempotent — re-recording an already
-  /// known way ID is a safe no-op, since there's no "unwalk" operation and
-  /// callers (e.g. a retried backup restore) may pass overlapping sets.
+  /// Records [osmWayIds] as walked with no link to any walk, which is what a
+  /// backup restore has to go on: these stay marked whichever walks are later
+  /// deleted. Idempotent, since a retried restore may pass overlapping sets.
   Future<void> addWalkedWayIds(Iterable<int> osmWayIds);
+
+  /// Records [osmWayIds] as walked by [walkId], so deleting that walk removes
+  /// them again unless something else also marked them. Does nothing if the
+  /// walk has already been deleted (e.g. while its upload was finishing).
+  Future<void> recordWalkedWays(String walkId, Iterable<int> osmWayIds);
 }
 
 class SqliteWalkRepository implements WalkRepository {
@@ -96,9 +112,12 @@ class SqliteWalkRepository implements WalkRepository {
     _db = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 4,
+        version: 5,
         singleInstance: _singleInstance,
-        onCreate: (db, _) => _createSchema(db),
+        onCreate: (db, _) async {
+          await _createSchema(db);
+          await _addWalkLinks(db);
+        },
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 2) {
             await db.execute(
@@ -113,6 +132,9 @@ class SqliteWalkRepository implements WalkRepository {
             await db.execute(
               'ALTER TABLE walks ADD COLUMN osm_trace_id INTEGER',
             );
+          }
+          if (oldVersion < 5) {
+            await _addWalkLinks(db);
           }
         },
       ),
@@ -148,6 +170,26 @@ class SqliteWalkRepository implements WalkRepository {
       'CREATE TABLE IF NOT EXISTS walked_ways('
       ' osm_way_id INTEGER PRIMARY KEY,'
       ' recorded_at INTEGER NOT NULL)',
+    );
+  }
+
+  /// Links walked paths to the walks that walked them. Paths already recorded
+  /// have no known walk, so they're marked `permanent` and stay marked: an old
+  /// walk's delete can't unmark them, and neither can deleting a newer walk
+  /// that happens to cover the same path.
+  Future<void> _addWalkLinks(Database db) async {
+    await db.execute(
+      'ALTER TABLE walked_ways ADD COLUMN permanent INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute('UPDATE walked_ways SET permanent = 1');
+    await db.execute(
+      'CREATE TABLE walk_way_links('
+      ' walk_id TEXT NOT NULL,'
+      ' osm_way_id INTEGER NOT NULL,'
+      ' PRIMARY KEY (walk_id, osm_way_id))',
+    );
+    await db.execute(
+      'CREATE TABLE pending_walk_deletes(walk_id TEXT PRIMARY KEY)',
     );
   }
 
@@ -220,14 +262,54 @@ class SqliteWalkRepository implements WalkRepository {
   @override
   Future<void> deleteWalk(String walkId) async {
     final db = await _getDb();
+    await db.transaction((txn) => _deleteWalkRows(txn, walkId));
+  }
+
+  @override
+  Future<void> deleteWalkByUser(String walkId) async {
+    final db = await _getDb();
     await db.transaction((txn) async {
-      await txn.delete(
-        'walk_points',
-        where: 'walk_id = ?',
-        whereArgs: [walkId],
-      );
-      await txn.delete('walks', where: 'id = ?', whereArgs: [walkId]);
+      await _deleteWalkRows(txn, walkId);
+      await txn.insert('pending_walk_deletes', {
+        'walk_id': walkId,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     });
+  }
+
+  Future<void> _deleteWalkRows(Transaction txn, String walkId) async {
+    await txn.delete(
+      'walk_points',
+      where: 'walk_id = ?',
+      whereArgs: [walkId],
+    );
+    await txn.delete('walks', where: 'id = ?', whereArgs: [walkId]);
+    await txn.delete(
+      'walk_way_links',
+      where: 'walk_id = ?',
+      whereArgs: [walkId],
+    );
+    await txn.rawDelete(
+      'DELETE FROM walked_ways WHERE permanent = 0 AND NOT EXISTS '
+      '(SELECT 1 FROM walk_way_links l '
+      'WHERE l.osm_way_id = walked_ways.osm_way_id)',
+    );
+  }
+
+  @override
+  Future<List<String>> pendingServerDeletes() async {
+    final db = await _getDb();
+    final rows = await db.query('pending_walk_deletes');
+    return [for (final row in rows) row['walk_id']! as String];
+  }
+
+  @override
+  Future<void> clearPendingServerDelete(String walkId) async {
+    final db = await _getDb();
+    await db.delete(
+      'pending_walk_deletes',
+      where: 'walk_id = ?',
+      whereArgs: [walkId],
+    );
   }
 
   @override
@@ -316,12 +398,45 @@ class SqliteWalkRepository implements WalkRepository {
     final now = DateTime.now().millisecondsSinceEpoch;
     final batch = db.batch();
     for (final wayId in osmWayIds) {
-      batch.insert(
-        'walked_ways',
-        {'osm_way_id': wayId, 'recorded_at': now},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+      batch
+        ..insert(
+          'walked_ways',
+          {'osm_way_id': wayId, 'recorded_at': now, 'permanent': 1},
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        )
+        ..update(
+          'walked_ways',
+          {'permanent': 1},
+          where: 'osm_way_id = ?',
+          whereArgs: [wayId],
+        );
     }
     await batch.commit(noResult: true);
+  }
+
+  @override
+  Future<void> recordWalkedWays(String walkId, Iterable<int> osmWayIds) async {
+    if (osmWayIds.isEmpty) return;
+    final db = await _getDb();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      final walk = await txn.query(
+        'walks',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [walkId],
+      );
+      if (walk.isEmpty) return;
+      for (final wayId in osmWayIds) {
+        await txn.insert('walked_ways', {
+          'osm_way_id': wayId,
+          'recorded_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        await txn.insert('walk_way_links', {
+          'walk_id': walkId,
+          'osm_way_id': wayId,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+    });
   }
 }

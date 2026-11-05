@@ -209,3 +209,42 @@ async def test_submit_walk_zero_distance_way_excluded_from_breakdown(
     data = resp.json()
     assert data["total_points"] == 0
     assert data["breakdown"] == []
+
+
+# ---------------------------------------------------------------------------
+# DELETE /api/v1/walks/{walk_id}
+# ---------------------------------------------------------------------------
+
+_WALK_ID = "11111111-1111-1111-1111-111111111111"
+
+
+@pytest.mark.asyncio
+async def test_delete_walk_no_token_returns_401(client: AsyncClient) -> None:
+    resp = await client.delete(f"{WALKS_URL}/{_WALK_ID}")
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_delete_walk_not_found_or_not_owner_returns_404(
+    client: AsyncClient,
+) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(fetchrow_result=None)
+    resp = await client.delete(f"{WALKS_URL}/{_WALK_ID}", headers=_auth())
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_walk_success_returns_204(client: AsyncClient) -> None:
+    app.dependency_overrides[get_pool] = lambda: _FakePool(
+        fetchrow_result={"walk_id": _WALK_ID},
+        fetch_result=[{"osm_way_id": 1001}],
+    )
+    resp = await client.delete(f"{WALKS_URL}/{_WALK_ID}", headers=_auth())
+    assert resp.status_code == 204
+    assert resp.content == b""
+
+
+@pytest.mark.asyncio
+async def test_delete_walk_bad_id_returns_422(client: AsyncClient) -> None:
+    resp = await client.delete(f"{WALKS_URL}/not-a-uuid", headers=_auth())
+    assert resp.status_code == 422

@@ -10,4 +10,9 @@ abstract interface class WalkedWaysRepository {
   /// backend. Returns true on success. [matches] should already be
   /// filtered to confirmed ways only — see [WayMatcher.match].
   Future<bool> submitWalk(Walk walk, List<WayMatch> matches);
+
+  /// Asks the MOROW backend to delete a walk. Returns true once there's
+  /// nothing left to retry, including when the server never had the walk.
+  /// Returns false if it should be tried again later (no signal, say).
+  Future<bool> deleteWalk(String walkId);
 }
