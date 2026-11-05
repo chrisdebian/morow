@@ -330,10 +330,10 @@ never deleting), not a queue to work through.
    can take his files, he could become a tester. **First steps:** (a) ask Andy which app he uses
    and for one or two sample GPX files (waits on Andy); (b) write a short plan: file picker, GPX
    parsing, how an imported walk is marked, and whether it goes to OSM (risk of duplicate traces).
-   **2026-11-05: Andy replied: MapMyWalk, 2 sample GPX files attached to his email (not yet saved or opened; no reply sent yet).**
+   **2026-11-05: Andy replied: MapMyWalk, 2 sample GPX files. Neither has times, so the plan's rule would refuse them. Asked him whether MapMyWalk can save times; decide after his answer.**
    **Plan written and agreed 2026-11-03: `docs/gpx_import_plan.md`** (7 steps). Chris: past walks only (not planned
    routes); files without times refused; imports earn points and mark paths, labelled imported; no OSM upload in
-   the first release; any date. **Next: step 1** (deleting a walk clears its paths), released on its own first.
+   the first release; any date. **Step 1** (deleting a walk clears its paths) **code done 2026-11-05 (`f017bc0`). Next: deploy the backend, test on the Pixel, release on its own as v0.8.26.**
    **Must have (Chris, 2026-11-03): the user can delete an imported walk whenever they want, and
    it then disappears from the map.** A file imported by mistake must never be stuck there for
    good. Today, swipe-to-delete in Activity removes only the local record; an uploaded OSM trace
