@@ -3240,6 +3240,12 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 **No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
 
+### deploy.sh gives a false health check warning (found 2026-11-06)
+
+`backend/deploy/deploy.sh` checks `/health` once, 2 seconds after restarting the service, but the
+workers take about 2 seconds to finish starting. On 2026-11-06 it printed "health check failed"
+and exited 1 although the deploy had worked. Fix: retry the check for up to about 30 seconds.
+
 ### Walk history has no delete function (found 2026-08-31, capturing README screenshots)
 
 - [x] **No way to remove a walk from Activity history at all** (✔ 2026-09-03) — added
