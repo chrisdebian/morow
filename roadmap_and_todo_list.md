@@ -317,7 +317,7 @@ never deleting), not a queue to work through.
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
-7a. **Choose which tracks go to OSM: tick, then upload (added 2026-11-07, Chris):** see the first entry under "Critical — Known Bugs". Design with item 7, as they overlap. Not scheduled yet.
+7a. **Choose which traces go to OSM: tick, then upload (added 2026-11-07, Chris):** see the first entry under "Critical — Known Bugs". Design with item 7, as they overlap. Not scheduled yet.
 8. ~~**Auto-prune old release APKs in `release.yml` (added 2026-11-02, Chris: do in the next few days).**~~ **Done 2026-11-03:** `tool/prune_release_apks.py` (copied from PILLARPOINT) runs before "Upload APK asset"; `release-keep-forever.txt` added (empty); the create step now reuses an existing release for the tag instead of always POSTing; `update_checker.dart` asks for 10 releases and takes the newest non-draft one with an `.apk` attached (3 new tests). Dry run 2026-11-03: nothing to prune (APKs on v0.8.21–v0.8.25); v0.8.26 will drop v0.8.21's APK. First real run is the next release: check its log.
    Copy PILLARPOINT's `tool/prune_release_apks.py` (its commit `8e56d0d`) and run it as a step just
    before "Upload APK asset" with `--repo morow/morow --keep 5 --current-tag <tag>`; add a
@@ -509,7 +509,7 @@ PRoW Open Data/UKBOTA.
         intentional (drives PRoW preservation) but may frustrate users with no access to
         rare paths. Monitor in user feedback post-launch.
 - [x] OSM contribution method — **combination approach** (✔ 2026-05-21)
-      - **Under review 2026-11-07 (Chris):** may change to the user ticking tracks to upload; see "Critical — Known Bugs".
+      - **Under review 2026-11-07 (Chris):** may change to the user ticking traces to upload; see "Critical — Known Bugs".
       - Every walk automatically uploads a GPX trace to OSM via the Traces API (baseline; no
         mapping knowledge required from the user; contributes evidence immediately).
       - Phase 4 layers in StreetComplete-style prompted tasks for users who want to do more
@@ -561,20 +561,20 @@ PRoW Open Data/UKBOTA.
 
 ### Critical — Known Bugs
 
-- [ ] **Choose which tracks go to OSM: tick them, then upload (logged 2026-11-07, Chris).** Today every
-  finished track uploads to OSM automatically, and failed uploads retry by themselves. Chris doesn't
+- [ ] **Choose which traces go to OSM: tick them, then upload (logged 2026-11-07, Chris).** Today every
+  finished recording uploads to OSM automatically, and failed uploads retry by themselves. Chris doesn't
   necessarily want that. **Not built; design to agree first.**
-  **Why it matters:** captured tracks sometimes lose GPS and become inaccurate. The user should be able to
-  look at a track and choose not to send it, so bad traces never reach OSM's public GPS data in the first place.
+  **Why it matters:** recordings sometimes lose GPS and become inaccurate. The user should be able to
+  look at a recording and choose not to send it, so bad traces never reach OSM's public GPS data in the first place.
   **What we want:**
-  1. Tracks not yet uploaded can be selected (ticked), then uploaded together.
-  2. Only ticked tracks upload. No automatic upload of anything else.
-  3. Tracks already uploaded aren't affected and can't be selected.
+  1. Traces not yet uploaded can be selected (ticked), then uploaded together.
+  2. Only ticked traces upload. No automatic upload of anything else.
+  3. Traces already uploaded aren't affected and can't be selected.
   **To decide:** whether this replaces automatic upload for everyone or is a setting, and which is the default;
-  what happens to tracks already waiting when the update arrives; how the automatic retry changes (see
+  what happens to traces already waiting when the update arrives; how the automatic retry changes (see
   `upload_coordinator.dart`; the duplicate-upload race shows this flow is delicate); how it fits with the GPS-loss
-  check in the next item (a suspect track could simply start unticked). This changes the settled decision "every
-  walk automatically uploads a GPX trace to OSM" (Part 1), and MOROW's message, which could become "every uploaded track helps OSM" (Chris, 2026-11-07: say "track", not "walk", as MOROW isn't only for walkers).
+  check in the next item (a suspect trace could simply start unticked). This changes the settled decision "every
+  walk automatically uploads a GPX trace to OSM" (Part 1), and MOROW's message, which could become "every uploaded trace helps OSM" (Chris, 2026-11-07: not "walk", as MOROW isn't only for walkers; "trace" is OSM's own word).
 
 - [ ] **Investigate: GPS loss can turn a walk into a straight line, which then goes to OSM (logged 2026-10-28,
   Chris).** Now and then the GPS signal drops out, and the finished track is a straight line from the
@@ -2594,9 +2594,9 @@ This phase is explicitly committed to; these users are equal citizens in MOROW's
 - [ ] **Say walk, ride or drive to match the activity (added 2026-11-07, Chris).** The app says "walk"
       nearly everywhere, whichever activity the user chose.
       **Why:** MOROW isn't only for walkers, and "No walks recorded yet" reads wrong to a cyclist or 4×4 driver.
-      **Wording:** Walker = walk; Cyclist and Horse rider = ride; 4×4 / Byway = drive. Use a neutral word
-      such as "track" where no single activity applies, e.g. a history list holding several kinds, or the
-      README and other general text.
+      **Wording:** Walker = walk; Cyclist and Horse rider = ride; 4×4 / Byway = drive. Use "recording" where no
+      single activity applies, e.g. a history list holding several kinds, or the README and other general text.
+      Use "trace" for anything about OSM. Avoid "track" as the neutral word: in OSM, `highway=track` is a physical way.
       **Steps:** list every user-visible use of "walk" (about 37 code strings on a rough search, plus the README
       and What's New); extend the existing `ActivityType.recordingVerb` approach; update tests. Display text only:
       keep internal names such as `Walk` and backend values. Decide wording for wheelchair users when that type is added.
