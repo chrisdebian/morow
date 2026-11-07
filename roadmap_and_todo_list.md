@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-10-31 (**v0.8.25 released**: duplicate-upload fix `95c1ba6` + the Overpass cache fix `3580aa4`, already live on the backend). Earlier, 2026-10-26 (**Overpass cache fix DEPLOYED** (`3580aa4`): grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-11-07 — tick-then-upload item added (Chris). Earlier, 2026-11-06 — main pushed, backend deployed to 9dedff2 (delete endpoint live); debug build crash found, not fixed; deploy.sh false warning logged. Earlier: 2026-10-31 (**v0.8.25 released**: duplicate-upload fix `95c1ba6` + the Overpass cache fix `3580aa4`, already live on the backend). Earlier, 2026-10-26 (**Overpass cache fix DEPLOYED** (`3580aa4`): grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -317,6 +317,7 @@ never deleting), not a queue to work through.
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
+7a. **Choose which tracks go to OSM: tick, then upload (added 2026-11-07, Chris):** see the first entry under "Critical — Known Bugs". Design with item 7, as they overlap. Not scheduled yet.
 8. ~~**Auto-prune old release APKs in `release.yml` (added 2026-11-02, Chris: do in the next few days).**~~ **Done 2026-11-03:** `tool/prune_release_apks.py` (copied from PILLARPOINT) runs before "Upload APK asset"; `release-keep-forever.txt` added (empty); the create step now reuses an existing release for the tag instead of always POSTing; `update_checker.dart` asks for 10 releases and takes the newest non-draft one with an `.apk` attached (3 new tests). Dry run 2026-11-03: nothing to prune (APKs on v0.8.21–v0.8.25); v0.8.26 will drop v0.8.21's APK. First real run is the next release: check its log.
    Copy PILLARPOINT's `tool/prune_release_apks.py` (its commit `8e56d0d`) and run it as a step just
    before "Upload APK asset" with `--repo morow/morow --keep 5 --current-tag <tag>`; add a
@@ -508,6 +509,7 @@ PRoW Open Data/UKBOTA.
         intentional (drives PRoW preservation) but may frustrate users with no access to
         rare paths. Monitor in user feedback post-launch.
 - [x] OSM contribution method — **combination approach** (✔ 2026-05-21)
+      - **Under review 2026-11-07 (Chris):** may change to the user ticking tracks to upload; see "Critical — Known Bugs".
       - Every walk automatically uploads a GPX trace to OSM via the Traces API (baseline; no
         mapping knowledge required from the user; contributes evidence immediately).
       - Phase 4 layers in StreetComplete-style prompted tasks for users who want to do more
@@ -558,6 +560,21 @@ PRoW Open Data/UKBOTA.
 ## Part 3 — Open Work
 
 ### Critical — Known Bugs
+
+- [ ] **Choose which tracks go to OSM: tick them, then upload (logged 2026-11-07, Chris).** Today every
+  finished track uploads to OSM automatically, and failed uploads retry by themselves. Chris doesn't
+  necessarily want that. **Not built; design to agree first.**
+  **Why it matters:** captured tracks sometimes lose GPS and become inaccurate. The user should be able to
+  look at a track and choose not to send it, so bad traces never reach OSM's public GPS data in the first place.
+  **What we want:**
+  1. Tracks not yet uploaded can be selected (ticked), then uploaded together.
+  2. Only ticked tracks upload. No automatic upload of anything else.
+  3. Tracks already uploaded aren't affected and can't be selected.
+  **To decide:** whether this replaces automatic upload for everyone or is a setting, and which is the default;
+  what happens to tracks already waiting when the update arrives; how the automatic retry changes (see
+  `upload_coordinator.dart`; the duplicate-upload race shows this flow is delicate); how it fits with the GPS-loss
+  check in the next item (a suspect track could simply start unticked). This changes the settled decision "every
+  walk automatically uploads a GPX trace to OSM" (Part 1), and MOROW's message, which could become "every uploaded track helps OSM" (Chris, 2026-11-07: say "track", not "walk", as MOROW isn't only for walkers).
 
 - [ ] **Investigate: GPS loss can turn a walk into a straight line, which then goes to OSM (logged 2026-10-28,
   Chris).** Now and then the GPS signal drops out, and the finished track is a straight line from the
