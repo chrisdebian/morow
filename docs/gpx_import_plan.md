@@ -68,10 +68,11 @@ Each step is one small, separately tested change.
 
 ### Step 3 — Read a GPX file (pure Dart, no screens)
 
-- A `GpxReader` that turns a GPX file into points with times, using the `xml` package.
-- Reads tracks (`<trk>` / `<trkseg>` / `<trkpt>`). Each point needs a time.
-- Rejects, with a plain message, files that aren't GPX, files with no track points, and
-  files with no times (a *planned* route isn't evidence of a walk). See decision 1.
+- A `GpxReader` that turns a GPX file into points, with times where the file has them,
+  using the `xml` package.
+- Reads tracks (`<trk>` / `<trkseg>` / `<trkpt>`). Times are optional (MapMyWalk files
+  have none). See decision 1.
+- Rejects, with a plain message, files that aren't GPX and files with no track points.
 - Tests use small sample files, and later Andy's real ones.
 
 ### Step 4 — Import screen
@@ -79,6 +80,9 @@ Each step is one small, separately tested change.
 - A new "Import a walk (GPX file)" entry (in Activity, next to the history list).
 - Pick a file → show a preview: date, start time, distance, duration and the route on a
   small map → choose the activity type → **Import**.
+- If the file has no times, the preview asks "This file has no date. When did you walk
+  it?" The date is required; start time and duration are left blank. The walk is labelled
+  "Imported, date entered by you" (decision 1).
 - The walk is saved with a new **source** field (`recorded` / `imported`), shown as
   "Imported" in the history list, dated from the file (not the day of import).
 - It is saved with a new status that means "not for OSM", so the retry scan never uploads
@@ -110,7 +114,12 @@ This feature imports **past walks** recorded in another app (what Andy asked for
 planned routes. A planned-route feature (show a route you want to walk on the map) was
 discussed and not chosen.
 
-1. **Files with no times are refused** — without times a file can't show a walk happened.
+1. **Files with no times are accepted; the user must enter the walk's date** (changed
+   2026-11-08, Chris; was "refused"). Andy Fellows confirmed 11-08 that MapMyWalk can't
+   save dates or times, so refusing would shut out every MapMyWalk user. The date matters
+   most for evidence; the walk is labelled "Imported, date entered by you" so it's never
+   mistaken for a GPS-dated walk. Open question to Andy: are his `route…` files walks he
+   did, or planned routes?
 2. **Imported walks earn points and mark paths as walked**, the same as recorded walks,
    but are marked as imported on the server so stats can tell them apart.
 3. **No OSM upload for imports in the first release** — step 6 is left for later.
