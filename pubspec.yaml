@@ -17,7 +17,7 @@ dependencies:
   flutter_web_auth_2: ^5.0.2
   geolocator: ^14.0.0
   http: ^1.6.0
-  latlong2: ^0.9.1
+  latlong2: ^0.10.0
   package_info_plus: ^9.0.1
   path: ^1.9.1
   saf_stream: ^3.1.0
