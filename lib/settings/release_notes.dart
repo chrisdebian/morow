@@ -26,6 +26,10 @@ const Map<String, List<String>> releaseNotes = {
     'A WALK OR DRIVE IS NO LONGER UPLOADED TO OPENSTREETMAP TWICE',
     '"COULDN\'T LOAD PATH DATA" SHOULD APPEAR MUCH LESS OFTEN',
   ],
+  '0.8.26': [
+    'DELETING A WALK NOW TAKES ITS PATHS OFF YOUR MAP',
+    'UPDATE BANNER ONLY SHOWS ONCE THE NEW VERSION IS READY TO DOWNLOAD',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.

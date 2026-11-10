@@ -128,4 +128,4 @@ discussed and not chosen.
    now (a "Reset my walked paths" button only if someone needs it).
 6. **Step 1 is released on its own first**, since it also fixes recorded walks.
 
-Next: release step 1 (deploy the backend first), then step 2.
+Step 1 released in v0.8.26 (2026-11-10; backend deployed 2026-11-06). Next: step 2.
