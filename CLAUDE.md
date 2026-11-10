@@ -69,6 +69,22 @@ sys.exit(0 if pct >= 75 else 1)
 "
 ```
 
+## Gotchas (learned the hard way)
+
+- **Backend tests:** venv at `backend/.venv`; run `.venv/bin/python -m pytest tests/ -v` from
+  `backend/`. `get_settings()` uses `lru_cache`, so set env vars in `conftest.py` before the app
+  is imported.
+- **Flutter is pinned** in `.flutter-version`; CI and release builds read it. Don't
+  `flutter upgrade` the local SDK casually. Bump the file deliberately, test, commit.
+- **Strange build failures: suspect the Gradle cache first.** Twice a corrupt cached jar caused
+  them (xercesImpl 2026-09-13; Flutter's arm64 debug engine 2026-11-08, which made the debug APK
+  crash at launch). Check the cached jar with `unzip -t`; delete the bad folder, run
+  `./gradlew --stop`, `flutter clean`, rebuild.
+- **Swapping debug and release builds on the test phone wipes walk history** (uninstall needed:
+  different signature). Warn before doing it mid field-test, or export walks first.
+- **`adb shell run-as org.morow.morow` only works on a debug build**, so on-device diagnostics
+  can't be read from a release install without the wipe above.
+
 ## Repository Layout
 
 ```

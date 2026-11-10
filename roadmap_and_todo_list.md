@@ -566,6 +566,13 @@ PRoW Open Data/UKBOTA.
 
 ### Critical — Known Bugs
 
+- [ ] **A walk showed as 4×4 in Activities (logged 2026-10-20, Chris; retest still to do).** Chris
+  had changed Settings to 4×4 *after* the walk. The code (`walk_recorder`, `walk_history_screen`)
+  stores the type when recording starts and never relabels, so either the setting was already 4×4
+  at the start, or old walks are being relabelled somehow. **Test:** record a short walk as Walker,
+  change the setting to 4×4, and check whether the walk's label changes. (Moved here from Claude's
+  memory notes on 2026-11-10.)
+
 - [ ] **Choose which traces go to OSM: tick them, then upload (logged 2026-11-07, Chris).** Today every
   finished recording uploads to OSM automatically, and failed uploads retry by themselves. Chris doesn't
   necessarily want that. **Not built; design to agree first.**
