@@ -2832,6 +2832,15 @@ Goal: App available to a wider audience; community contribution enabled.
 
 These are worth keeping but not yet prioritised:
 
+- **Plan a circular walk over paths you haven't walked yet, and export it as GPX** *(noted 2026-11-11, from
+  Chris's "App idea" emails of 11-10/11-11)* — **Why (from Chris's email; Chris to confirm):** so people can work
+  through every footpath in an area (e.g. an OS Explorer sheet, like 156 Chippenham & Bradford-on-Avon, or
+  "everything within 15 miles of here") without having to plan each walk by hand. **Ideas in the email:** pick a
+  distance range (e.g. 4–7 miles); optional maximum distance from your current location; circular route; GPX export;
+  map-sheet boundaries optional (a radius is more natural). **His open question, "how do we track the routes a user
+  has already walked?":** MOROW already records which paths you've walked (walk logging + GPX import mark paths), so
+  that part exists; the new work is the route planner. Needs a written Why agreed before any design.
+
 - **Keep the map centred on you as you move, with an on/off switch** *(noted 2026-11-03, Chris's
   reminder email)* — **Why:** when you're out, the blue dot can drift off the edge of the screen
   and you have to keep tapping recentre. **What the code does today (checked 2026-11-03):** the map
