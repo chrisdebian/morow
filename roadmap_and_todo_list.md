@@ -684,6 +684,15 @@ PRoW Open Data/UKBOTA.
       the 502 rate).
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
+  - [ ] **Later, after steps 3–6: keep the last good path data on the phone** *(added 2026-11-13, Chris; idea
+    borrowed from PillarPoint's T:UK licence setting, which is saved on the phone and never wiped by a failed fetch)*.
+    Today `ProwService.fetchNearby` returns nothing on any failure, so the map shows "Couldn't load path data"
+    even for an area viewed minutes earlier. Save each `/prow-ways` answer by grid box (same snapping as the
+    backend's cache keys); on a failed request, show the saved copy instead. Needs a size limit (drop oldest
+    boxes first) and a "Paths last updated <date>" note so stale data isn't mistaken for current.
+    **Why:** on a walk with poor signal, or while MOROW's server can't be reached, the paths around you still
+    show if you've looked at that area before, instead of an empty map. Doesn't help with areas never viewed;
+    the own path-data copy (steps 3–6 above) is the real fix for the server failures.
 
 - [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
   Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed
