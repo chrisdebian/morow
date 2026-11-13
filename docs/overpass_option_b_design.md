@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Step 1 done 2026-11-13 (migration `0005_osm_ways`). Next: step 2.
+Status: **agreed by Chris, 2026-11-05.** Steps 1 and 2 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`). Next: step 3.
 
 ## Why
 
@@ -40,7 +40,10 @@ A new table, `osm_ways` (added by a migration):
   not used in the measurement (1.1 s against 10 ms). PostGIS is not needed.
 
 The throwaway measuring scripts weren't kept, so step 2 must confirm that this exact layout
-still comes to about 1.15 GB.
+still comes to about 1.15 GB. **Step 2 (2026-11-13, extract of 2026-11-12): 2,258,248 ways, 1,330 MB with
+indexes, dump 177 MB, 7 min 22 s, 4.2 GB RAM.** Larger than measured because `geometry` holds
+Overpass's `{lat, lon}` objects (752 MB). Disk: about 4.7 GB free once loaded, about 3.2 GB at the
+peak of a refresh, before WAL.
 
 ### 2. What goes in it
 

@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Step 1 (empty table + index, migration 0005) done 2026-11-13. Next: step 2 (filter + dump on the UM700, daytime only).**
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13. Next: step 3 (`/prow-ways` reads the table).**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
@@ -676,8 +676,12 @@ PRoW Open Data/UKBOTA.
     - [x] Step 1: migration `0005_osm_ways` (empty `osm_ways` table + GiST box index). **Done 2026-11-13:**
       upgrade, downgrade and upgrade again on the dev database; the planner uses the GiST index for a box query;
       166 backend tests pass. Reaches the server with the next `deploy.sh`; changes nothing for users.
-    - [ ] Steps 2–6 of the design (filter + dump on the UM700, `/prow-ways` reads the table, refresh script,
-      deploy + first load, recheck the 502 rate).
+    - [x] Step 2: `backend/scripts/build_osm_ways_dump.py` (own venv `backend/scripts/.venv-osm`: osmium + psycopg).
+      **Done 2026-11-13**, extract of 2026-11-12: 2,258,248 ways, none missing a point; **1,330 MB** with indexes
+      (heap 1,116 MB, GiST 163 MB, key 48 MB), dump 177 MB; 7 min 22 s, peak 4.2 GB RAM. Bigger than 11-04's
+      1,145 MB because geometry is stored as Overpass's `{lat, lon}` objects (752 MB of it). Corsham box: 422 ways, 4 ms.
+    - [ ] Steps 3–6 of the design (`/prow-ways` reads the table, refresh script, deploy + first load, recheck
+      the 502 rate).
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
 
