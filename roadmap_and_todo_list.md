@@ -680,8 +680,13 @@ PRoW Open Data/UKBOTA.
       **Done 2026-11-13**, extract of 2026-11-12: 2,258,248 ways, none missing a point; **1,330 MB** with indexes
       (heap 1,116 MB, GiST 163 MB, key 48 MB), dump 177 MB; 7 min 22 s, peak 4.2 GB RAM. Bigger than 11-04's
       1,145 MB because geometry is stored as Overpass's `{lat, lon}` objects (752 MB of it). Corsham box: 422 ways, 4 ms.
-    - [ ] Steps 3–6 of the design (`/prow-ways` reads the table, refresh script, deploy + first load, recheck
-      the 502 rate).
+    - [x] Step 3: `/prow-ways` answers from `osm_ways` inside Great Britain (`services/osm_ways_service.py`).
+      **Done 2026-11-13.** Falls back to Overpass outside the area, before the first load, or if the database
+      can't be read. Boundary checked against the step 2 data: Scilly and Shetland in; Northern Ireland, the
+      Isle of Man (not in the Geofabrik GB extract) and the Channel Islands out. Real data on the UM700:
+      Corsham 542 ways in 29 ms; an app-sized central London box 12,265 ways, 3.8 MB, 0.12 s. 184 backend tests
+      (one runs the SQL on a real Postgres when `MOROW_TEST_PG_DSN` is set). Changes nothing until the first load.
+    - [ ] Steps 4–6 of the design (refresh script, deploy + first load, recheck the 502 rate).
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
   - [ ] **Later, after steps 3–6: keep the last good path data on the phone** *(added 2026-11-13, Chris; idea

@@ -87,6 +87,17 @@ def test_build_query_requests_geometry_and_json_output() -> None:
     assert "out geom;" in query
 
 
+@pytest.fixture(autouse=True)
+def _overpass_route_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    # These tests cover the Overpass route; the osm_ways table route has its
+    # own tests (test_osm_ways_service.py). Without this, its clock and
+    # database reads would interfere with the faked clock here.
+    async def no_table(*box: float) -> None:
+        return None
+
+    monkeypatch.setattr(overpass_service, "answer_from_table", no_table)
+
+
 def _posted_urls(client: MagicMock) -> list[str]:
     return [call.args[0] for call in client.post.await_args_list]
 

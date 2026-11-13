@@ -50,6 +50,7 @@ from fastapi import HTTPException, status
 
 from ..config import get_settings
 from ..database import get_pool
+from .osm_ways_service import answer_from_table
 
 logger = logging.getLogger(__name__)
 
@@ -219,6 +220,15 @@ async def fetch_prow_ways(
             cached = _cache.get(cache_key)
     if cached is not None and now - cached[0] < _CACHE_FRESH_SECONDS:
         return cached[1]
+
+    # Inside Great Britain, answer from our own copy of the paths (option B);
+    # Overpass only outside it, or before the first load. See
+    # services/osm_ways_service.py.
+    from_table = await answer_from_table(*snapped)
+    if from_table is not None:
+        logger.info("prow-ways source=table ways=%d", len(from_table["elements"]))
+        _store_in_cache(cache_key, time.monotonic(), from_table)
+        return from_table
 
     settings = get_settings()
     query = _build_query(*snapped)

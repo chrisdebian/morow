@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Server: an empty table for MOROW's own copy of the paths shown on the map, so that later the map won't depend on the busy public Overpass servers. Nothing changes in the app yet.
+- Server: once that copy is loaded, paths in Great Britain come from it instead of the public Overpass servers, so the map should stop showing "Couldn't load path data" when those servers are busy. An area with no paths now shows as empty rather than as an error. Outside Great Britain nothing changes.
 
 ## [0.8.26] - 2026-11-10
 
