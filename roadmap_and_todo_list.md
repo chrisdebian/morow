@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Next: build step 1, after v0.8.26.**
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Step 1 (empty table + index, migration 0005) done 2026-11-13. Next: step 2 (filter + dump on the UM700, daytime only).**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
@@ -673,7 +673,11 @@ PRoW Open Data/UKBOTA.
       took 10 ms in a 1 GB container, no PostGIS needed; (b) dense areas are heavy: central London's box is 19,504
       ways, ~3.8 MB, 1.4 s, so it needs a limit or smaller box; (c) a refresh holds old and new copies at once,
       about 2.3 GB; (d) filtering must stay on the UM700 (4.3 GB RAM; server has 1 GB).
-    - [ ] Build, test, deploy, then recheck the 502 rate.
+    - [x] Step 1: migration `0005_osm_ways` (empty `osm_ways` table + GiST box index). **Done 2026-11-13:**
+      upgrade, downgrade and upgrade again on the dev database; the planner uses the GiST index for a box query;
+      166 backend tests pass. Reaches the server with the next `deploy.sh`; changes nothing for users.
+    - [ ] Steps 2–6 of the design (filter + dump on the UM700, `/prow-ways` reads the table, refresh script,
+      deploy + first load, recheck the 502 rate).
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
 

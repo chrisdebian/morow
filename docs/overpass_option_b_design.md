@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Nothing here is built yet. Next: step 1, after v0.8.26.
+Status: **agreed by Chris, 2026-11-05.** Step 1 done 2026-11-13 (migration `0005_osm_ways`). Next: step 2.
 
 ## Why
 

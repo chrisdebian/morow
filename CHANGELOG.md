@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Server: an empty table for MOROW's own copy of the paths shown on the map, so that later the map won't depend on the busy public Overpass servers. Nothing changes in the app yet.
+
 ## [0.8.26] - 2026-11-10
 
 ### Fixed
