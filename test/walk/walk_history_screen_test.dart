@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
@@ -16,14 +17,18 @@ class _MockWalkRepository extends Mock implements WalkRepository {}
 
 class _MockOsmTraceUploader extends Mock implements OsmTraceUploader {}
 
+class _MockOsmTraceDeleter extends Mock implements OsmTraceDeleter {}
+
 Widget _wrap(
   WalkRepository repo, {
   OsmTraceUploader? traceUploader,
+  OsmTraceDeleter? traceDeleter,
   UploadCoordinator? uploadCoordinator,
 }) => MaterialApp(
   home: WalkHistoryScreen(
     walkRepository: repo,
     traceUploader: traceUploader,
+    traceDeleter: traceDeleter,
     uploadCoordinator: uploadCoordinator ?? UploadCoordinator(),
   ),
 );
@@ -485,6 +490,125 @@ void main() {
         expect(find.text('No walks recorded yet.'), findsOneWidget);
       },
     );
+  });
+
+  group('WalkHistoryScreen: removing the OSM trace', () {
+    late _MockWalkRepository repo;
+    late _MockOsmTraceDeleter deleter;
+
+    final uploadedWalk = Walk(
+      id: 'up',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+      uploadStatus: UploadStatus.uploaded,
+      osmTraceId: 777,
+    );
+
+    setUp(() {
+      repo = _MockWalkRepository();
+      deleter = _MockOsmTraceDeleter();
+      var listCalls = 0;
+      when(() => repo.listWalks()).thenAnswer((_) async {
+        listCalls++;
+        return listCalls == 1 ? [uploadedWalk] : [];
+      });
+      when(() => repo.deleteWalkByUser(any())).thenAnswer((_) async {});
+    });
+
+    Future<void> openDialog(
+      WidgetTester tester, {
+      bool withDeleter = true,
+    }) async {
+      await tester.pumpWidget(
+        _wrap(repo, traceDeleter: withDeleter ? deleter : null),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('offers an unticked box for a walk with an OSM trace', (
+      tester,
+    ) async {
+      await openDialog(tester);
+
+      expect(find.text('Also remove it from OpenStreetMap'), findsOneWidget);
+      final box = tester.widget<CheckboxListTile>(
+        find.byType(CheckboxListTile),
+      );
+      expect(box.value, isFalse);
+      expect(
+        find.text(
+          'This removes it from your history and from MOROW. Its paths '
+          'come off your map, unless another walk covered them or an older '
+          'version of MOROW recorded it. It was also uploaded to '
+          'OpenStreetMap.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no box when no deleter is available', (tester) async {
+      await openDialog(tester, withDeleter: false);
+
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.textContaining('so its trace stays there'), findsOneWidget);
+    });
+
+    testWidgets('no box for a walk with no OSM trace', (tester) async {
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+      await openDialog(tester);
+
+      expect(find.byType(CheckboxListTile), findsNothing);
+    });
+
+    testWidgets('leaving the box unticked keeps the OSM trace', (
+      tester,
+    ) async {
+      await openDialog(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      verify(() => repo.deleteWalkByUser('up')).called(1);
+      verifyNever(() => deleter.deleteTrace(any()));
+      expect(find.text('Walk deleted'), findsOneWidget);
+    });
+
+    testWidgets('ticking the box removes the OSM trace too', (tester) async {
+      when(() => deleter.deleteTrace(any())).thenAnswer((_) async => true);
+      await openDialog(tester);
+      await tester.tap(find.text('Also remove it from OpenStreetMap'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      verify(() => repo.deleteWalkByUser('up')).called(1);
+      verify(() => deleter.deleteTrace(777)).called(1);
+      expect(
+        find.text('Walk deleted, and removed from OpenStreetMap'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('if OSM removal fails the walk is still deleted', (
+      tester,
+    ) async {
+      when(() => deleter.deleteTrace(any())).thenAnswer((_) async => false);
+      await openDialog(tester);
+      await tester.tap(find.text('Also remove it from OpenStreetMap'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      verify(() => repo.deleteWalkByUser('up')).called(1);
+      expect(
+        find.text(
+          "Walk deleted. Couldn't remove it from OpenStreetMap. You can "
+          'delete it on the OSM website.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   group('formatters', () {

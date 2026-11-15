@@ -62,6 +62,10 @@ Each step is one small, separately tested change.
 
 ### Step 2 — Offer to delete the OSM trace too
 
+**Code done 2026-11-15, not yet released.** Tick box starts unticked (Chris); if OSM
+removal fails, the walk is still deleted and a message says to remove the trace on the
+OSM website (no background retry, Chris).
+
 - When deleting a walk that was uploaded to OSM, the confirm dialog offers "Also remove it
   from OpenStreetMap" (calls `DELETE /api/0.6/gpx/{id}` with the walk's `osmTraceId`).
 - Today's dialog says the OSM trace stays put; the wording changes to match.
@@ -128,4 +132,5 @@ discussed and not chosen.
    now (a "Reset my walked paths" button only if someone needs it).
 6. **Step 1 is released on its own first**, since it also fixes recorded walks.
 
-Step 1 released in v0.8.26 (2026-11-10; backend deployed 2026-11-06). Next: step 2.
+Step 1 released in v0.8.26 (2026-11-10; backend deployed 2026-11-06). Step 2 code done
+2026-11-15 (not released). Next: step 3 (read a GPX file).

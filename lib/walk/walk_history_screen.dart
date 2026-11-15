@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/walk.dart';
@@ -12,6 +13,7 @@ class WalkHistoryScreen extends StatefulWidget {
     required this.walkRepository,
     required this.uploadCoordinator,
     this.traceUploader,
+    this.traceDeleter,
     super.key,
   });
 
@@ -27,6 +29,10 @@ class WalkHistoryScreen extends StatefulWidget {
   /// next automatic retry (app resume/cold start — see `MapScreen`).
   final OsmTraceUploader? traceUploader;
 
+  /// When provided, deleting a walk that has an OSM trace offers to remove
+  /// that trace from OpenStreetMap too (unticked by default).
+  final OsmTraceDeleter? traceDeleter;
+
   @override
   State<WalkHistoryScreen> createState() => _WalkHistoryScreenState();
 }
@@ -34,6 +40,9 @@ class WalkHistoryScreen extends StatefulWidget {
 class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
   late Future<List<Walk>> _walksFuture;
   final _retryingWalkIds = <String>{};
+
+  /// Walks the user chose, in the delete dialog, to remove from OSM as well.
+  final _removeFromOsmWalkIds = <String>{};
 
   @override
   void initState() {
@@ -89,43 +98,86 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
   }
 
   Future<bool> _confirmDelete(Walk walk) async {
+    final traceId = walk.osmTraceId;
+    final canRemoveFromOsm = traceId != null && widget.traceDeleter != null;
+    var removeFromOsm = false;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this walk?'),
-        content: Text(
-          walk.uploadStatus == UploadStatus.uploaded
-              ? 'This removes it from your history and from MOROW. Its '
-                    'paths come off your map, unless another walk covered '
-                    'them or an older version of MOROW recorded it. It has '
-                    'already been uploaded to OpenStreetMap, so its trace '
-                    'stays there.'
-              : 'This walk will be permanently removed from your history. '
-                    'This cannot be undone.',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Delete this walk?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_deleteMessage(walk, canRemoveFromOsm: canRemoveFromOsm)),
+              if (canRemoveFromOsm)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Also remove it from OpenStreetMap'),
+                  subtitle: const Text(
+                    'If you leave this unticked, its trace stays there.',
+                  ),
+                  value: removeFromOsm,
+                  onChanged: (value) =>
+                      setDialogState(() => removeFromOsm = value ?? false),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
       ),
     );
+    if ((confirmed ?? false) && removeFromOsm) {
+      _removeFromOsmWalkIds.add(walk.id);
+    }
     return confirmed ?? false;
   }
 
+  static String _deleteMessage(Walk walk, {required bool canRemoveFromOsm}) {
+    if (walk.uploadStatus != UploadStatus.uploaded && !canRemoveFromOsm) {
+      return 'This walk will be permanently removed from your history. '
+          'This cannot be undone.';
+    }
+    const fromMorow =
+        'This removes it from your history and from MOROW. Its '
+        'paths come off your map, unless another walk covered '
+        'them or an older version of MOROW recorded it.';
+    if (canRemoveFromOsm) {
+      return '$fromMorow It was also uploaded to OpenStreetMap.';
+    }
+    return '$fromMorow It has already been uploaded to OpenStreetMap, so its '
+        'trace stays there.';
+  }
+
   Future<void> _delete(Walk walk) async {
+    final removeFromOsm = _removeFromOsmWalkIds.remove(walk.id);
     await widget.walkRepository.deleteWalkByUser(walk.id);
+    var message = 'Walk deleted';
+    final traceId = walk.osmTraceId;
+    final deleter = widget.traceDeleter;
+    if (removeFromOsm && traceId != null && deleter != null) {
+      message = await deleter.deleteTrace(traceId)
+          ? 'Walk deleted, and removed from OpenStreetMap'
+          : "Walk deleted. Couldn't remove it from OpenStreetMap. You can "
+                'delete it on the OSM website.';
+    }
     if (!mounted) return;
     setState(() {
       _walksFuture = widget.walkRepository.listWalks();
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Walk deleted')),
+      SnackBar(content: Text(message)),
     );
   }
 

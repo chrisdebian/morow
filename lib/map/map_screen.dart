@@ -25,6 +25,7 @@ import 'package:morow/settings/update_checker.dart';
 import 'package:morow/settings/whats_new.dart';
 import 'package:morow/settings/whats_new_sheet.dart';
 import 'package:morow/walk/morow_api_service.dart';
+import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/upload_diagnostics_screen.dart';
@@ -70,6 +71,7 @@ class MapScreen extends StatefulWidget {
     this.prowRepository,
     this.walkRepository,
     this.traceUploader,
+    this.traceDeleter,
     this.walkedWaysRepository,
     this.councilWayRepository,
     this.councilGapLayerEnabled = true,
@@ -84,6 +86,7 @@ class MapScreen extends StatefulWidget {
   final ProwRepository? prowRepository;
   final WalkRepository? walkRepository;
   final OsmTraceUploader? traceUploader;
+  final OsmTraceDeleter? traceDeleter;
   final WalkedWaysRepository? walkedWaysRepository;
   final CouncilWayRepository? councilWayRepository;
 
@@ -168,6 +171,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   late final ProwRepository _prowRepo;
   late final WalkRepository _walkRepo;
   late final OsmTraceUploader _traceUploader;
+  late final OsmTraceDeleter _traceDeleter;
   late final WalkedWaysRepository _walkedWaysRepo;
   late final CouncilWayRepository _councilWayRepo;
   late final UploadCoordinator _uploadCoordinator;
@@ -244,6 +248,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _traceUploader =
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
+    _traceDeleter =
+        widget.traceDeleter ??
+        OsmApiTraceDeleter(authService: OsmAuthService());
     _walkedWaysRepo = widget.walkedWaysRepository ?? MorowApiService();
     _councilWayRepo =
         widget.councilWayRepository ??
@@ -827,6 +834,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         builder: (_) => WalkHistoryScreen(
           walkRepository: _walkRepo,
           traceUploader: _traceUploader,
+          traceDeleter: _traceDeleter,
           uploadCoordinator: _uploadCoordinator,
         ),
       ),

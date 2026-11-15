@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13. Next: step 3 (`/prow-ways` reads the table).**
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13; step 3 (`/prow-ways` reads the table, `72b0960`) done 2026-11-13. Next: step 4 (server refresh script).**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
@@ -335,6 +335,7 @@ never deleting), not a queue to work through.
    **Plan written and agreed 2026-11-03: `docs/gpx_import_plan.md`** (7 steps). Chris: past walks only (not planned
    routes); files without times refused; imports earn points and mark paths, labelled imported; no OSM upload in
    the first release; any date. **Step 1** (deleting a walk clears its paths) **code done 2026-11-05 (`f017bc0`); backend deployed 2026-11-06; released in v0.8.26 (2026-11-10). Pixel test (record a new walk, delete it, check its paths leave the map) NOT done: Chris released without it (2026-11-10); still to do.**
+   **Step 2** (deleting an uploaded walk offers "Also remove it from OpenStreetMap", unticked by default; on failure a message only, no retry) **code done 2026-11-15, not released.** Next: step 3 (read a GPX file).
    **Must have (Chris, 2026-11-03): the user can delete an imported walk whenever they want, and
    it then disappears from the map.** A file imported by mistake must never be stuck there for
    good. Today, swipe-to-delete in Activity removes only the local record; an uploaded OSM trace

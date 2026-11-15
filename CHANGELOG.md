@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Deleting a walk that was uploaded to OpenStreetMap now offers "Also remove it from OpenStreetMap". It starts unticked; if you tick it, MOROW deletes the trace from your OSM account too. If that fails (no signal, say), the walk is still deleted from MOROW and a message tells you to remove the trace on the OSM website.
 - Server: an empty table for MOROW's own copy of the paths shown on the map, so that later the map won't depend on the busy public Overpass servers. Nothing changes in the app yet.
 - Server: once that copy is loaded, paths in Great Britain come from it instead of the public Overpass servers, so the map should stop showing "Couldn't load path data" when those servers are busy. An area with no paths now shows as empty rather than as an error. Outside Great Britain nothing changes.
 
