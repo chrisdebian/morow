@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.27] - 2026-11-17
+
 ### Added
 
 - Deleting a walk that was uploaded to OpenStreetMap now offers "Also remove it from OpenStreetMap". It starts unticked; if you tick it, MOROW deletes the trace from your OSM account too. If that fails (no signal, say), the walk is still deleted from MOROW and a message tells you to remove the trace on the OSM website.

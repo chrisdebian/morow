@@ -30,6 +30,9 @@ const Map<String, List<String>> releaseNotes = {
     'DELETING A WALK NOW TAKES ITS PATHS OFF YOUR MAP',
     'UPDATE BANNER ONLY SHOWS ONCE THE NEW VERSION IS READY TO DOWNLOAD',
   ],
+  '0.8.27': [
+    'DELETING AN UPLOADED WALK CAN NOW REMOVE ITS TRACE FROM OPENSTREETMAP TOO',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.
