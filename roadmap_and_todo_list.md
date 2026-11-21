@@ -3302,6 +3302,15 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 **No markers found.** Codebase is pre-feature; scan to be repeated at each phase boundary.
 
+### Renovate workflow needs Node 24 and the forgejo platform (found 2026-11-21, on PillarPoint)
+
+- [ ] `.forgejo/workflows/renovate.yml` still uses `node-version: '20'` and `RENOVATE_PLATFORM: gitea`.
+  Current Renovate (44.x) needs Node 24+, and wants platform `forgejo` for Codeberg, so the next run
+  will fail. Make the same two changes as PillarPoint's `1ca9a36` once MOROW's Actions work again,
+  then start a run and check the log and Dependency Dashboard #5. The `RENOVATE_TOKEN` secret must be
+  a repo-level secret (a personal one doesn't reach repos owned by an organisation); check it's
+  still there.
+
 ### deploy.sh gives a false health check warning (found 2026-11-06)
 
 `backend/deploy/deploy.sh` checks `/health` once, 2 seconds after restarting the service, but the
