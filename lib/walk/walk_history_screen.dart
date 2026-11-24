@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/gpx_file_picker.dart';
+import 'package:morow/walk/gpx_import_screen.dart';
+import 'package:morow/walk/gpx_importer.dart';
 import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
@@ -14,6 +18,9 @@ class WalkHistoryScreen extends StatefulWidget {
     required this.uploadCoordinator,
     this.traceUploader,
     this.traceDeleter,
+    this.gpxImporter,
+    this.gpxFilePicker,
+    this.initialImportActivityType = ActivityType.walker,
     super.key,
   });
 
@@ -32,6 +39,13 @@ class WalkHistoryScreen extends StatefulWidget {
   /// When provided, deleting a walk that has an OSM trace offers to remove
   /// that trace from OpenStreetMap too (unticked by default).
   final OsmTraceDeleter? traceDeleter;
+
+  /// When both are provided, the app bar offers "Import a walk (GPX file)".
+  final GpxImporter? gpxImporter;
+  final GpxFilePicker? gpxFilePicker;
+
+  /// The activity type the import screen starts with (the user's own).
+  final ActivityType initialImportActivityType;
 
   @override
   State<WalkHistoryScreen> createState() => _WalkHistoryScreenState();
@@ -181,10 +195,39 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
     );
   }
 
+  Future<void> _openImport(GpxImporter importer, GpxFilePicker picker) async {
+    final walk = await Navigator.of(context).push<Walk>(
+      MaterialPageRoute(
+        builder: (_) => GpxImportScreen(
+          importer: importer,
+          filePicker: picker,
+          initialActivityType: widget.initialImportActivityType,
+        ),
+      ),
+    );
+    if (walk == null || !mounted) return;
+    setState(() => _walksFuture = widget.walkRepository.listWalks());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Walk imported: ${walkTitle(walk)}')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final importer = widget.gpxImporter;
+    final picker = widget.gpxFilePicker;
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity history')),
+      appBar: AppBar(
+        title: const Text('Activity history'),
+        actions: [
+          if (importer != null && picker != null)
+            IconButton(
+              tooltip: 'Import a walk (GPX file)',
+              icon: const Icon(Icons.file_download_outlined),
+              onPressed: () => unawaited(_openImport(importer, picker)),
+            ),
+        ],
+      ),
       body: FutureBuilder<List<Walk>>(
         future: _walksFuture,
         builder: (context, snapshot) {
@@ -249,11 +292,32 @@ const _months = [
   'Dec',
 ];
 
-String formatWalkDate(DateTime dt) {
+String formatWalkDate(DateTime dt) =>
+    '${formatWalkDay(dt)}  ${formatWalkTime(dt)}';
+
+/// The date only, e.g. "1 Nov 2026".
+String formatWalkDay(DateTime dt) =>
+    '${dt.day} ${_months[dt.month - 1]} ${dt.year}';
+
+/// The time only, e.g. "09:05".
+String formatWalkTime(DateTime dt) {
   final h = dt.hour.toString().padLeft(2, '0');
   final m = dt.minute.toString().padLeft(2, '0');
-  return '${dt.day} ${_months[dt.month - 1]} ${dt.year}  $h:$m';
+  return '$h:$m';
 }
+
+/// A walk's heading: date and start time, or the date alone when the user
+/// entered it (an imported file with no times has no start time).
+String walkTitle(Walk walk) => walk.dateEnteredByUser
+    ? formatWalkDay(walk.startedAt)
+    : formatWalkDate(walk.startedAt);
+
+/// How a walk got into MOROW, for the history list; null for recorded walks.
+String? walkSourceLabel(Walk walk) => switch (walk.source) {
+  WalkSource.recorded => null,
+  WalkSource.imported =>
+    walk.dateEnteredByUser ? 'Imported, date entered by you' : 'Imported',
+};
 
 String formatWalkDuration(Duration d) {
   if (d.inHours > 0) {
@@ -314,8 +378,13 @@ class _WalkTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: Icon(walk.activityType.icon, color: scheme.primary),
-      title: Text(formatWalkDate(walk.startedAt)),
-      subtitle: Text('${walk.activityType.displayName}  •  ${walk.score} pts'),
+      title: Text(walkTitle(walk)),
+      subtitle: Text(
+        [
+          '${walk.activityType.displayName}  •  ${walk.score} pts',
+          ?walkSourceLabel(walk),
+        ].join('\n'),
+      ),
       trailing: FittedBox(
         // The three-item trailing column (icon + two text lines) is 1px
         // taller than the tile's computed height allows — confirmed
@@ -372,7 +441,9 @@ class _WalkTile extends StatelessWidget {
             else
               Icon(uploadIcon, size: 16, color: uploadColor),
             Text(
-              formatWalkDuration(walk.duration),
+              walk.dateEnteredByUser
+                  ? 'duration unknown'
+                  : formatWalkDuration(walk.duration),
               style: textTheme.bodyMedium,
             ),
             Text(

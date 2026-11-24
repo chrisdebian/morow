@@ -16,7 +16,7 @@ class WalkTraceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final points = walk.points.map((p) => p.position).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(formatWalkDate(walk.startedAt))),
+      appBar: AppBar(title: Text(walkTitle(walk))),
       body: points.length < 2
           ? const _NoTraceState()
           : FlutterMap(

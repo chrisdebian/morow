@@ -79,7 +79,7 @@ OSM website (no background retry, Chris).
 - Rejects, with a plain message, files that aren't GPX and files with no track points.
 - Tests use small sample files, and later Andy's real ones.
 
-### Step 4 — Import screen
+### Step 4 — Import screen — done 2026-11-24
 
 - A new "Import a walk (GPX file)" entry (in Activity, next to the history list).
 - Pick a file → show a preview: date, start time, distance, duration and the route on a
@@ -138,5 +138,7 @@ file counts as having times only if every point has one; route-only files are re
 with their own message). Step 4 in three commits: 4a data (source, date-entered flag,
 file fingerprint, `notForOsm` status; phone database v6) done 2026-11-24; 4b import logic (`lib/walk/gpx_importer.dart`:
 builds the walk, refuses the same file twice or a walk overlapping one already in
-MOROW; walks with an entered date never count as overlapping) done 2026-11-24; next 4c
-(the screen).
+MOROW; walks with an entered date never count as overlapping) done 2026-11-24; 4c the
+screen (`lib/walk/gpx_import_screen.dart`, opened from the import button in Activity
+history; imported walks labelled there) done 2026-11-24. Next: step 5 (imported walks mark
+paths as walked).

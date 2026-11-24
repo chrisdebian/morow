@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/gpx_file_picker.dart';
+import 'package:morow/walk/gpx_import_screen.dart';
+import 'package:morow/walk/gpx_importer.dart';
 import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
 import 'package:morow/walk/upload_coordinator.dart';
@@ -24,14 +27,23 @@ Widget _wrap(
   OsmTraceUploader? traceUploader,
   OsmTraceDeleter? traceDeleter,
   UploadCoordinator? uploadCoordinator,
+  GpxImporter? gpxImporter,
+  GpxFilePicker? gpxFilePicker,
 }) => MaterialApp(
   home: WalkHistoryScreen(
     walkRepository: repo,
     traceUploader: traceUploader,
     traceDeleter: traceDeleter,
     uploadCoordinator: uploadCoordinator ?? UploadCoordinator(),
+    gpxImporter: gpxImporter,
+    gpxFilePicker: gpxFilePicker,
   ),
 );
+
+class _NoFilePicker implements GpxFilePicker {
+  @override
+  Future<PickedFile?> pickFile() async => null;
+}
 
 Walk _walk({
   String id = '1',
@@ -639,6 +651,99 @@ void main() {
 
     test('formatWalkDistance 1 km or more', () {
       expect(formatWalkDistance(2500), '2.50 km');
+    });
+  });
+
+  group('imported walks', () {
+    late _MockWalkRepository repo;
+
+    setUp(() => repo = _MockWalkRepository());
+
+    testWidgets('an imported walk with times is labelled "Imported"', (
+      tester,
+    ) async {
+      final walk = Walk(
+        id: 'imp',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 11, 1, 9),
+        endedAt: DateTime(2026, 11, 1, 9, 45),
+        source: WalkSource.imported,
+        uploadStatus: UploadStatus.notForOsm,
+      );
+      when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 Nov 2026  09:00'), findsOneWidget);
+      expect(find.text('Walker  •  0 pts\nImported'), findsOneWidget);
+      expect(find.text('45m 00s'), findsOneWidget);
+      expect(find.byIcon(Icons.smartphone), findsOneWidget);
+    });
+
+    testWidgets('a walk with an entered date shows no time or duration', (
+      tester,
+    ) async {
+      final walk = Walk(
+        id: 'imp',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2025, 6, 14),
+        endedAt: DateTime(2025, 6, 14),
+        source: WalkSource.imported,
+        dateEnteredByUser: true,
+        uploadStatus: UploadStatus.notForOsm,
+      );
+      when(() => repo.listWalks()).thenAnswer((_) async => [walk]);
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('14 Jun 2025'), findsOneWidget);
+      expect(
+        find.text('Walker  •  0 pts\nImported, date entered by you'),
+        findsOneWidget,
+      );
+      expect(find.text('duration unknown'), findsOneWidget);
+    });
+
+    testWidgets('a recorded walk has no source label', (tester) async {
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Imported'), findsNothing);
+    });
+
+    testWidgets('no Import button without an importer', (tester) async {
+      when(() => repo.listWalks()).thenAnswer((_) async => []);
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Import a walk (GPX file)'), findsNothing);
+    });
+
+    testWidgets('the Import button opens the import screen', (tester) async {
+      when(() => repo.listWalks()).thenAnswer((_) async => []);
+      await tester.pumpWidget(
+        _wrap(
+          repo,
+          gpxImporter: GpxImporter(repository: repo),
+          gpxFilePicker: _NoFilePicker(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Import a walk (GPX file)'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GpxImportScreen), findsOneWidget);
+    });
+  });
+
+  group('walkTitle and walkSourceLabel', () {
+    test('formatWalkDay and formatWalkTime split formatWalkDate', () {
+      final dt = DateTime(2026, 3, 7, 8, 4);
+      expect(formatWalkDay(dt), '7 Mar 2026');
+      expect(formatWalkTime(dt), '08:04');
+      expect(formatWalkDate(dt), '7 Mar 2026  08:04');
     });
   });
 }

@@ -24,6 +24,8 @@ import 'package:morow/settings/settings_screen.dart';
 import 'package:morow/settings/update_checker.dart';
 import 'package:morow/settings/whats_new.dart';
 import 'package:morow/settings/whats_new_sheet.dart';
+import 'package:morow/walk/gpx_file_picker.dart';
+import 'package:morow/walk/gpx_importer.dart';
 import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
@@ -836,6 +838,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           traceUploader: _traceUploader,
           traceDeleter: _traceDeleter,
           uploadCoordinator: _uploadCoordinator,
+          gpxImporter: GpxImporter(repository: _walkRepo),
+          gpxFilePicker: SafGpxFilePicker(),
+          initialImportActivityType: _activityType ?? ActivityType.walker,
         ),
       ),
     );
