@@ -70,7 +70,7 @@ OSM website (no background retry, Chris).
   from OpenStreetMap" (calls `DELETE /api/0.6/gpx/{id}` with the walk's `osmTraceId`).
 - Today's dialog says the OSM trace stays put; the wording changes to match.
 
-### Step 3 — Read a GPX file (pure Dart, no screens)
+### Step 3 — Read a GPX file (pure Dart, no screens) — done 2026-11-24
 
 - A `GpxReader` that turns a GPX file into points, with times where the file has them,
   using the `xml` package.
@@ -133,4 +133,6 @@ discussed and not chosen.
 6. **Step 1 is released on its own first**, since it also fixes recorded walks.
 
 Step 1 released in v0.8.26 (2026-11-10; backend deployed 2026-11-06). Step 2 released
-in v0.8.27 (2026-11-17). Next: step 3 (read a GPX file).
+in v0.8.27 (2026-11-17). Step 3 done 2026-11-24 (`lib/walk/gpx_reader.dart`; a
+file counts as having times only if every point has one; route-only files are refused
+with their own message). Next: step 4 (import screen).
