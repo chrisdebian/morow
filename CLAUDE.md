@@ -80,10 +80,14 @@ sys.exit(0 if pct >= 75 else 1)
   them (xercesImpl 2026-09-13; Flutter's arm64 debug engine 2026-11-08, which made the debug APK
   crash at launch). Check the cached jar with `unzip -t`; delete the bad folder, run
   `./gradlew --stop`, `flutter clean`, rebuild.
-- **Swapping debug and release builds on the test phone wipes walk history** (uninstall needed:
-  different signature). Warn before doing it mid field-test, or export walks first.
-- **`adb shell run-as org.morow.morow` only works on a debug build**, so on-device diagnostics
-  can't be read from a release install without the wipe above.
+- **Debug and release builds sit side by side on the phone**: debug is `org.morow.morow.debug`
+  (`applicationIdSuffix`, since 2026-07-07), release is `org.morow.morow`. Install a debug build
+  with no uninstall. **Never `adb uninstall org.morow.morow`** for a test: that removes the
+  release app and wipes its walk history (happened 2026-11-24; backup restored). Each has its
+  own walk history. Debug builds talk to the dev backend (`10.0.2.2:8000`), so path data
+  won't load on the phone.
+- **`adb shell run-as` only works on a debug build** (`run-as org.morow.morow.debug`), so a
+  release install's on-device diagnostics can't be read that way.
 
 ## Repository Layout
 
