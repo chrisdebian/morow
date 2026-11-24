@@ -302,6 +302,8 @@ class _WalkTile extends StatelessWidget {
     UploadStatus.uploading => (Icons.cloud_upload, scheme.primary),
     UploadStatus.uploaded => (Icons.cloud_done, Colors.green),
     UploadStatus.failed => (Icons.cloud_off, scheme.error),
+    // Kept on this phone only: never sent to OSM automatically.
+    UploadStatus.notForOsm => (Icons.smartphone, scheme.outline),
   };
 
   @override

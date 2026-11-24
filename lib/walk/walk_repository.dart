@@ -112,11 +112,12 @@ class SqliteWalkRepository implements WalkRepository {
     _db = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 5,
+        version: 6,
         singleInstance: _singleInstance,
         onCreate: (db, _) async {
           await _createSchema(db);
           await _addWalkLinks(db);
+          await _addImportColumns(db);
         },
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 2) {
@@ -135,6 +136,9 @@ class SqliteWalkRepository implements WalkRepository {
           }
           if (oldVersion < 5) {
             await _addWalkLinks(db);
+          }
+          if (oldVersion < 6) {
+            await _addImportColumns(db);
           }
         },
       ),
@@ -193,6 +197,21 @@ class SqliteWalkRepository implements WalkRepository {
     );
   }
 
+  /// GPX import: where the walk came from, whether the user typed its date,
+  /// and the imported file's fingerprint (to refuse importing it twice).
+  Future<void> _addImportColumns(Database db) async {
+    await db.execute(
+      "ALTER TABLE walks ADD COLUMN source TEXT NOT NULL DEFAULT 'recorded'",
+    );
+    await db.execute(
+      'ALTER TABLE walks ADD COLUMN date_entered_by_user INTEGER NOT NULL'
+      ' DEFAULT 0',
+    );
+    await db.execute(
+      'ALTER TABLE walks ADD COLUMN source_fingerprint TEXT',
+    );
+  }
+
   @override
   Future<void> saveWalk(Walk walk) async {
     final db = await _getDb();
@@ -205,6 +224,9 @@ class SqliteWalkRepository implements WalkRepository {
         'distance_metres': walk.distanceMetres,
         'upload_status': walk.uploadStatus.name,
         'osm_trace_id': walk.osmTraceId,
+        'source': walk.source.name,
+        'date_entered_by_user': walk.dateEnteredByUser ? 1 : 0,
+        'source_fingerprint': walk.sourceFingerprint,
       });
       for (final point in walk.points) {
         await txn.insert('walk_points', {
@@ -327,7 +349,9 @@ class SqliteWalkRepository implements WalkRepository {
         'walk_points',
         where: 'walk_id = ?',
         whereArgs: [id],
-        orderBy: 'recorded_at ASC',
+        // id breaks ties: an imported file with no times gives every point
+        // the same time, and its route must keep the file's order.
+        orderBy: 'recorded_at ASC, id ASC',
       );
 
       final points = pointRows
@@ -355,6 +379,11 @@ class SqliteWalkRepository implements WalkRepository {
               : DateTime.fromMillisecondsSinceEpoch(endedAtMs),
           uploadStatus: UploadStatus.values.byName(uploadStatusStr),
           osmTraceId: row['osm_trace_id'] as int?,
+          source: WalkSource.values.byName(
+            row['source'] as String? ?? WalkSource.recorded.name,
+          ),
+          dateEnteredByUser: (row['date_entered_by_user'] as int? ?? 0) == 1,
+          sourceFingerprint: row['source_fingerprint'] as String?,
           points: points,
         ),
       );

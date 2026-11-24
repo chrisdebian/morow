@@ -444,6 +444,117 @@ void main() {
     });
   });
 
+  group('GPX import fields', () {
+    test('an imported walk round-trips its source, date flag and '
+        'fingerprint', () async {
+      final repo = _repo();
+      await repo.saveWalk(
+        Walk(
+          id: 'imp',
+          activityType: ActivityType.walker,
+          startedAt: DateTime(2026, 11),
+          endedAt: DateTime(2026, 11),
+          uploadStatus: UploadStatus.notForOsm,
+          source: WalkSource.imported,
+          dateEnteredByUser: true,
+          sourceFingerprint: 'f00d',
+        ),
+      );
+
+      final walk = (await repo.listWalks()).single;
+
+      expect(walk.uploadStatus, UploadStatus.notForOsm);
+      expect(walk.source, WalkSource.imported);
+      expect(walk.dateEnteredByUser, isTrue);
+      expect(walk.sourceFingerprint, 'f00d');
+    });
+
+    test('a recorded walk reads back as recorded', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk());
+
+      final walk = (await repo.listWalks()).single;
+
+      expect(walk.source, WalkSource.recorded);
+      expect(walk.dateEnteredByUser, isFalse);
+      expect(walk.sourceFingerprint, isNull);
+    });
+
+    test('points with the same time keep their saved order', () async {
+      final repo = _repo();
+      final time = DateTime(2026, 11);
+      final lats = [51.5, 51.1, 51.9, 51.3];
+      await repo.saveWalk(
+        Walk(
+          id: 'same-time',
+          activityType: ActivityType.walker,
+          startedAt: time,
+          endedAt: time,
+          points: [
+            for (final lat in lats)
+              WalkPoint(position: LatLng(lat, -2), timestamp: time),
+          ],
+        ),
+      );
+
+      final walk = (await repo.listWalks()).single;
+
+      expect(walk.points.map((p) => p.position.latitude), lats);
+    });
+
+    test('upgrading from version 4 keeps old walks as recorded', () async {
+      final dir = await Directory.systemTemp.createTemp('morow_v4_walks_');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = p.join(dir.path, 'morow.db');
+      final old = await databaseFactoryFfiNoIsolate.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 4,
+          singleInstance: false,
+          onCreate: (db, _) async {
+            await db.execute(
+              'CREATE TABLE walks(id TEXT PRIMARY KEY, activity_type TEXT NOT '
+              'NULL, started_at INTEGER NOT NULL, ended_at INTEGER, '
+              'distance_metres REAL NOT NULL, upload_status TEXT NOT NULL '
+              "DEFAULT 'pending', osm_trace_id INTEGER)",
+            );
+            await db.execute(
+              'CREATE TABLE walk_points(id INTEGER PRIMARY KEY AUTOINCREMENT, '
+              'walk_id TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, '
+              'recorded_at INTEGER NOT NULL)',
+            );
+            await db.execute(
+              'CREATE TABLE walked_ways(osm_way_id INTEGER PRIMARY KEY, '
+              'recorded_at INTEGER NOT NULL)',
+            );
+            await db.insert('walks', {
+              'id': 'old',
+              'activity_type': ActivityType.walker.prefsValue,
+              'started_at': 0,
+              'ended_at': 1000,
+              'distance_metres': 0.0,
+              'upload_status': 'uploaded',
+            });
+          },
+        ),
+      );
+      await old.close();
+
+      final repo = SqliteWalkRepository(
+        dbPath: path,
+        factory: databaseFactoryFfiNoIsolate,
+        singleInstance: false,
+      );
+      final walk = (await repo.listWalks()).single;
+
+      expect(walk.id, 'old');
+      expect(walk.uploadStatus, UploadStatus.uploaded);
+      expect(walk.source, WalkSource.recorded);
+      expect(walk.dateEnteredByUser, isFalse);
+      expect(walk.sourceFingerprint, isNull);
+    });
+  });
+
   test('all activity types round-trip correctly', () async {
     final repo = _repo();
     for (final type in ActivityType.values) {

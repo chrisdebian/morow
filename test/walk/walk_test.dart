@@ -22,6 +22,13 @@ void main() {
       expect(_walk().uploadStatus, UploadStatus.pending);
     });
 
+    test('Walk defaults to a recorded walk', () {
+      final walk = _walk();
+      expect(walk.source, WalkSource.recorded);
+      expect(walk.dateEnteredByUser, isFalse);
+      expect(walk.sourceFingerprint, isNull);
+    });
+
     test('Walk accepts explicit uploadStatus', () {
       final w = Walk(
         id: '1',
@@ -120,6 +127,40 @@ void main() {
       // proving they still come out right is proof points round-tripped
       // correctly, not just that the raw JSON looked plausible.
       expect(restored.distanceMetres, original.distanceMetres);
+    });
+
+    test('toJson/fromJson preserves the GPX import fields', () {
+      final original = Walk(
+        id: 'imp-1',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026, 11),
+        endedAt: DateTime(2026, 11),
+        uploadStatus: UploadStatus.notForOsm,
+        source: WalkSource.imported,
+        dateEnteredByUser: true,
+        sourceFingerprint: 'abc123',
+        points: [_point(51.5, -0.1)],
+      );
+
+      final restored = Walk.fromJson(original.toJson());
+
+      expect(restored.uploadStatus, UploadStatus.notForOsm);
+      expect(restored.source, WalkSource.imported);
+      expect(restored.dateEnteredByUser, isTrue);
+      expect(restored.sourceFingerprint, 'abc123');
+    });
+
+    test('fromJson reads a backup made before GPX import', () {
+      final json = _walk().toJson()
+        ..remove('source')
+        ..remove('date_entered_by_user')
+        ..remove('source_fingerprint');
+
+      final restored = Walk.fromJson(json);
+
+      expect(restored.source, WalkSource.recorded);
+      expect(restored.dateEnteredByUser, isFalse);
+      expect(restored.sourceFingerprint, isNull);
     });
 
     test('fromJson handles a null endedAt (an in-progress walk)', () {

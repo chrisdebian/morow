@@ -2,7 +2,15 @@ import 'package:latlong2/latlong.dart';
 import 'package:morow/gamification/scoring.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 
-enum UploadStatus { pending, uploading, uploaded, failed }
+/// Where a walk's upload to OSM stands. [notForOsm] is for walks that must
+/// never be uploaded automatically (imported walks: GPX import plan fact 4),
+/// so the retry scan, which only picks up pending, failed and uploading
+/// walks, leaves them alone.
+enum UploadStatus { pending, uploading, uploaded, failed, notForOsm }
+
+/// How a walk got into MOROW: recorded on this phone, or imported from a GPX
+/// file made by another app.
+enum WalkSource { recorded, imported }
 
 class WalkPoint {
   const WalkPoint({required this.position, required this.timestamp});
@@ -33,6 +41,9 @@ class Walk {
     this.endedAt,
     this.uploadStatus = UploadStatus.pending,
     this.osmTraceId,
+    this.source = WalkSource.recorded,
+    this.dateEnteredByUser = false,
+    this.sourceFingerprint,
     List<WalkPoint>? points,
   }) : points = points ?? const [];
 
@@ -54,6 +65,12 @@ class Walk {
         : DateTime.fromMillisecondsSinceEpoch(json['ended_at'] as int),
     uploadStatus: UploadStatus.values.byName(json['upload_status'] as String),
     osmTraceId: json['osm_trace_id'] as int?,
+    // Backups made before GPX import have none of these three keys.
+    source: WalkSource.values.byName(
+      json['source'] as String? ?? WalkSource.recorded.name,
+    ),
+    dateEnteredByUser: json['date_entered_by_user'] as bool? ?? false,
+    sourceFingerprint: json['source_fingerprint'] as String?,
     points: (json['points'] as List<dynamic>)
         .map((p) => WalkPoint.fromJson(p as Map<String, dynamic>))
         .toList(),
@@ -73,6 +90,19 @@ class Walk {
   /// (a walk uploaded twice because a stuck `uploading` status was blindly
   /// retried with no way to tell it had already succeeded).
   final int? osmTraceId;
+
+  /// Recorded on this phone or imported from a GPX file.
+  final WalkSource source;
+
+  /// True when an imported file had no times, so the user typed in the date
+  /// (shown as "Imported, date entered by you"). Start time and duration are
+  /// then unknown: every point carries [startedAt] as its time.
+  final bool dateEnteredByUser;
+
+  /// SHA-256 of the imported file's bytes, used to refuse importing the same
+  /// file twice. Null for recorded walks.
+  final String? sourceFingerprint;
+
   final List<WalkPoint> points;
 
   /// Total distance in metres, summed across consecutive track points.
@@ -110,6 +140,9 @@ class Walk {
     'ended_at': endedAt?.millisecondsSinceEpoch,
     'upload_status': uploadStatus.name,
     'osm_trace_id': osmTraceId,
+    'source': source.name,
+    'date_entered_by_user': dateEnteredByUser,
+    'source_fingerprint': sourceFingerprint,
     'points': points.map((p) => p.toJson()).toList(),
   };
 }
