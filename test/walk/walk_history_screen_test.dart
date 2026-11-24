@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,22 @@ Widget _wrap(
 class _NoFilePicker implements GpxFilePicker {
   @override
   Future<PickedFile?> pickFile() async => null;
+}
+
+class _OneFilePicker implements GpxFilePicker {
+  @override
+  Future<PickedFile?> pickFile() async => PickedFile(
+    name: 'walk.gpx',
+    bytes: Uint8List.fromList(
+      utf8.encode(
+        '''
+<gpx><trk><trkseg>
+  <trkpt lat="51.5" lon="-2.2"><time>2026-11-01T09:00:00Z</time></trkpt>
+</trkseg></trk></gpx>
+''',
+      ),
+    ),
+  );
 }
 
 Walk _walk({
@@ -735,6 +753,37 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(GpxImportScreen), findsOneWidget);
+    });
+
+    testWidgets('after an import the list refreshes and says so', (
+      tester,
+    ) async {
+      final saved = <Walk>[];
+      when(() => repo.listWalks()).thenAnswer((_) async => [...saved]);
+      when(() => repo.saveWalk(any())).thenAnswer((inv) async {
+        saved.add(inv.positionalArguments.first as Walk);
+      });
+      await tester.pumpWidget(
+        _wrap(
+          repo,
+          gpxImporter: GpxImporter(repository: repo),
+          gpxFilePicker: _OneFilePicker(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No walks recorded yet.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Import a walk (GPX file)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose a GPX file'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+      await tester.pumpAndSettle();
+
+      final title = formatWalkDate(DateTime.utc(2026, 11, 1, 9).toLocal());
+      expect(find.text('Walk imported: $title'), findsOneWidget);
+      expect(find.text('Walker  •  0 pts\nImported'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

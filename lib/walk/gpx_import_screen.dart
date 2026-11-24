@@ -296,6 +296,7 @@ class _Preview extends StatelessWidget {
             'Start time and duration will be left blank.',
             style: textTheme.bodySmall?.copyWith(color: scheme.outline),
           ),
+          const SizedBox(height: 12),
         ],
         _Row('Distance', formatWalkDistance(walk.distanceMetres)),
         _Row('Points', '${points.length}'),

@@ -140,5 +140,12 @@ file fingerprint, `notForOsm` status; phone database v6) done 2026-11-24; 4b imp
 builds the walk, refuses the same file twice or a walk overlapping one already in
 MOROW; walks with an entered date never count as overlapping) done 2026-11-24; 4c the
 screen (`lib/walk/gpx_import_screen.dart`, opened from the import button in Activity
-history; imported walks labelled there) done 2026-11-24. Next: step 5 (imported walks mark
+history; imported walks labelled there) done 2026-11-24. Pixel-tested 2026-11-24. Next: step 5 (imported walks mark
 paths as walked).
+
+**Found in the Pixel test (2026-11-24):** planned routes downloaded from sites such as
+AllTrails or Outdooractive are often tracks with no times, exactly like a MapMyWalk walk,
+so MOROW can't tell them apart; asking "When did you walk it?" is the only safeguard.
+Andy's two sample files are named "6.13mi Walk" and "7.49mi Walk", so they look like
+walks he did. Step 5 must also update the import screen's wording ("Imported walks stay
+on this phone"), since imports will then be sent to MOROW's server.

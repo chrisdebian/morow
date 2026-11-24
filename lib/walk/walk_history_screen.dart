@@ -206,7 +206,12 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
       ),
     );
     if (walk == null || !mounted) return;
-    setState(() => _walksFuture = widget.walkRepository.listWalks());
+    // Braces matter: an arrow here would return the Future from setState,
+    // which debug builds reject before the list refreshes or the message
+    // below is shown.
+    setState(() {
+      _walksFuture = widget.walkRepository.listWalks();
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Walk imported: ${walkTitle(walk)}')),
     );
