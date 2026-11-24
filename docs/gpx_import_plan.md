@@ -136,5 +136,7 @@ Step 1 released in v0.8.26 (2026-11-10; backend deployed 2026-11-06). Step 2 rel
 in v0.8.27 (2026-11-17). Step 3 done 2026-11-24 (`lib/walk/gpx_reader.dart`; a
 file counts as having times only if every point has one; route-only files are refused
 with their own message). Step 4 in three commits: 4a data (source, date-entered flag,
-file fingerprint, `notForOsm` status; phone database v6) done 2026-11-24; next 4b
-(import logic, duplicate checks), then 4c (the screen).
+file fingerprint, `notForOsm` status; phone database v6) done 2026-11-24; 4b import logic (`lib/walk/gpx_importer.dart`:
+builds the walk, refuses the same file twice or a walk overlapping one already in
+MOROW; walks with an entered date never count as overlapping) done 2026-11-24; next 4c
+(the screen).
