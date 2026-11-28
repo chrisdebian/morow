@@ -347,6 +347,14 @@ never deleting), not a queue to work through.
    same chore again in MOROW. Pick many files in one go; since MapMyWalk files have no dates, show
    a list where the user enters (or confirms) a date for each file before anything is saved. Not
    part of the first import release.
+10. **Retry sending walked paths to MOROW's server (added 2026-11-28, Chris).** When a walk's
+   paths are matched, they are saved on the phone and then sent to the server once
+   (`WalkedPathsMarker.mark` → `submitWalk`). If that send fails (no signal, say), nothing tries
+   again: the paths show on this phone's map, but the server never hears, so the "needs survey"
+   halo stays and other devices don't see them. True for recorded walks today and for imported
+   walks after GPX step 5. **Why:** walking with no signal is the normal case on rights of way.
+   Fix idea: mark the walk "paths not sent" and retry on resume, like the pending server deletes
+   (`_syncDeletedWalks`). Not part of GPX step 5; not scheduled yet.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
