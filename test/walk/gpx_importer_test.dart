@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -158,6 +159,46 @@ void main() {
   });
 
   group('GpxImporter', () {
+    test('marks paths after saving, without waiting for it', () async {
+      final repo = _repo();
+      final marking = Completer<void>();
+      Walk? markedWalk;
+      var savedFirst = false;
+      final importer = GpxImporter(
+        repository: repo,
+        markPaths: (walk) async {
+          savedFirst = (await repo.listWalks()).any((w) => w.id == walk.id);
+          markedWalk = walk;
+          return marking.future;
+        },
+      );
+
+      final prepared = await importer.prepare(_bytes(_withTimes));
+      // Returns although marking never finishes.
+      final walk = await importer.importWalk(
+        prepared,
+        activityType: ActivityType.walker,
+      );
+      await pumpEventQueue();
+
+      expect(markedWalk?.id, walk.id);
+      expect(savedFirst, isTrue);
+    });
+
+    test('keeps the import when marking paths fails', () async {
+      final repo = _repo();
+      final importer = GpxImporter(
+        repository: repo,
+        markPaths: (_) async => throw Exception('no signal'),
+      );
+
+      final prepared = await importer.prepare(_bytes(_withTimes));
+      await importer.importWalk(prepared, activityType: ActivityType.walker);
+      await pumpEventQueue();
+
+      expect(await repo.listWalks(), hasLength(1));
+    });
+
     test('imports a file with times and saves it', () async {
       final repo = _repo();
       final importer = GpxImporter(repository: repo, newId: () => 'new-id');

@@ -1,7 +1,12 @@
+// Named parameters can't be private, so GpxImporter can't use initialising
+// formals for its private fields.
+// ignore_for_file: prefer_initializing_formals
+
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/gpx_reader.dart';
 import 'package:morow/walk/walk.dart';
@@ -43,15 +48,22 @@ String gpxFingerprint(Uint8List bytes) => sha256.convert(bytes).toString();
 /// Imported walks are saved as [WalkSource.imported] with
 /// [UploadStatus.notForOsm], so the automatic upload retry never sends them
 /// to OSM (plan fact 4; decision 3).
+///
+/// `markPaths`, when given, runs after each walk is saved to mark the paths
+/// it covered (plan step 5). It runs in the background: the import doesn't
+/// wait for it, and a failure there never undoes the import.
 class GpxImporter {
-  GpxImporter({required WalkRepository repository, String Function()? newId})
-    // Named parameters can't be private, so no initialising formal here.
-    // ignore: prefer_initializing_formals
-    : _repository = repository,
-      _newId = newId ?? (() => const Uuid().v4());
+  GpxImporter({
+    required WalkRepository repository,
+    String Function()? newId,
+    Future<void> Function(Walk walk)? markPaths,
+  }) : _repository = repository,
+       _newId = newId ?? (() => const Uuid().v4()),
+       _markPaths = markPaths;
 
   final WalkRepository _repository;
   final String Function() _newId;
+  final Future<void> Function(Walk walk)? _markPaths;
 
   /// Reads [bytes] as GPX and refuses a file that was imported before.
   ///
@@ -108,6 +120,14 @@ class GpxImporter {
     }
 
     await _repository.saveWalk(walk);
+    final markPaths = _markPaths;
+    if (markPaths != null) {
+      unawaited(
+        Future(() => markPaths(walk)).catchError((Object e) {
+          debugPrint('GpxImporter: marking paths for ${walk.id} failed: $e');
+        }),
+      );
+    }
     return walk;
   }
 }

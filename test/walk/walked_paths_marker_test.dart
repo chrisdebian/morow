@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/prow/prow_designation.dart';
 import 'package:morow/prow/prow_repository.dart';
+import 'package:morow/walk/route_path_fetcher.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:morow/walk/walked_paths_marker.dart';
@@ -13,6 +14,8 @@ import 'package:morow/walk/way_matcher.dart';
 class _MockWalkRepository extends Mock implements WalkRepository {}
 
 class _MockWalkedWaysRepository extends Mock implements WalkedWaysRepository {}
+
+class _MockProwRepository extends Mock implements ProwRepository {}
 
 WalkPoint _point(double lat, double lon) =>
     WalkPoint(position: LatLng(lat, lon), timestamp: DateTime(2026, 11, 28));
@@ -45,6 +48,7 @@ void main() {
     registerFallbackValue(_walk());
     registerFallbackValue(<WayMatch>[]);
     registerFallbackValue(<int>{});
+    registerFallbackValue(const LatLng(0, 0));
   });
 
   setUp(() {
@@ -113,5 +117,35 @@ void main() {
 
     expect(wayIds, {1});
     verify(() => walkRepo.recordWalkedWays('w1', {1})).called(1);
+  });
+
+  group('markAlongRoute', () {
+    late _MockProwRepository prowRepo;
+    late RoutePathFetcher fetcher;
+
+    setUp(() {
+      prowRepo = _MockProwRepository();
+      fetcher = RoutePathFetcher(prowRepository: prowRepo);
+    });
+
+    test('fetches the paths along the route and marks them', () async {
+      when(
+        () => prowRepo.fetchNearby(any()),
+      ).thenAnswer((_) async => [_nearWay, _farWay]);
+
+      final wayIds = await marker.markAlongRoute(_walk(), fetcher);
+
+      expect(wayIds, {1});
+      verify(() => walkRepo.recordWalkedWays('w1', {1})).called(1);
+      verify(() => walkedWaysRepo.submitWalk(any(), any())).called(1);
+    });
+
+    test('marks nothing when the paths cannot be fetched', () async {
+      when(() => prowRepo.fetchNearby(any())).thenAnswer((_) async => null);
+
+      expect(await marker.markAlongRoute(_walk(), fetcher), isNull);
+      verifyNever(() => walkRepo.recordWalkedWays(any(), any()));
+      verifyNever(() => walkedWaysRepo.submitWalk(any(), any()));
+    });
   });
 }

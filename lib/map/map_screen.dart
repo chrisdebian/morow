@@ -29,6 +29,7 @@ import 'package:morow/walk/gpx_importer.dart';
 import 'package:morow/walk/morow_api_service.dart';
 import 'package:morow/walk/osm_trace_deleter.dart';
 import 'package:morow/walk/osm_trace_uploader.dart';
+import 'package:morow/walk/route_path_fetcher.dart';
 import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/upload_diagnostics_screen.dart';
 import 'package:morow/walk/walk.dart';
@@ -823,6 +824,21 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Marks the paths an imported walk covered (GPX import step 5). Imports
+  /// never go to OSM, so this replaces the after-upload step recorded walks
+  /// get in [_uploadWalk].
+  Future<void> _markImportedWalk(Walk walk) async {
+    await _pathsMarker.markAlongRoute(
+      walk,
+      RoutePathFetcher(prowRepository: _prowRepo),
+      onRecorded: (wayIds) {
+        if (mounted) {
+          setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
+        }
+      },
+    );
+  }
+
   Future<void> _openWalkHistory() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -831,7 +847,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           traceUploader: _traceUploader,
           traceDeleter: _traceDeleter,
           uploadCoordinator: _uploadCoordinator,
-          gpxImporter: GpxImporter(repository: _walkRepo),
+          gpxImporter: GpxImporter(
+            repository: _walkRepo,
+            markPaths: _markImportedWalk,
+          ),
           gpxFilePicker: SafGpxFilePicker(),
           initialImportActivityType: _activityType ?? ActivityType.walker,
         ),

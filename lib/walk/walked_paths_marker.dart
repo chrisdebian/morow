@@ -1,4 +1,5 @@
 import 'package:morow/prow/prow_repository.dart';
+import 'package:morow/walk/route_path_fetcher.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
@@ -50,5 +51,22 @@ class WalkedPathsMarker {
     // MOROW's own way-tracking data.
     await _walkedWaysRepo.submitWalk(walk, matches);
     return wayIds;
+  }
+
+  /// Fetches the paths along [walk]'s whole route with [fetcher], then
+  /// marks them as [mark] does. For imported walks, which can be anywhere.
+  ///
+  /// Returns `null` if the paths couldn't be fetched (no signal, say):
+  /// nothing is marked then.
+  Future<Set<int>?> markAlongRoute(
+    Walk walk,
+    RoutePathFetcher fetcher, {
+    void Function(Set<int> wayIds)? onRecorded,
+  }) async {
+    final ways = await fetcher.fetchAlong([
+      for (final p in walk.points) p.position,
+    ]);
+    if (ways == null) return null;
+    return mark(walk, ways, onRecorded: onRecorded);
   }
 }
