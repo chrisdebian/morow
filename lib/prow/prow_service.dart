@@ -22,7 +22,8 @@ class ProwService implements ProwRepository {
   // Same fetch radius as CouncilWayApiService, so both fetches cover the
   // same viewport - gap-matching would be misleading if one source had a
   // wider area covered than the other.
-  static const _radiusDegrees = 0.018; // ≈ 2 km
+  // Public so RoutePathFetcher can tile a long route with boxes this size.
+  static const radiusDegrees = 0.018; // ≈ 2 km
 
   // Tier 2 candidate detection (see roadmap "Candidate PRoW detection").
   // Positive signal: fixme/note text mentioning a right of way. Deliberately
@@ -35,10 +36,10 @@ class ProwService implements ProwRepository {
 
   @override
   Future<List<ProwWay>?> fetchNearby(LatLng centre) async {
-    final south = centre.latitude - _radiusDegrees;
-    final north = centre.latitude + _radiusDegrees;
-    final west = centre.longitude - _radiusDegrees;
-    final east = centre.longitude + _radiusDegrees;
+    final south = centre.latitude - radiusDegrees;
+    final north = centre.latitude + radiusDegrees;
+    final west = centre.longitude - radiusDegrees;
+    final east = centre.longitude + radiusDegrees;
 
     // Routed through MOROW's own backend since 2026-09-14 (see roadmap
     // "Critical — Known Bugs") — this used to POST straight to the public
