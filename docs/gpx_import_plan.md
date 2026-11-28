@@ -94,7 +94,7 @@ OSM website (no background retry, Chris).
 - Refuse a duplicate: the same file imported twice (compare a file fingerprint), or a walk
   at the same time as one already in MOROW.
 
-### Step 5 — Imported walks mark paths as walked
+### Step 5 — Imported walks mark paths as walked ✔ 2026-11-28
 
 - Fetch the paths around the imported route's area, match them (`WayMatcher`), save them
   linked to the walk (step 1), and send the walk to MOROW's server with no OSM trace ID.
@@ -140,8 +140,15 @@ file fingerprint, `notForOsm` status; phone database v6) done 2026-11-24; 4b imp
 builds the walk, refuses the same file twice or a walk overlapping one already in
 MOROW; walks with an entered date never count as overlapping) done 2026-11-24; 4c the
 screen (`lib/walk/gpx_import_screen.dart`, opened from the import button in Activity
-history; imported walks labelled there) done 2026-11-24. Pixel-tested 2026-11-24. Next: step 5 (imported walks mark
-paths as walked).
+history; imported walks labelled there) done 2026-11-24. Pixel-tested 2026-11-24.
+**Step 5 done 2026-11-28** (code; not Pixel-tested yet): `WalkedPathsMarker` (`b6bb06a`)
+split out of the OSM upload; `RoutePathFetcher` (`967b49f`) fetches the paths along the
+whole route (overlapping boxes, at most 50, null if any fails); imports mark their paths in
+the background after saving (`5c99c24`); import screen wording (`600324c`). Server
+(`2558ba8`): paths take the walk's own date, not its arrival time, so an old import
+doesn't look walked today (Chris chose this, option A). If a fetch fails (no signal), the
+import stays but marks nothing; no retry yet (roadmap Priority item 10). Next: Pixel test
+of step 5 (debug build + local backend), then release (step 7; step 6 left for later).
 
 **Found in the Pixel test (2026-11-24):** planned routes downloaded from sites such as
 AllTrails or Outdooractive are often tracks with no times, exactly like a MapMyWalk walk,

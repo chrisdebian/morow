@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Import a past walk from a GPX file made by another app: tap the import button at the top of Activity history, choose the file, check the preview (route, date, distance, time) and pick the activity. Files with no times (MapMyWalk, for example) are welcome: MOROW asks when you walked it and labels the walk "Imported, date entered by you". Imported walks stay on your phone and are never uploaded to OpenStreetMap automatically. The same file can't be imported twice, nor a walk that overlaps one already in MOROW. Imported walks don't mark paths as walked yet.
+- Import a past walk from a GPX file made by another app: tap the import button at the top of Activity history, choose the file, check the preview (route, date, distance, time) and pick the activity. Files with no times (MapMyWalk, for example) are welcome: MOROW asks when you walked it and labels the walk "Imported, date entered by you". Imported walks mark the paths you walked, as recorded walks do, but are never uploaded to OpenStreetMap. The same file can't be imported twice, nor a walk that overlaps one already in MOROW. If there's no signal when you import, the walk is still saved but its paths aren't marked.
+
+### Fixed
+
+- Server: a path's "last walked" date now comes from the walk itself, not from when the walk reached MOROW's server. A walk sent days later (no signal) or an old imported walk no longer makes a path look walked today.
 
 ## [0.8.27] - 2026-11-17
 
