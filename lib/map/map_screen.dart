@@ -35,8 +35,8 @@ import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
+import 'package:morow/walk/walked_paths_marker.dart';
 import 'package:morow/walk/walked_ways_repository.dart';
-import 'package:morow/walk/way_matcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -177,6 +177,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   late final WalkedWaysRepository _walkedWaysRepo;
   late final CouncilWayRepository _councilWayRepo;
   late final UploadCoordinator _uploadCoordinator;
+  late final WalkedPathsMarker _pathsMarker;
   StreamSubscription<LatLng>? _gpsSubscription;
   StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
@@ -261,6 +262,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           downloaded: SqliteDownloadedRegionRepository(),
         );
     _uploadCoordinator = widget.uploadCoordinator ?? UploadCoordinator();
+    _pathsMarker = WalkedPathsMarker(
+      walkRepository: _walkRepo,
+      walkedWaysRepository: _walkedWaysRepo,
+    );
     _mapEventSubscription = _mapController.mapEventStream.listen((event) {
       if (event.source != MapEventSource.mapController) {
         _followingPosition = false;
@@ -803,27 +808,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _uploadCoordinator.markUploaded(walk.id, traceId);
       await _walkRepo.markUploaded(walk.id, osmTraceId: traceId);
 
-      final matches = WayMatcher.match(walk.points, _prowWays);
-      if (matches.isEmpty) return;
-      final wayIds = {for (final m in matches) m.osmWayId};
-
-      // Record locally first, unconditionally — the user genuinely walked
-      // these ways regardless of whether the network submission below
-      // succeeds, and this is the offline-durable "not done yet" record (see
-      // WalkRepository.addWalkedWayIds). Backend submission failing (e.g. no
-      // signal in the field, the normal case for PRoW walking) must not lose
-      // this locally.
-      await _walkRepo.recordWalkedWays(walk.id, wayIds);
-      if (mounted) {
-        setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
-      }
-
-      // Tell MOROW's own backend which confirmed ways this walk covered, so
-      // the "needs survey" halo can clear for them, and so it's visible from
-      // any other device logged into the same OSM account. This is separate
-      // from the OSM trace upload above, which OSM's servers have no
-      // connection to MOROW's own way-tracking data.
-      await _walkedWaysRepo.submitWalk(walk, matches);
+      await _pathsMarker.mark(
+        walk,
+        _prowWays,
+        onRecorded: (wayIds) {
+          if (mounted) {
+            setState(() => _walkedWayIds = {..._walkedWayIds, ...wayIds});
+          }
+        },
+      );
     } finally {
       debugPrint('MapScreen: releasing upload lock for walk ${walk.id}');
       _uploadCoordinator.release(walk.id);
