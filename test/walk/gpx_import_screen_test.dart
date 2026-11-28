@@ -142,6 +142,11 @@ void main() {
       find.textContaining('not uploaded to OpenStreetMap'),
       findsOneWidget,
     );
+    expect(
+      find.textContaining('MOROW marks the paths you walked'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('stay on this phone'), findsNothing);
     expect(find.text('Choose a GPX file'), findsOneWidget);
     expect(importButton(), findsNothing);
   });

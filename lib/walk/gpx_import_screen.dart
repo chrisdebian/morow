@@ -129,8 +129,9 @@ class _GpxImportScreenState extends State<GpxImportScreen> {
           if (prepared == null) ...[
             const Text(
               'Bring in a walk you recorded with another app. Choose a GPX '
-              'file saved on this phone. Imported walks stay on this phone; '
-              'they are not uploaded to OpenStreetMap.',
+              'file saved on this phone. MOROW marks the paths you walked and '
+              "tells MOROW's server, as it does for walks you record. "
+              'Imported walks are not uploaded to OpenStreetMap.',
             ),
             const SizedBox(height: 16),
           ] else
