@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 import asyncpg
@@ -52,6 +53,10 @@ async def submit_walk(
     """
     breakdown: list[PointsBreakdownItem] = []
     total_points = 0
+    ended_at = body.ended_at
+    if ended_at.tzinfo is None:  # no offset given: take it as UTC
+        ended_at = ended_at.replace(tzinfo=UTC)
+    walked_at = min(ended_at, datetime.now(UTC))
 
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute(
@@ -77,20 +82,29 @@ async def submit_walk(
             prior_count: int = row["walk_count"] if row else 0
             multiplier, reason = _tier(prior_count)
 
+            # The walk's own date, not the time it reached us: an imported
+            # walk can be years old. Never later than now (a phone with a
+            # wrong clock). GREATEST/LEAST skip NULLs, so a path's dates
+            # only ever move to a later last walk or an earlier first walk.
+            # In SET, ways.* are the values before this update.
             await conn.execute(
                 """
                     INSERT INTO ways (osm_way_id, designation, walk_count,
                                      last_walked_at, first_walked_at, first_walked_by)
-                    VALUES ($1, $2, 1, now(), now(), $3)
+                    VALUES ($1, $2, 1, $4, $4, $3)
                     ON CONFLICT (osm_way_id) DO UPDATE
                         SET walk_count       = ways.walk_count + 1,
-                            last_walked_at   = now(),
-                            first_walked_at  = COALESCE(ways.first_walked_at, now()),
-                            first_walked_by  = COALESCE(ways.first_walked_by, $3)
+                            last_walked_at   = GREATEST(ways.last_walked_at, $4),
+                            first_walked_at  = LEAST(ways.first_walked_at, $4),
+                            first_walked_by  = CASE
+                                WHEN ways.first_walked_at IS NULL
+                                  OR $4 < ways.first_walked_at THEN $3
+                                ELSE ways.first_walked_by END
                     """,
                 way.osm_way_id,
                 way.designation,
                 user_id,
+                walked_at,
             )
 
             await conn.execute(

@@ -1,5 +1,7 @@
 """Tests for POST /api/v1/walks."""
 
+from datetime import UTC, datetime
+
 import pytest
 from httpx import AsyncClient
 
@@ -8,7 +10,7 @@ from app.main import app
 from app.routers.walks import _tier, _way_points
 from app.services.jwt_service import create_access_token
 
-from .conftest import _FakePool
+from .conftest import _FakeConn, _FakePool
 
 WALKS_URL = "/api/v1/walks"
 
@@ -248,3 +250,84 @@ async def test_delete_walk_success_returns_204(client: AsyncClient) -> None:
 async def test_delete_walk_bad_id_returns_422(client: AsyncClient) -> None:
     resp = await client.delete(f"{WALKS_URL}/not-a-uuid", headers=_auth())
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Path dates come from the walk, not the time it arrives (imported walks)
+# ---------------------------------------------------------------------------
+
+
+class _RecordingPool(_FakePool):
+    """A _FakePool that keeps its connection, so tests can read the SQL."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.conn = _FakeConn()
+
+    def acquire(self) -> "_RecordingPool":
+        return self
+
+    async def __aenter__(self) -> _FakeConn:
+        return self.conn
+
+    async def __aexit__(self, *args: object) -> None:
+        pass
+
+
+async def _submit_and_get_ways_upsert(
+    client: AsyncClient, **body: object
+) -> tuple[str, tuple]:
+    pool = _RecordingPool()
+    app.dependency_overrides[get_pool] = lambda: pool
+    try:
+        resp = await client.post(
+            WALKS_URL, headers=_auth(), json=_body(ways=[_way()], **body)
+        )
+    finally:
+        app.dependency_overrides[get_pool] = lambda: _FakePool()
+    assert resp.status_code == 201
+    return next((q, args) for q, args in pool.conn.executed if "INSERT INTO ways" in q)
+
+
+@pytest.mark.asyncio
+async def test_submit_walk_dates_paths_by_the_walk_not_now(
+    client: AsyncClient,
+) -> None:
+    query, args = await _submit_and_get_ways_upsert(
+        client, started_at="2019-05-04T09:00:00Z", ended_at="2019-05-04T12:00:00Z"
+    )
+
+    assert args[3] == datetime(2019, 5, 4, 12, tzinfo=UTC)
+    assert "now()" not in query
+
+
+@pytest.mark.asyncio
+async def test_submit_walk_never_moves_path_dates_the_wrong_way(
+    client: AsyncClient,
+) -> None:
+    query, _ = await _submit_and_get_ways_upsert(client)
+
+    assert "GREATEST(ways.last_walked_at, $4)" in query
+    assert "LEAST(ways.first_walked_at, $4)" in query
+    assert "$4 < ways.first_walked_at THEN $3" in query
+
+
+@pytest.mark.asyncio
+async def test_submit_walk_future_date_is_capped_at_now(client: AsyncClient) -> None:
+    before = datetime.now(UTC)
+    _, args = await _submit_and_get_ways_upsert(
+        client, started_at="2099-01-01T09:00:00Z", ended_at="2099-01-01T10:00:00Z"
+    )
+
+    assert before <= args[3] <= datetime.now(UTC)
+
+
+@pytest.mark.asyncio
+async def test_submit_walk_date_without_offset_is_taken_as_utc(
+    client: AsyncClient,
+) -> None:
+    _, args = await _submit_and_get_ways_upsert(
+        client, started_at="2020-03-01T09:00:00", ended_at="2020-03-01T10:00:00"
+    )
+
+    assert args[3] == datetime(2020, 3, 1, 10, tzinfo=UTC)
