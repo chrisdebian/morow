@@ -146,7 +146,7 @@ split out of the OSM upload; `RoutePathFetcher` (`967b49f`) fetches the paths al
 whole route (overlapping boxes, at most 50, null if any fails); imports mark their paths in
 the background after saving (`5c99c24`); import screen wording (`600324c`). Server
 (`2558ba8`): paths take the walk's own date, not its arrival time, so an old import
-doesn't look walked today (Chris chose this, option A). If a fetch fails (no signal), the
+doesn't look walked today (Chris chose this, option A; deployed 2026-11-28). If a fetch fails (no signal), the
 import stays but marks nothing; no retry yet (roadmap Priority item 10). Next: Pixel test
 of step 5 (debug build + local backend), then release (step 7; step 6 left for later).
 
