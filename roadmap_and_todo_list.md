@@ -383,6 +383,11 @@ never deleting), not a queue to work through.
      setting (Unrestricted?), precise location, or the phone's position in the car. Chris to check the
      Pixel's settings; could also log gaps (time, last fix) to a debug file to tell signal loss from
      Android pausing the app.
+     **Checked 29 Nov (Chris's screenshots):** background usage allowed, precise location on, location
+     "Allow only while using the app" (fine with a foreground service). Still to see: Optimised vs
+     Unrestricted (set Unrestricted for the next test); for that trip note screen locked / pocket, other
+     apps or MOROW swiped away, and whether the recording notification stayed. MOROW debug is also
+     installed (separate app, not used for this trip).
    **Car trip, 29 Nov 13:25 (fresh backup, `fourByFour`, 1,565 points, 70 min, 46.8 km incl. gap lines):**
    fixes every 1 s while moving (median 1.01 s). Gaps while moving: **23 min / 9.9 km** (minutes 2–25,
    Corsham to near Holt) and **10 min / 5.9 km** (Holt to Berryfield) at 26–34 km/h average; 3 min /
