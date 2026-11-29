@@ -374,10 +374,21 @@ never deleting), not a queue to work through.
    - [ ] 11.2 Drop impossible jumps: a point whose implied speed from both neighbours is unrealistic.
      Walking: over about 25 km/h (every jump measured was 50+ km/h). Use the walk's `activity_type`
      for the limit (cycling, horse riding higher).
-   - [ ] 11.3 Treat a gap of more than 30 s as a break (normal fixes are about 5 s apart; every real
-     gap was 2 min or more): the trace shows it as a gap or dashed line, not a solid line.
+   - [ ] 11.3 Treat a gap of **more than 30 s and more than 100 m** as a break: the trace shows it as a
+     gap or dashed line, not a solid line. Both are needed: standing still sends nothing (2 m
+     `distanceFilter`), so a 30 s or 5.5 min "gap" over 1–10 m is just a pause, not lost signal.
    - [ ] 11.4 Never count a break towards walked paths (`WayMatcher`).
-   Still wanted: the 29 Nov car trip itself (needs a fresh backup, item 12), to check the car-trip jumps.
+   - [ ] 11.5 Find why fixes stopped for minutes while moving (see the car trip below). The foreground
+     service and wake lock are in place (`_positionStreamSettings`), so suspect the phone: battery
+     setting (Unrestricted?), precise location, or the phone's position in the car. Chris to check the
+     Pixel's settings; could also log gaps (time, last fix) to a debug file to tell signal loss from
+     Android pausing the app.
+   **Car trip, 29 Nov 13:25 (fresh backup, `fourByFour`, 1,565 points, 70 min, 46.8 km incl. gap lines):**
+   fixes every 1 s while moving (median 1.01 s). Gaps while moving: **23 min / 9.9 km** (minutes 2–25,
+   Corsham to near Holt) and **10 min / 5.9 km** (Holt to Berryfield) at 26–34 km/h average; 3 min /
+   2.3 km near Hilperton then **one bad point 1.8 km off in 3.4 s (1,894 km/h)**, the Hilperton triangle;
+   2 min / 1.3 km then a 136 m jump (182 km/h, first fix after a gap). Speed limit for `fourByFour`:
+   about 150 km/h would catch both jumps.
 12. **Backup stopped silently in July (found 2026-11-29).** Chris's `morow_backup.json` was last written
    2026-07-19 and holds only two July walks, so every walk since is missing from it. Likely cause (noted
    in `backup_service.dart`): Android drops the SAF folder permission after a reinstall, and the app can't
