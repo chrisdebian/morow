@@ -388,6 +388,13 @@ never deleting), not a queue to work through.
      Unrestricted (set Unrestricted for the next test); for that trip note screen locked / pocket, other
      apps or MOROW swiped away, and whether the recording notification stayed. MOROW debug is also
      installed (separate app, not used for this trip).
+     **Chris, 29 Nov:** battery was **Optimised**; front passenger seat, phone in hand in lap (good sky view),
+     screen locked when not in use, no other apps, recording notification stayed. So lost satellites are
+     unlikely; suspect battery optimisation holding back updates while locked (tracked stretches may be
+     when the screen was on). **Test:** set Unrestricted, record the next trip with the screen locked.
+   - [ ] 11.6 (decide after the 11.5 test) If Unrestricted fixes it: the first time someone records, offer once,
+     in plain words, to let MOROW keep recording with the screen locked (Android's ask-to-ignore-battery-
+     optimisation request, allowed for activity trackers), with a Settings entry to change it later.
    **Car trip, 29 Nov 13:25 (fresh backup, `fourByFour`, 1,565 points, 70 min, 46.8 km incl. gap lines):**
    fixes every 1 s while moving (median 1.01 s). Gaps while moving: **23 min / 9.9 km** (minutes 2–25,
    Corsham to near Holt) and **10 min / 5.9 km** (Holt to Berryfield) at 26–34 km/h average; 3 min /
