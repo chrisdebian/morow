@@ -396,6 +396,7 @@ never deleting), not a queue to work through.
    user's own data. Fix idea: after each write, check it succeeded; if the folder can't be written, show
    a clear warning ("Backup stopped: choose the folder again") in Settings and once on the map, with the
    date of the last good backup. Workaround meanwhile: Settings → Backup → Change, pick the folder again.
+   **Workaround confirmed 2026-11-29:** Chris re-picked the folder; a fresh backup (15:28) holds all 187 walks.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
