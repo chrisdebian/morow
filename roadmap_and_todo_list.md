@@ -391,7 +391,7 @@ never deleting), not a queue to work through.
      **Chris, 29 Nov:** battery was **Optimised**; front passenger seat, phone in hand in lap (good sky view),
      screen locked when not in use, no other apps, recording notification stayed. So lost satellites are
      unlikely; suspect battery optimisation holding back updates while locked (tracked stretches may be
-     when the screen was on). **Test:** set Unrestricted, record the next trip with the screen locked.
+     when the screen was on). **Test:** Unrestricted set by Chris 29 Nov; record the next trip with the screen locked and compare.
    - [ ] 11.6 (decide after the 11.5 test) If Unrestricted fixes it: the first time someone records, offer once,
      in plain words, to let MOROW keep recording with the screen locked (Android's ask-to-ignore-battery-
      optimisation request, allowed for activity trackers), with a Settings entry to change it later.
