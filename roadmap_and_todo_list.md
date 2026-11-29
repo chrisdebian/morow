@@ -360,14 +360,31 @@ never deleting), not a queue to work through.
    and a spike near Hilperton (bad fix). Found in the code: `WalkRecorder.addPoint` keeps every fix (no
    accuracy stored, no gap or speed check); `WayMatcher.match` adds a segment's **whole length** to a way
    when either end is within 25 m of it, so one gap line next to a path can add kilometres to that path.
-   **Why:** walked paths and their distances must be true; a gap must never count as walking. Steps:
-   - [ ] 11.1 Store each fix's accuracy; drop poor fixes (start at worse than 30 m).
+   **Why:** walked paths and their distances must be true; a gap must never count as walking.
+   **Measured 2026-11-29** on a July walk (26.7 min, 22 points; the backup Chris shared, see item 12):
+   fixes arrive about every 4.7 s (not the 1 s asked for); gaps of 2 min / 193 m, 18 min / 277 m and
+   5.5 min / 10 m; the first fix after each gap jumped 17–34 m (52 and 68 km/h); at the end, three points
+   within 1 s were 388 m and 128 m apart (14,419 and 589 km/h). Also found: `addPoint` stamps each point
+   with `DateTime.now()` (arrival time), not the fix's own time, so a batch of fixes delivered together
+   looks like impossible jumps (likely the Hilperton triangle). Steps:
+   - [ ] 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
+     other steps depend on correct times.
+   - [ ] 11.1 Store each fix's accuracy; drop fixes worse than 30 m; treat the first fix after a gap
+     with suspicion (17–34 m off every time in the July walk).
    - [ ] 11.2 Drop impossible jumps: a point whose implied speed from both neighbours is unrealistic.
-   - [ ] 11.3 Treat a long gap as a break (start at > 30 s and > 100 m with no fixes): the trace shows it
-     as a gap or dashed line, not a solid line.
+     Walking: over about 25 km/h (every jump measured was 50+ km/h). Use the walk's `activity_type`
+     for the limit (cycling, horse riding higher).
+   - [ ] 11.3 Treat a gap of more than 30 s as a break (normal fixes are about 5 s apart; every real
+     gap was 2 min or more): the trace shows it as a gap or dashed line, not a solid line.
    - [ ] 11.4 Never count a break towards walked paths (`WayMatcher`).
-   Thresholds to be set from the real data: Chris is sending the 29 Nov trip (MOROW backup file) so the
-   time and distance of each jump can be measured. Speeds: this trip was by car, so tune for walking too.
+   Still wanted: the 29 Nov car trip itself (needs a fresh backup, item 12), to check the car-trip jumps.
+12. **Backup stopped silently in July (found 2026-11-29).** Chris's `morow_backup.json` was last written
+   2026-07-19 and holds only two July walks, so every walk since is missing from it. Likely cause (noted
+   in `backup_service.dart`): Android drops the SAF folder permission after a reinstall, and the app can't
+   detect it quietly. **Why:** a backup that stops without saying so gives false confidence; walks are the
+   user's own data. Fix idea: after each write, check it succeeded; if the folder can't be written, show
+   a clear warning ("Backup stopped: choose the folder again") in Settings and once on the map, with the
+   date of the last good backup. Workaround meanwhile: Settings → Backup → Change, pick the folder again.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
