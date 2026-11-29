@@ -355,6 +355,19 @@ never deleting), not a queue to work through.
    walks after GPX step 5. **Why:** walking with no signal is the normal case on rights of way.
    Fix idea: mark the walk "paths not sent" and retry on resume, like the pending server deletes
    (`_syncDeletedWalks`). Not part of GPX step 5; not scheduled yet.
+11. **GPS gaps and bad fixes in recorded walks (added 2026-11-29, Chris).** A car test round Corsham,
+   Melksham and Trowbridge (29 Nov, 13:25, about 35 km) drew long straight lines where the signal dropped
+   and a spike near Hilperton (bad fix). Found in the code: `WalkRecorder.addPoint` keeps every fix (no
+   accuracy stored, no gap or speed check); `WayMatcher.match` adds a segment's **whole length** to a way
+   when either end is within 25 m of it, so one gap line next to a path can add kilometres to that path.
+   **Why:** walked paths and their distances must be true; a gap must never count as walking. Steps:
+   - [ ] 11.1 Store each fix's accuracy; drop poor fixes (start at worse than 30 m).
+   - [ ] 11.2 Drop impossible jumps: a point whose implied speed from both neighbours is unrealistic.
+   - [ ] 11.3 Treat a long gap as a break (start at > 30 s and > 100 m with no fixes): the trace shows it
+     as a gap or dashed line, not a solid line.
+   - [ ] 11.4 Never count a break towards walked paths (`WayMatcher`).
+   Thresholds to be set from the real data: Chris is sending the 29 Nov trip (MOROW backup file) so the
+   time and distance of each jump can be measured. Speeds: this trip was by car, so tune for walking too.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
