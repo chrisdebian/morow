@@ -7,7 +7,9 @@ It keeps exactly the ways the live Overpass query in
 app/services/overpass_service.py asks for, loads them into `osm_ways_new` on
 a local Postgres (the dev container in docker-compose.dev.yml), builds the
 GiST index and writes a `pg_dump -Fc` file of that table. The server's
-refresh script (step 4) loads the dump and swaps the table into place.
+refresh script (step 4, scripts/refresh_osm_ways.sh) loads the dump and
+swaps the table into place. The extract's date is stored as the table's
+comment (`extract_date=...`), so it travels inside the dump.
 
 Each row's `geometry` is a list of {"lat", "lon"} points, the shape Overpass
 sends with `out geom`, so /prow-ways can answer in the same format.
@@ -91,7 +93,7 @@ def extract_date(pbf_path: str) -> str:
     return header.get("osmosis_replication_timestamp", "unknown")
 
 
-def load(pbf_path: str, dsn: str) -> dict:
+def load(pbf_path: str, dsn: str, extract: str) -> dict:
     counts = {"kept": 0, "skipped_no_location": 0}
     with psycopg.connect(dsn, autocommit=True) as conn:
         conn.execute(f"DROP TABLE IF EXISTS {TABLE}")
@@ -137,6 +139,9 @@ def load(pbf_path: str, dsn: str) -> dict:
             USING gist (box(point(min_lon, min_lat), point(max_lon, max_lat)))
         """)
         conn.execute(f"ANALYZE {TABLE}")
+        # The extract's date travels inside the dump as the table's comment,
+        # so the server's refresh script can record it (and keep it on swap).
+        conn.execute(f"COMMENT ON TABLE {TABLE} IS 'extract_date={extract}'")
         counts["table_mb"] = round(
             conn.execute(f"SELECT pg_total_relation_size('{TABLE}')").fetchone()[0]
             / 1048576
@@ -166,8 +171,9 @@ def main() -> int:
     args = parser.parse_args()
 
     started = time.monotonic()
-    print(f"extract date: {extract_date(args.pbf)}", flush=True)
-    counts = load(args.pbf, args.dsn)
+    extract = extract_date(args.pbf)
+    print(f"extract date: {extract}", flush=True)
+    counts = load(args.pbf, args.dsn, extract)
     loaded = time.monotonic()
     dump(args.dsn, args.dump)
     done = time.monotonic()
