@@ -2918,6 +2918,15 @@ Goal: App available to a wider audience; community contribution enabled.
 These are worth keeping but not yet prioritised:
 
 
+- **overpass-rust as a self-hosted Overpass server** *(noted 2026-11-30, Chris's reminder email)* —
+  `github.com/cdutsov/overpass-rust` (AGPL-3.0, first public 2026-11-07): a Rust rewrite of the
+  Overpass API with the same answers as 0.7.62, much faster and with a smaller database (Germany
+  about 10 GB). **Why not now:** option B (`docs/overpass_option_b_design.md`, our own `osm_ways`
+  table, about 1.15 GB) already removes `/prow-ways`' dependence on the public servers and is
+  nearly done; self-hosting would cost several GB on a server with a low-disk history plus a
+  daily update job. **Revisit if** option B isn't enough, or MOROW needs flexible queries beyond
+  the paths table, or a better fallback than maps.mail.ru. Reassess mid-2027 (project is new).
+
 - **Keep the map centred on you as you move, with an on/off switch** *(noted 2026-11-03, Chris's
   reminder email)* — **Why:** when you're out, the blue dot can drift off the edge of the screen
   and you have to keep tapping recentre. **What the code does today (checked 2026-11-03):** the map
