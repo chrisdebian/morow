@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Steps 1 and 2 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`). Next: step 3.
+Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). Next: step 5.
 
 ## Why
 

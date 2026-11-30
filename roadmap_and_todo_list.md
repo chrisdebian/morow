@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13; step 3 (`/prow-ways` reads the table, `72b0960`) done 2026-11-13. Next: step 4 (server refresh script).**
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13; step 3 (`/prow-ways` reads the table, `72b0960`) done 2026-11-13; step 4 (refresh script `backend/scripts/refresh_osm_ways.sh`) done 2026-11-30. Next: step 5 (deploy + first load, daytime, with Chris).**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
@@ -749,7 +749,14 @@ PRoW Open Data/UKBOTA.
       Isle of Man (not in the Geofabrik GB extract) and the Channel Islands out. Real data on the UM700:
       Corsham 542 ways in 29 ms; an app-sized central London box 12,265 ways, 3.8 MB, 0.12 s. 184 backend tests
       (one runs the SQL on a real Postgres when `MOROW_TEST_PG_DSN` is set). Changes nothing until the first load.
-    - [ ] Steps 4–6 of the design (refresh script, deploy + first load, recheck the 502 rate).
+    - [x] Step 4: server refresh script `backend/scripts/refresh_osm_ways.sh`. **Done 2026-11-30.** Refuses
+      to start under 3 GB free or with an unreadable dump; loads into `osm_ways_new`, refuses to swap under 90%
+      of the current rows, swaps in one transaction, deletes the dump; on failure drops the side table and keeps
+      the dump. Prints time, disk and WAL for step 5. The dump script now stores the extract date as the table's
+      comment, so it travels in the dump. Tried on the dev DB with the Wiltshire extract (33,820 ways, 22 MB,
+      21 MB of WAL); 5 tests against a real Postgres (`tests/test_refresh_osm_ways.py`). The server's Postgres
+      version is not recorded: the script stops if its `pg_restore` can't read the dump (check at step 5).
+    - [ ] Steps 5–6 of the design (deploy + first load, recheck the 502 rate).
   - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
   - [ ] **Later, after steps 3–6: keep the last good path data on the phone** *(added 2026-11-13, Chris; idea
