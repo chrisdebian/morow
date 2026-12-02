@@ -33,6 +33,10 @@ const Map<String, List<String>> releaseNotes = {
   '0.8.27': [
     'DELETING AN UPLOADED WALK CAN NOW REMOVE ITS TRACE FROM OPENSTREETMAP TOO',
   ],
+  '0.8.28': [
+    'YOU CAN NOW IMPORT A PAST WALK FROM A GPX FILE',
+    'TAP THE IMPORT BUTTON AT THE TOP OF ACTIVITY HISTORY',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.
