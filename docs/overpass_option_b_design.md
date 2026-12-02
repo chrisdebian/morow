@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). Next: step 5.
+Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). Next: step 6 (recheck the failure rate after a day of logs).
 
 ## Why
 
@@ -103,14 +103,18 @@ Each is small and tested separately.
    boundary, the limit, and an answer the app's parser accepts.
 4. Refresh script for the server, tried on the local dev database.
 5. Deploy, then first load, in the daytime with Chris's OK. Measure the time, WAL and disk.
+   **Done 2026-12-02** (deploy `7b17680`; extract 2026-12-01T20:58Z): 0 → 2,267,764 ways; load + index 74 s,
+   analyze 3 s, swap 5 s; table 1,336 MB; WAL written about 1,216 MB; free disk 5,909 MB before, 4,623 MB after.
+   UM700 build: 8 min 38 s, 4.2 GB RAM, dump 178 MB. Server Postgres 15.20. Spot checks straight after
+   (uncached boxes: Corsham, South Wales, Poole): 0.13–0.33 s, all 200.
 6. Recheck the failure rate after a day of logs. Then decide on the Walk Wheel Cycle Trust outreach.
 
 Separate from this: debounce the app's requests while the map is moving.
 
 ## Not measured yet
 
-- How long the load and index build take on the server, with 1 GB RAM and its own disk.
-- How much WAL the load writes, and the server's current `max_wal_size`.
+- ~~How long the load and index build take on the server~~ 74 s + 3 s analyze + 5 s swap (2026-12-02).
+- ~~How much WAL the load writes~~ about 1,216 MB (2026-12-02); the server's `max_wal_size` still not checked.
 - Speed of the dense-area answer when built by the database.
 - Whether the Isle of Man and other islands are in the extract, which affects the boundary.
 

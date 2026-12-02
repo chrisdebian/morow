@@ -313,7 +313,7 @@ never deleting), not a queue to work through.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
 6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
-   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13; step 3 (`/prow-ways` reads the table, `72b0960`) done 2026-11-13; step 4 (refresh script `backend/scripts/refresh_osm_ways.sh`) done 2026-11-30. Next: step 5 (deploy + first load, daytime, with Chris).**
+   "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13; step 3 (`/prow-ways` reads the table, `72b0960`) done 2026-11-13; step 4 (refresh script `backend/scripts/refresh_osm_ways.sh`) done 2026-11-30; step 5 (deploy + first load) done 2026-12-02: 2,267,764 ways, 74 s load, WAL ~1.2 GB, 4.6 GB disk free after. Next: step 6 (recheck the failure rate after a day of logs, from 2026-12-03).**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
