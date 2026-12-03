@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). **Step 6 first check 2026-12-03:** no failures (below). Next: second check about a week after the source-logging deploy.
+Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). **Step 6 first check 2026-12-03:** no failures (below). Source logging deployed 2026-12-03. Next: second check ~2026-12-10.
 
 ## Why
 
@@ -114,8 +114,8 @@ Each is small and tested separately.
    phone requests came from one address (Chris's Pixel), so the sample is small. **Found:** the
    `source=table` line never reached the journal (uvicorn's `--log-level` covers only its own loggers),
    and cache and Overpass answers logged nothing. Fixed 2026-12-03: `app.main` sets our loggers to INFO,
-   and every answer logs `prow-ways source=table|cache|overpass|stale`. **Next:** second check about a
-   week after that is deployed (count each source); then the Walk Wheel Cycle Trust decision.
+   and every answer logs `prow-ways source=table|cache|overpass|stale`. Deployed 2026-12-03 (`source=table` lines
+   seen). **Next:** second check ~2026-12-10 (count each source); then the Walk Wheel Cycle Trust decision.
 
 Separate from this: debounce the app's requests while the map is moving.
 
