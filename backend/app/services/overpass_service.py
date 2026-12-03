@@ -219,6 +219,7 @@ async def fetch_prow_ways(
             _store_in_cache(cache_key, now - age, body)
             cached = _cache.get(cache_key)
     if cached is not None and now - cached[0] < _CACHE_FRESH_SECONDS:
+        logger.info("prow-ways source=cache")
         return cached[1]
 
     # Inside Great Britain, answer from our own copy of the paths (option B);
@@ -260,6 +261,7 @@ async def fetch_prow_ways(
             body = response.json()
             _store_in_cache(cache_key, time.monotonic(), body)
             await _db_store(cache_key, body)
+            logger.info("prow-ways source=overpass url=%s", url)
             return body
         logger.warning("Overpass server %s returned %s", url, response.status_code)
         last_exc = HTTPException(
@@ -268,7 +270,10 @@ async def fetch_prow_ways(
 
     cached = _cache.get(cache_key) or cached
     if cached is not None and time.monotonic() - cached[0] < _CACHE_STALE_SECONDS:
-        logger.warning("All Overpass servers failed; serving a stale cached response")
+        logger.warning(
+            "prow-ways source=stale: all Overpass servers failed; "
+            "serving a stale cached response"
+        )
         return cached[1]
 
     if isinstance(last_exc, HTTPException):

@@ -1,9 +1,16 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
 from .database import close_pool
 from .routers import auth, council_data, prow_data, stats, users, walks, ways
+
+# Uvicorn's --log-level only covers its own loggers. Without this, our
+# INFO lines (e.g. "prow-ways source=table") never reach the journal, so
+# the answer sources can't be counted (option B design, section 6).
+logging.basicConfig(format="%(levelname)s:     %(name)s: %(message)s")
+logging.getLogger("app").setLevel(logging.INFO)
 
 
 @asynccontextmanager

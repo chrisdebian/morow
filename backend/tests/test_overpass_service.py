@@ -382,3 +382,42 @@ async def test_database_errors_are_logged_not_raised() -> None:
     with patch.object(overpass_service, "get_pool", failing):
         assert await _REAL_DB_LOAD(_CACHE_KEY) is None
         await _REAL_DB_STORE(_CACHE_KEY, _OVERPASS_RESPONSE)
+
+
+@pytest.mark.asyncio
+async def test_each_answer_logs_its_source(caplog: pytest.LogCaptureFixture) -> None:
+    # The option B design (section 6) counts answers by source in the
+    # server log: one "prow-ways source=..." line per answer.
+    caplog.set_level("INFO", logger=overpass_service.__name__)
+    client = _mock_client([httpx.Response(200, json=_OVERPASS_RESPONSE)])
+    with patch(_PATCH_CLIENT, return_value=client):
+        await fetch_prow_ways(**_BBOX)
+        await fetch_prow_ways(**_BBOX)
+
+    sources = [r.getMessage() for r in caplog.records if "source=" in r.getMessage()]
+    assert sources[0].startswith("prow-ways source=overpass")
+    assert sources[1] == "prow-ways source=cache"
+
+
+@pytest.mark.asyncio
+async def test_a_stale_answer_logs_source_stale(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _seed_cache(3600, _STALE_RESPONSE)
+    client = _mock_client([httpx.Response(504), httpx.RequestError("timeout")])
+    with patch(_PATCH_CLIENT, return_value=client):
+        await fetch_prow_ways(**_BBOX)
+
+    assert any("prow-ways source=stale" in r.getMessage() for r in caplog.records)
+
+
+def test_app_loggers_keep_info_lines() -> None:
+    # Uvicorn's --log-level covers only its own loggers; app.main sets
+    # ours to INFO so "source=table" lines reach the journal.
+    import logging
+
+    import app.main  # noqa: F401
+
+    assert logging.getLogger(overpass_service.__name__).getEffectiveLevel() == (
+        logging.INFO
+    )
