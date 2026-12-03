@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). Next: step 6 (recheck the failure rate after a day of logs).
+Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). **Step 6 first check 2026-12-03:** no failures (below). Next: second check about a week after the source-logging deploy.
 
 ## Why
 
@@ -108,6 +108,14 @@ Each is small and tested separately.
    UM700 build: 8 min 38 s, 4.2 GB RAM, dump 178 MB. Server Postgres 15.20. Spot checks straight after
    (uncached boxes: Corsham, South Wales, Poole): 0.13–0.33 s, all 200.
 6. Recheck the failure rate after a day of logs. Then decide on the Walk Wheel Cycle Trust outreach.
+   **First check 2026-12-03** (journal since the step 5 restart, 2026-12-02 13:29 UTC): 33 `/prow-ways`
+   requests, 31 answered 200, 0 Overpass failures or error replies, 0 stale answers (before option B:
+   28 of 51 failed). The 2 × 404 were our own step 5 spot checks (13:37, URL without `/api/v1`). All
+   phone requests came from one address (Chris's Pixel), so the sample is small. **Found:** the
+   `source=table` line never reached the journal (uvicorn's `--log-level` covers only its own loggers),
+   and cache and Overpass answers logged nothing. Fixed 2026-12-03: `app.main` sets our loggers to INFO,
+   and every answer logs `prow-ways source=table|cache|overpass|stale`. **Next:** second check about a
+   week after that is deployed (count each source); then the Walk Wheel Cycle Trust decision.
 
 Separate from this: debounce the app's requests while the map is moving.
 
