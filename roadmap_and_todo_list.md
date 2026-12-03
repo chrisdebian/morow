@@ -318,6 +318,11 @@ never deleting), not a queue to work through.
    upload and ask the user; then check existing traces on the device and in the OSM account. See the
    first entry under Critical — Known Bugs.
 7a. **Choose which traces go to OSM: tick, then upload (added 2026-11-07, Chris):** see the first entry under "Critical — Known Bugs". Design with item 7, as they overlap. Not scheduled yet.
+7b. **Route preview on each Activity history entry (added 2026-12-03, Chris):** a small picture of the route on each
+   row, so bad traces (straight lines where the GPS signal was lost) are easy to spot and delete without opening each one.
+   **Why:** on 2026-12-02 Chris had to find and delete such traces by hand; the list shows only date, activity, points,
+   time and distance. Design with items 7 and 7a (7 detects bad traces, 7a chooses what goes to OSM; 7b lets the user see
+   them). Not scheduled yet.
 8. ~~**Auto-prune old release APKs in `release.yml` (added 2026-11-02, Chris: do in the next few days).**~~ **Done 2026-11-03:** `tool/prune_release_apks.py` (copied from PILLARPOINT) runs before "Upload APK asset"; `release-keep-forever.txt` added (empty); the create step now reuses an existing release for the tag instead of always POSTing; `update_checker.dart` asks for 10 releases and takes the newest non-draft one with an `.apk` attached (3 new tests). Dry run 2026-11-03: nothing to prune (APKs on v0.8.21–v0.8.25); v0.8.26 will drop v0.8.21's APK. **Verified 2026-11-10 (v0.8.26 release):** v0.8.21's APK removed, its release page kept; APKs now on v0.8.22–v0.8.26. First real run is the next release: check its log.
    Copy PILLARPOINT's `tool/prune_release_apks.py` (its commit `8e56d0d`) and run it as a step just
    before "Upload APK asset" with `--repo morow/morow --keep 5 --current-tag <tag>`; add a
