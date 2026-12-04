@@ -419,6 +419,11 @@ never deleting), not a queue to work through.
    a clear warning ("Backup stopped: choose the folder again") in Settings and once on the map, with the
    date of the last good backup. Workaround meanwhile: Settings → Backup → Change, pick the folder again.
    **Workaround confirmed 2026-11-29:** Chris re-picked the folder; a fresh backup (15:28) holds all 187 walks.
+13. **Old releases have no APK (Chris's note, 4 Dec).** Checked 4 Dec: the newest 5 releases (v0.8.24–v0.8.28)
+   each have an APK; v0.8.23 and older have none. That is the release retention rule (Chris, 31 Oct: APKs on the
+   newest 5 only, to stay under Codeberg's storage quota), not a fault. **Chris to decide** with tomorrow's release:
+   keep the rule as it is; or add a line to older release notes ("APK removed to save space; get the latest");
+   or mark some releases keep-forever. Note: the GitHub move (plan step 1 onwards) may lift the quota limit.
 
 **Next coding item — downloaded regions don't show on the map (added 2026-10-15)**: see the
 first entry under "Critical — Known Bugs". Wire `loadDownloadedWays()` into the map, and fix the
