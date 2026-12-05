@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:morow/auth/login_screen.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
+import 'package:morow/location/battery_setting_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/onboarding/activity_type_picker.dart';
 import 'package:morow/settings/release_notes.dart';
@@ -20,7 +21,12 @@ const _kNoReleaseNotesFallback =
 /// version. Natural home for the deferred units and accessibility
 /// preferences once those are designed.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, this._backupService, this._authService});
+  const SettingsScreen({
+    super.key,
+    this._backupService,
+    this._authService,
+    this._batterySettingService,
+  });
 
   final BackupService? _backupService;
 
@@ -29,16 +35,22 @@ class SettingsScreen extends StatefulWidget {
   /// [OsmAuthService] injection in `_StartupRouter` (main.dart).
   final OsmAuthService? _authService;
 
+  /// Android's battery setting (roadmap item 11.6); injectable for tests.
+  final BatterySettingService? _batterySettingService;
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   late final BackupService _backupService =
       widget._backupService ??
       BackupService(walkRepository: SqliteWalkRepository());
   late final OsmAuthService _authService =
       widget._authService ?? OsmAuthService();
+  late final BatterySettingService _batterySetting =
+      widget._batterySettingService ?? PlatformBatterySettingService();
 
   ActivityType? _selected;
   bool _loading = true;
@@ -47,11 +59,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _backupBusy = false;
   bool _loggedIn = false;
   bool _logoutBusy = false;
+  bool _batteryUnrestricted = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from Android's request or battery settings: show the
+  // setting as it is now.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshBatterySetting());
+    }
+  }
+
+  Future<void> _refreshBatterySetting() async {
+    if (!_batterySetting.hasSetting) return;
+    final unrestricted = await _batterySetting.isUnrestricted();
+    if (!mounted) return;
+    setState(() => _batteryUnrestricted = unrestricted);
+  }
+
+  Future<void> _changeBatterySetting() async {
+    final opened = _batteryUnrestricted
+        ? await _batterySetting.openBatterySettings()
+        : await _batterySetting.requestUnrestricted();
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Couldn't open Android's battery settings"),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -59,12 +107,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final info = await PackageInfo.fromPlatform();
     final backupConfigured = await _backupService.isConfigured();
     final loggedIn = await _authService.isLoggedIn;
+    final batteryUnrestricted =
+        _batterySetting.hasSetting && await _batterySetting.isUnrestricted();
     if (!mounted) return;
     setState(() {
       _selected = ActivityType.fromPrefs(prefs.getString(kActivityTypeKey));
       _version = info.version;
       _backupConfigured = backupConfigured;
       _loggedIn = loggedIn;
+      _batteryUnrestricted = batteryUnrestricted;
       _loading = false;
     });
   }
@@ -282,6 +333,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : () => unawaited(_restoreFromFolder()),
                     ),
                     const SizedBox(height: 8),
+                    if (_batterySetting.hasSetting) ...[
+                      const Divider(),
+                      const Text(
+                        'Recording with the screen locked',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        "Android may pause your phone's GPS while the screen "
+                        'is locked to save battery. This leaves long '
+                        'straight lines in your walks.',
+                      ),
+                      const SizedBox(height: 16),
+                      ListTile(
+                        key: const Key('battery_setting_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          _batteryUnrestricted
+                              ? Icons.check_circle
+                              : Icons.battery_alert,
+                        ),
+                        title: Text(
+                          _batteryUnrestricted ? 'Allowed' : 'Not allowed',
+                        ),
+                        subtitle: Text(
+                          _batteryUnrestricted
+                              ? 'MOROW keeps recording when the screen is '
+                                    'locked.'
+                              : 'GPS may pause while the screen is locked.',
+                        ),
+                        trailing: TextButton(
+                          onPressed: () => unawaited(_changeBatterySetting()),
+                          child: Text(
+                            _batteryUnrestricted ? 'Change' : 'Allow',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     const Divider(),
                     const Text(
                       'OpenStreetMap account',

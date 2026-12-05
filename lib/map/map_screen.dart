@@ -800,6 +800,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         builder: (_) => SettingsScreen(
           backupService: widget.backupService,
           authService: widget.authService,
+          batterySettingService: _batterySetting,
         ),
       ),
     );

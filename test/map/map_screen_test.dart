@@ -49,6 +49,9 @@ class FakeBatterySettingService implements BatterySettingService {
   int requests = 0;
 
   @override
+  bool get hasSetting => true;
+
+  @override
   Future<bool> isUnrestricted() async => unrestricted;
 
   @override

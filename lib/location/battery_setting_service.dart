@@ -12,6 +12,10 @@ const kBatteryPromptShownKey = 'battery_prompt_shown';
 /// locked, which leaves long straight lines in recorded walks (roadmap
 /// item 11). Abstracted so screens can be tested without a phone.
 abstract class BatterySettingService {
+  /// False where the platform has no such setting (not Android), so
+  /// screens can leave the subject out.
+  bool get hasSetting;
+
   /// True when MOROW may run unrestricted (or the platform has no such
   /// setting). False if the answer can't be read.
   Future<bool> isUnrestricted();
@@ -38,6 +42,9 @@ class PlatformBatterySettingService implements BatterySettingService {
   static const channel = MethodChannel('org.morow.morow/battery');
 
   final bool _isAndroid;
+
+  @override
+  bool get hasSetting => _isAndroid;
 
   @override
   Future<bool> isUnrestricted() async {

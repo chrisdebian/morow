@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:morow/auth/login_screen.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
+import 'package:morow/location/battery_setting_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/settings/settings_screen.dart';
 import 'package:morow/walk/walk.dart';
@@ -13,6 +14,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _MockBackupService extends Mock implements BackupService {}
 
 class _MockOsmAuthService extends Mock implements OsmAuthService {}
+
+class _FakeBatterySetting implements BatterySettingService {
+  _FakeBatterySetting({
+    this.unrestricted = false,
+    this.hasSetting = true,
+    this.opens = true,
+  });
+
+  bool unrestricted;
+  @override
+  final bool hasSetting;
+  final bool opens;
+  final calls = <String>[];
+
+  @override
+  Future<bool> isUnrestricted() async => unrestricted;
+
+  @override
+  Future<bool> requestUnrestricted() async {
+    calls.add('request');
+    return opens;
+  }
+
+  @override
+  Future<bool> openBatterySettings() async {
+    calls.add('settings');
+    return opens;
+  }
+}
 
 /// A [SettingsScreen] with a stubbed, not-configured [BackupService] and a
 /// stubbed, signed-out [OsmAuthService] — these tests are about activity
@@ -498,5 +528,97 @@ void main() {
         }
       },
     );
+  });
+
+  group('Recording with the screen locked section (item 11.6)', () {
+    const heading = 'Recording with the screen locked';
+
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    Widget screen(_FakeBatterySetting battery) {
+      final backupService = _MockBackupService();
+      when(backupService.isConfigured).thenAnswer((_) async => false);
+      return MaterialApp(
+        home: SettingsScreen(
+          backupService: backupService,
+          authService: _signedOutAuth(),
+          batterySettingService: battery,
+        ),
+      );
+    }
+
+    testWidgets("Not allowed: Allow shows Android's request", (tester) async {
+      final battery = _FakeBatterySetting();
+      await tester.pumpWidget(screen(battery));
+      await tester.pumpAndSettle();
+
+      expect(find.text(heading), findsOneWidget);
+      expect(find.text('Not allowed'), findsOneWidget);
+
+      final button = find.widgetWithText(TextButton, 'Allow');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(battery.calls, ['request']);
+    });
+
+    testWidgets("Allowed: Change opens Android's battery settings", (
+      tester,
+    ) async {
+      final battery = _FakeBatterySetting(unrestricted: true);
+      await tester.pumpWidget(screen(battery));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Allowed'), findsOneWidget);
+
+      final button = find.widgetWithText(TextButton, 'Change');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(battery.calls, ['settings']);
+    });
+
+    testWidgets('refreshes when the app comes back to the front', (
+      tester,
+    ) async {
+      final battery = _FakeBatterySetting();
+      await tester.pumpWidget(screen(battery));
+      await tester.pumpAndSettle();
+      expect(find.text('Not allowed'), findsOneWidget);
+
+      battery.unrestricted = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Allowed'), findsOneWidget);
+    });
+
+    testWidgets("says so when Android's screen can't be opened", (
+      tester,
+    ) async {
+      final battery = _FakeBatterySetting(opens: false);
+      await tester.pumpWidget(screen(battery));
+      await tester.pumpAndSettle();
+
+      final button = find.widgetWithText(TextButton, 'Allow');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Couldn't open Android's battery settings"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('left out where there is no such setting', (tester) async {
+      await tester.pumpWidget(screen(_FakeBatterySetting(hasSetting: false)));
+      await tester.pumpAndSettle();
+
+      expect(find.text(heading), findsNothing);
+    });
   });
 }
