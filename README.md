@@ -84,6 +84,8 @@ not afterthoughts.
 
 **Lead platform: Android.** The primary developer uses Android hardware; the project is built and tested on Android first.
 
+**Recording with the screen locked (Android).** Android's default battery setting can pause GPS while the screen is locked, which leaves long straight lines in a walk. The first time you record, MOROW asks once whether it may keep recording; you can change this later in Settings → Recording with the screen locked. Some phone makers (Samsung, Xiaomi and others) add their own battery savers on top of Android's: if your walks still have gaps, see [Don't kill my app!](https://dontkillmyapp.com/) for your phone's steps.
+
 **iOS: designed in from day one, open to community contributors.** MOROW is built with [Flutter](https://flutter.dev/), which compiles the same Dart codebase to both Android and iOS. An iOS developer with Apple hardware can add iOS support — certificates, signing, permissions, platform-specific testing — without rewriting any of the business logic, UI, or OSM integration.
 
 **Why Flutter rather than a native Android app?** A Kotlin/Android-only codebase would require a complete iOS rewrite from any future contributor. Flutter shares everything — map rendering, GPS recording, gamification, OSM OAuth — across both platforms from a single codebase. An iOS contributor extends what already exists rather than starting from scratch.

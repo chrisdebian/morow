@@ -400,11 +400,13 @@ never deleting), not a queue to work through.
      **Result (Chris, 4 Dec):** with Unrestricted, GPS on the Pixel has been noticeably more consistent.
      Cause: Android's default **Optimised** battery setting holds back fixes while the screen is locked.
      One more locked-screen trip or walk with no long gaps would confirm it.
-   - [ ] 11.6 **Go-ahead (Chris, 4 Dec):** Optimised is Android's default, so most new users would hit the
+   - [x] 11.6 **Go-ahead (Chris, 4 Dec):** Optimised is Android's default, so most new users would hit the
      same gaps and report "MOROW loses GPS". The first time someone records, offer once, in plain words,
      to let MOROW keep recording with the screen locked (Android's ask-to-ignore-battery-optimisation
      request, allowed for activity trackers), with a Settings entry showing the current state so it can be
      changed later. Add a README/help line on makers' extra battery savers (Samsung, Xiaomi and others).
+     **Done 2026-12-05** (local commits `9efe26d` bridge, `6b79701` first-Record question, `4f547a6` Settings
+     section, then README/CHANGELOG): 558 tests, debug APK builds. **Not yet:** pushed, Pixel-tested (Chris), released.
    **Car trip, 29 Nov 13:25 (fresh backup, `fourByFour`, 1,565 points, 70 min, 46.8 km incl. gap lines):**
    fixes every 1 s while moving (median 1.01 s). Gaps while moving: **23 min / 9.9 km** (minutes 2–25,
    Corsham to near Holt) and **10 min / 5.9 km** (Holt to Berryfield) at 26–34 km/h average; 3 min /
