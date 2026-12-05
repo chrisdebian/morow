@@ -14,6 +14,7 @@ import 'package:morow/councildata/council_way_repository.dart';
 import 'package:morow/councildata/downloaded_region_repository.dart';
 import 'package:morow/councildata/offline_first_council_way_repository.dart';
 import 'package:morow/councildata/region_picker_screen.dart';
+import 'package:morow/location/battery_setting_service.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_legend.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
@@ -83,6 +84,7 @@ class MapScreen extends StatefulWidget {
     this.authService,
     this.updateChecker,
     this.urlLauncher = _launchExternally,
+    this.batterySettingService,
   }) : locationService = locationService ?? const _DefaultLocationService();
 
   final LocationService locationService;
@@ -112,6 +114,9 @@ class MapScreen extends StatefulWidget {
 
   /// Injectable so tests don't hit the real Codeberg releases API.
   final UpdateChecker? updateChecker;
+
+  /// Android's battery setting (roadmap item 11.6); injectable for tests.
+  final BatterySettingService? batterySettingService;
 
   /// Opens the release page from the update banner; injectable for tests.
   final Future<bool> Function(Uri) urlLauncher;
@@ -244,9 +249,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   String? _updateVersion;
   bool _updateDismissed = false;
 
+  late final BatterySettingService _batterySetting;
+  // True when the one-time battery question is still to be asked: worked
+  // out at start-up so Record starts at once when it isn't needed.
+  bool _batteryPromptNeeded = false;
+  bool _startingRecording = false;
+
   @override
   void initState() {
     super.initState();
+    _batterySetting =
+        widget.batterySettingService ?? PlatformBatterySettingService();
+    unawaited(_checkBatteryPromptNeeded());
     _prowRepo = widget.prowRepository ?? ProwService();
     _walkRepo = widget.walkRepository ?? SqliteWalkRepository();
     _traceUploader =
@@ -550,7 +564,73 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _checkBatteryPromptNeeded() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(kBatteryPromptShownKey) ?? false) return;
+    final unrestricted = await _batterySetting.isUnrestricted();
+    if (mounted) _batteryPromptNeeded = !unrestricted;
+  }
+
+  /// Asks once, the first time Record is tapped, whether MOROW may keep
+  /// recording with the screen locked (roadmap item 11.6). Returns true if
+  /// the user chose Allow. The answer is remembered either way.
+  Future<bool> _askAboutBatteryOnce() async {
+    _batteryPromptNeeded = false;
+    // The user may have changed it in Android's settings since start-up.
+    if (await _batterySetting.isUnrestricted()) return false;
+    if (!mounted) return false;
+    final allow = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Keep recording with the screen locked?'),
+        content: const Text(
+          "Android may pause your phone's GPS while the screen is locked "
+          'to save battery. This leaves long straight lines in your walk. '
+          'Choose Allow, and Android will ask you to let MOROW keep '
+          'recording.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Allow'),
+          ),
+        ],
+      ),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kBatteryPromptShownKey, true);
+    return allow ?? false;
+  }
+
   void _toggleRecording() {
+    if (!_walkRecorder.isRecording && _batteryPromptNeeded) {
+      unawaited(_startAfterBatteryQuestion());
+      return;
+    }
+    _toggleRecordingNow();
+  }
+
+  Future<void> _startAfterBatteryQuestion() async {
+    if (_startingRecording) return;
+    _startingRecording = true;
+    try {
+      final allow = await _askAboutBatteryOnce();
+      if (!mounted || _walkRecorder.isRecording) return;
+      // Start first, while MOROW is still in front: Android refuses to
+      // start a location foreground service from the background, and its
+      // request screen puts MOROW in the background.
+      _toggleRecordingNow();
+      if (allow) await _batterySetting.requestUnrestricted();
+    } finally {
+      _startingRecording = false;
+    }
+  }
+
+  void _toggleRecordingNow() {
     if (_walkRecorder.isRecording) {
       _gpsSubscription?.cancel().ignore();
       _gpsSubscription = null;

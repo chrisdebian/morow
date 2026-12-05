@@ -2,6 +2,10 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 
+/// SharedPreferences key: set once the one-time "keep recording with the
+/// screen locked?" question has been answered (roadmap item 11.6).
+const kBatteryPromptShownKey = 'battery_prompt_shown';
+
 /// Android's battery setting for MOROW.
 ///
 /// The default ("Optimised") holds back GPS fixes while the screen is

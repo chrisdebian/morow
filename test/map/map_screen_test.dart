@@ -9,6 +9,7 @@ import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/councildata/council_way.dart';
 import 'package:morow/councildata/council_way_repository.dart';
+import 'package:morow/location/battery_setting_service.dart';
 import 'package:morow/location/location_service.dart';
 import 'package:morow/map/map_legend.dart';
 import 'package:morow/map/map_screen.dart';
@@ -40,6 +41,25 @@ class MockBackupService extends Mock implements BackupService {}
 class MockOsmAuthService extends Mock implements OsmAuthService {}
 
 class MockUpdateChecker extends Mock implements UpdateChecker {}
+
+class FakeBatterySettingService implements BatterySettingService {
+  FakeBatterySettingService({this.unrestricted = false});
+
+  bool unrestricted;
+  int requests = 0;
+
+  @override
+  Future<bool> isUnrestricted() async => unrestricted;
+
+  @override
+  Future<bool> requestUnrestricted() async {
+    requests++;
+    return true;
+  }
+
+  @override
+  Future<bool> openBatterySettings() async => true;
+}
 
 void main() {
   late MockLocationService locationService;
@@ -2430,6 +2450,145 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Could not open the release page.'), findsOneWidget);
+    });
+  });
+
+  group('one-time battery question on first Record (item 11.6)', () {
+    const prompt = 'Keep recording with the screen locked?';
+    late FakeBatterySettingService battery;
+
+    setUp(() {
+      battery = FakeBatterySettingService();
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'osm_data_licence_shown': true,
+        'access_disclaimer_shown': true,
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.granted);
+      when(
+        () => locationService.getCurrentLocation(),
+      ).thenAnswer((_) async => const LatLng(53, -2));
+      when(
+        () => locationService.getPositionStream(),
+      ).thenAnswer((_) => const Stream.empty());
+    });
+
+    MapScreen screen() => MapScreen(
+      locationService: locationService,
+      prowRepository: prowRepository,
+      walkRepository: walkRepository,
+      traceUploader: traceUploader,
+      walkedWaysRepository: walkedWaysRepository,
+      councilWayRepository: councilWayRepository,
+      backupService: backupService,
+      authService: authService,
+      updateChecker: updateChecker,
+      batterySettingService: battery,
+    );
+
+    Future<void> tapRecord(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('record_fab')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<bool?> promptShownFlag() async =>
+        (await SharedPreferences.getInstance()).getBool(
+          kBatteryPromptShownKey,
+        );
+
+    testWidgets('asks before the first recording; Allow starts it and '
+        "shows Android's request", (tester) async {
+      await tester.pumpWidget(MaterialApp(home: screen()));
+      await tester.pumpAndSettle();
+
+      await tapRecord(tester);
+      expect(find.text(prompt), findsOneWidget);
+      verifyNever(() => walkRepository.startWalk(any()));
+
+      await tester.tap(find.text('Allow'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(prompt), findsNothing);
+      verify(() => walkRepository.startWalk(any())).called(1);
+      expect(find.byIcon(Icons.stop), findsOneWidget);
+      expect(battery.requests, 1);
+      expect(await promptShownFlag(), isTrue);
+    });
+
+    testWidgets('Not now still starts recording, without the request', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: screen()));
+      await tester.pumpAndSettle();
+
+      await tapRecord(tester);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      verify(() => walkRepository.startWalk(any())).called(1);
+      expect(battery.requests, 0);
+      expect(await promptShownFlag(), isTrue);
+    });
+
+    testWidgets('asks only once', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: screen()));
+      await tester.pumpAndSettle();
+
+      await tapRecord(tester);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      await tapRecord(tester); // stop
+      await tapRecord(tester); // start again
+
+      expect(find.text(prompt), findsNothing);
+      expect(find.byIcon(Icons.stop), findsOneWidget);
+    });
+
+    testWidgets('not asked when answered in an earlier session', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'activity_type': 'walker',
+        'osm_data_licence_shown': true,
+        'access_disclaimer_shown': true,
+        kBatteryPromptShownKey: true,
+      });
+      await tester.pumpWidget(MaterialApp(home: screen()));
+      await tester.pumpAndSettle();
+
+      await tapRecord(tester);
+
+      expect(find.text(prompt), findsNothing);
+      verify(() => walkRepository.startWalk(any())).called(1);
+    });
+
+    testWidgets('not asked when MOROW is already unrestricted', (
+      tester,
+    ) async {
+      battery.unrestricted = true;
+      await tester.pumpWidget(MaterialApp(home: screen()));
+      await tester.pumpAndSettle();
+
+      await tapRecord(tester);
+
+      expect(find.text(prompt), findsNothing);
+      verify(() => walkRepository.startWalk(any())).called(1);
+      expect(await promptShownFlag(), isNull);
+    });
+
+    testWidgets('not asked when changed in Android settings since start-up', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: screen()));
+      await tester.pumpAndSettle();
+      battery.unrestricted = true;
+
+      await tapRecord(tester);
+
+      expect(find.text(prompt), findsNothing);
+      verify(() => walkRepository.startWalk(any())).called(1);
     });
   });
 }
