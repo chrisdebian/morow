@@ -112,7 +112,7 @@ class MapScreen extends StatefulWidget {
   /// [OsmAuthService].
   final OsmAuthService? authService;
 
-  /// Injectable so tests don't hit the real Codeberg releases API.
+  /// Injectable so tests don't hit the real releases API.
   final UpdateChecker? updateChecker;
 
   /// Android's battery setting (roadmap item 11.6); injectable for tests.
@@ -244,9 +244,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   // walk ID, ruling out the previously-suspected transport-layer retry.
   bool _retryScanInFlight = false;
 
-  // Set when Codeberg has a newer release than the installed version. The
-  // banner can be dismissed for this session; it comes back on next launch.
-  String? _updateVersion;
+  // Set when the release host has a newer release than the installed version.
+  // The banner can be dismissed for this session; it comes back on next launch.
+  UpdateInfo? _update;
+  String? get _updateVersion => _update?.version;
   bool _updateDismissed = false;
 
   late final BatterySettingService _batterySetting;
@@ -444,17 +445,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Future<void> _checkForUpdate() async {
     final info = await PackageInfo.fromPlatform();
     final checker = widget.updateChecker ?? UpdateChecker();
-    final newVersion = await checker.checkForUpdate(info.version);
-    if (!mounted || newVersion == null) return;
-    setState(() => _updateVersion = newVersion);
+    final update = await checker.checkForUpdate(info.version);
+    if (!mounted || update == null) return;
+    setState(() => _update = update);
   }
 
   Future<void> _openUpdateRelease(BuildContext context) async {
-    final version = _updateVersion;
-    if (version == null) return;
-    final uri = Uri.parse(
-      'https://codeberg.org/morow/morow/releases/tag/v$version',
-    );
+    final uri = _update?.releasePage;
+    if (uri == null) return;
     bool launched;
     try {
       launched = await widget.urlLauncher(uri);
@@ -779,7 +777,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           'Know the way. Respect the way.\n\n'
           'An open source app for exploring, logging, and preserving '
           'Public Rights of Way across the UK.\n\n'
-          'codeberg.org/morow/morow\n\n'
+          'github.com/chrisdebian/morow\n\n'
           'Reminder: a path shown here is recorded in OpenStreetMap but '
           'may not currently be open or legally accessible. Always check '
           'for closure notices and obey signs on the ground.',

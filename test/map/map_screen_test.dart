@@ -42,6 +42,11 @@ class MockOsmAuthService extends Mock implements OsmAuthService {}
 
 class MockUpdateChecker extends Mock implements UpdateChecker {}
 
+final _update999 = UpdateInfo(
+  version: '9.9.9',
+  releasePage: Uri.parse('https://example.org/morow/releases/tag/v9.9.9'),
+);
+
 class FakeBatterySettingService implements BatterySettingService {
   FakeBatterySettingService({this.unrestricted = false});
 
@@ -1431,7 +1436,7 @@ void main() {
       find.textContaining('Maintaining Our Rights of Way'),
       findsOneWidget,
     );
-    expect(find.textContaining('codeberg.org/morow/morow'), findsOneWidget);
+    expect(find.textContaining('github.com/chrisdebian/morow'), findsOneWidget);
     expect(find.text('Close'), findsOneWidget);
   });
 
@@ -2353,7 +2358,7 @@ void main() {
     testWidgets('tapping the banner opens the release page', (tester) async {
       when(
         () => updateChecker.checkForUpdate(any()),
-      ).thenAnswer((_) async => '9.9.9');
+      ).thenAnswer((_) async => _update999);
       Uri? openedUri;
 
       await tester.pumpWidget(
@@ -2386,7 +2391,7 @@ void main() {
 
       expect(
         openedUri,
-        Uri.parse('https://codeberg.org/morow/morow/releases/tag/v9.9.9'),
+        Uri.parse('https://example.org/morow/releases/tag/v9.9.9'),
       );
     });
 
@@ -2395,7 +2400,7 @@ void main() {
     ) async {
       when(
         () => updateChecker.checkForUpdate(any()),
-      ).thenAnswer((_) async => '9.9.9');
+      ).thenAnswer((_) async => _update999);
       var opened = false;
 
       await tester.pumpWidget(
@@ -2429,7 +2434,7 @@ void main() {
     testWidgets('a failed launch shows a message', (tester) async {
       when(
         () => updateChecker.checkForUpdate(any()),
-      ).thenAnswer((_) async => '9.9.9');
+      ).thenAnswer((_) async => _update999);
 
       await tester.pumpWidget(
         MaterialApp(

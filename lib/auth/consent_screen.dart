@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// URL of the full privacy notice, hosted alongside the source code.
 const _privacyNoticeUrl =
-    'https://codeberg.org/morow/morow/src/branch/main/docs/privacy_notice.md';
+    'https://github.com/chrisdebian/morow/blob/main/docs/privacy_notice.md';
 
 /// First-run GDPR consent screen.
 ///
