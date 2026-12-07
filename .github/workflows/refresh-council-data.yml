@@ -1,0 +1,57 @@
+name: Refresh council open-data asset
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # weekly, Monday 06:00 UTC — safety-net regeneration
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: Regenerate council_open_data.json from prow-open-data
+    if: github.repository == 'chrisdebian/morow'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone prow-open-data (public, read-only source)
+        run: git clone --depth 1 https://codeberg.org/chris_debian/prow-open-data.git tmp-prow-open-data
+
+      - name: Regenerate asset
+        run: |
+          python3 tmp-prow-open-data/scripts/generate_morow_asset.py \
+            --tracker tmp-prow-open-data/council-open-data-tracker.md \
+            --output assets/council_open_data.json
+          rm -rf tmp-prow-open-data
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet -- assets/council_open_data.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit to a new branch and open a PR
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="bot/council-data-refresh-$(date -u +%Y%m%d)"
+          git config user.name "morow-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add assets/council_open_data.json
+          git commit -m "chore: regenerate council_open_data.json from prow-open-data tracker"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "chore: regenerate council_open_data.json" \
+            --body "Automated regeneration from the prow-open-data tracker (council-open-data-tracker.md), triggered by this workflow. Review the diff, then cut a MOROW release to ship the refresh: this asset is bundled at build time, not fetched live."

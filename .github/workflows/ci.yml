@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  # Markdown-only changes (roadmap, docs) skip this workflow: a full run adds
+  # nothing for them. workflow_dispatch still runs it.
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    name: Docs sanity check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Required files present
+        run: |
+          for f in README.md LICENCE CLAUDE.md roadmap_and_todo_list.md pubspec.yaml; do
+            [ -f "$f" ] || { echo "Missing: $f"; exit 1; }
+          done
+          echo "All required files present."
+
+  flutter:
+    name: Flutter — analyse, test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        run: |
+          FLUTTER_VERSION=$(cat .flutter-version)
+          curl -fsSL --connect-timeout 30 --retry 3 --retry-connrefused "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
+          tar -xf /tmp/flutter.tar.xz -C "$HOME"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --set-exit-if-changed .
+
+      - name: Dart analyse
+        run: flutter analyze --fatal-infos
+
+      - name: Run tests
+        run: flutter test --coverage
+
+      - name: Check coverage threshold (75%)
+        run: |
+          python3 -c "
+          lf=lh=0
+          for l in open('coverage/lcov.info'):
+              if l.startswith('LF:'): lf+=int(l.split(':')[1])
+              elif l.startswith('LH:'): lh+=int(l.split(':')[1])
+          pct=lh/lf*100
+          print(f'{lh}/{lf} ({pct:.1f}%)')
+          import sys
+          sys.exit(0 if pct >= 75 else 1)
+          "
+
+  build-debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    needs: flutter
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        run: |
+          FLUTTER_VERSION=$(cat .flutter-version)
+          curl -fsSL --connect-timeout 30 --retry 3 --retry-connrefused "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
+          tar -xf /tmp/flutter.tar.xz -C "$HOME"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build debug APK
+        run: flutter build apk --debug

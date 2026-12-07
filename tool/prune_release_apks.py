@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove APK files from old Codeberg releases, keeping release pages and notes.
+"""Remove APK files from old releases (Codeberg or GitHub), keeping pages and notes.
 
 Policy (2026-10-31): attached APKs stay on the newest KEEP releases only, plus
 any tag listed in the keep-forever file. Every release page stays forever; only
@@ -10,6 +10,8 @@ Usage:
   CODEBERG_TOKEN=... python3 tool/prune_release_apks.py \
       --repo morow/morow --current-tag v0.8.26
   python3 tool/prune_release_apks.py --repo morow/morow --dry-run
+  GITHUB_TOKEN=... python3 tool/prune_release_apks.py --platform github \
+      --repo chrisdebian/morow --current-tag v0.8.29
 """
 
 import argparse
@@ -18,7 +20,11 @@ import os
 import sys
 import urllib.request
 
-API = "https://codeberg.org/api/v1"
+PLATFORMS = {
+    # name: (API base, token variable, auth scheme, page-size parameter)
+    "codeberg": ("https://codeberg.org/api/v1", "CODEBERG_TOKEN", "token", "limit"),
+    "github": ("https://api.github.com", "GITHUB_TOKEN", "Bearer", "per_page"),
+}
 
 
 def read_keep_forever(path):
@@ -52,21 +58,23 @@ def plan_deletions(releases, keep, current_tag, keep_forever, suffixes):
     return deletions
 
 
-def request(method, url, token=None):
-    headers = {"Accept": "application/json"}
+def request(method, url, token=None, scheme="token"):
+    # GitHub refuses requests without a User-Agent.
+    headers = {"Accept": "application/json", "User-Agent": "morow-prune-release-apks"}
     if token:
-        headers["Authorization"] = f"token {token}"
+        headers["Authorization"] = f"{scheme} {token}"
     req = urllib.request.Request(url, headers=headers, method=method)
     with urllib.request.urlopen(req) as resp:
         body = resp.read()
         return json.loads(body) if body else None
 
 
-def fetch_releases(repo, token):
+def fetch_releases(platform, repo, token):
+    api, _, scheme, size = PLATFORMS[platform]
     releases, page = [], 1
     while True:
         batch = request(
-            "GET", f"{API}/repos/{repo}/releases?limit=50&page={page}", token
+            "GET", f"{api}/repos/{repo}/releases?{size}=50&page={page}", token, scheme
         )
         if not batch:
             return releases
@@ -76,7 +84,8 @@ def fetch_releases(repo, token):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--repo", required=True, help="owner/name on Codeberg")
+    p.add_argument("--platform", choices=sorted(PLATFORMS), default="codeberg")
+    p.add_argument("--repo", required=True, help="owner/name")
     p.add_argument("--keep", type=int, default=5, help="newest releases to keep files on")
     p.add_argument("--current-tag", help="tag being released now (always kept)")
     p.add_argument("--keep-file", default="release-keep-forever.txt")
@@ -86,13 +95,14 @@ def main():
 
     if args.keep < 1:
         sys.exit("--keep must be at least 1")
-    token = os.environ.get("CODEBERG_TOKEN")
+    api, token_var, scheme, _ = PLATFORMS[args.platform]
+    token = os.environ.get(token_var)
     if not token and not args.dry_run:
-        sys.exit("CODEBERG_TOKEN is not set")
+        sys.exit(f"{token_var} is not set")
 
     suffixes = args.suffix or [".apk"]
     keep_forever = read_keep_forever(args.keep_file)
-    releases = fetch_releases(args.repo, token)
+    releases = fetch_releases(args.platform, args.repo, token)
     deletions = plan_deletions(
         releases, args.keep, args.current_tag, keep_forever, suffixes
     )
@@ -107,11 +117,11 @@ def main():
         action = "Would delete" if args.dry_run else "Deleting"
         print(f"{action} {a['name']} ({mb:.1f} MB) from {r['tag_name']}")
         if not args.dry_run:
-            request(
-                "DELETE",
-                f"{API}/repos/{args.repo}/releases/{r['id']}/assets/{a['id']}",
-                token,
-            )
+            if args.platform == "github":
+                url = f"{api}/repos/{args.repo}/releases/assets/{a['id']}"
+            else:
+                url = f"{api}/repos/{args.repo}/releases/{r['id']}/assets/{a['id']}"
+            request("DELETE", url, token, scheme)
 
 
 if __name__ == "__main__":

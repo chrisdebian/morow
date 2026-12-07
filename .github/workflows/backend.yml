@@ -1,0 +1,85 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — lint, tests, import check
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Dependency vulnerability scan
+        run: pip install pip-audit && pip-audit -r requirements.txt
+
+      - name: Lint with ruff
+        # Invoked via `python -m` rather than the bare `ruff` command: on this project's
+        # self-hosted runner (act-based, non-isolated — reuses the host's ~/.local
+        # site-packages) pip can report a requirement "already satisfied" from a location
+        # whose console-script directory isn't on this shell's PATH, even though the
+        # package itself is importable. `python -m` resolves via sys.path instead of PATH,
+        # so it isn't affected either way. Found 2026-07-13 (`ruff: command not found`,
+        # exit 127) via the runner's own journal.
+        run: python -m ruff check app/ tests/
+
+      - name: Check formatting
+        run: python -m ruff format --check app/ tests/
+
+      - name: Run tests
+        env:
+          DATABASE_URL: postgresql://morow:morow@localhost:5432/morow_test
+          OSM_CLIENT_ID: ci_placeholder
+          OSM_CLIENT_SECRET: ci_placeholder
+          JWT_SECRET: ci_placeholder_secret_long_enough_for_hs256
+        run: python -m pytest tests/ -v
+
+      - name: Verify app imports cleanly
+        env:
+          DATABASE_URL: postgresql://morow:morow@localhost:5432/morow
+          OSM_CLIENT_ID: ci_placeholder
+          OSM_CLIENT_SECRET: ci_placeholder
+          JWT_SECRET: ci_placeholder_secret_long_enough_for_hs256
+        run: python -c "from app.main import app; print('App imported OK')"
+
+      - name: Verify Alembic migration files parse
+        env:
+          DATABASE_URL: postgresql://morow:morow@localhost:5432/morow
+        run: |
+          python -c "
+          import importlib.util, pathlib
+          for f in pathlib.Path('alembic/versions').glob('*.py'):
+              spec = importlib.util.spec_from_file_location(f.stem, f)
+              mod = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(mod)
+              print(f'Migration {f.name} parsed OK')
+          "

@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v0.8.29); needed for a manual run, since github.ref_name would be the branch'
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    name: Build APK and publish release
+    # Only the real repo publishes releases: never a fork or a mirror.
+    if: github.repository == 'chrisdebian/morow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Set up Flutter
+        run: |
+          FLUTTER_VERSION=$(cat .flutter-version)
+          curl -fsSL --connect-timeout 30 --retry 3 --retry-connrefused "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -o /tmp/flutter.tar.xz
+          tar -xf /tmp/flutter.tar.xz -C "$HOME"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Decode keystore
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release.jks
+
+      - name: Build release APK
+        env:
+          MOROW_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.jks
+          MOROW_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          MOROW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          MOROW_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: flutter build apk --release --dart-define=MOROW_API_BASE_URL=https://morow.2e0fru.uk
+
+      - name: Remove keystore from disk
+        if: always()
+        run: rm -f android/app/release.jks
+
+      - name: Create the release (or reuse it on a re-run)
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists; reusing it."
+          else
+            # Pre-release, as on Codeberg: MOROW is still before 1.0.
+            gh release create "$TAG" --verify-tag --title "MOROW $TAG" --prerelease --notes \
+              "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) for what is new and [roadmap\\_and\\_todo\\_list.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/roadmap_and_todo_list.md) for what is planned."
+          fi
+
+      # Keeps APKs on the newest 5 releases plus release-keep-forever.txt;
+      # release pages and notes are never deleted.
+      - name: Prune APKs from old releases
+        run: |
+          python3 tool/prune_release_apks.py --platform github \
+            --repo "$GITHUB_REPOSITORY" --keep 5 --current-tag "$TAG"
+
+      - name: Upload APK asset
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "morow-${TAG#v}.apk"
+          gh release upload "$TAG" "morow-${TAG#v}.apk" --clobber
