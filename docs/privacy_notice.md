@@ -1,7 +1,7 @@
 # MOROW Privacy Notice
 
-**Version:** 1.0 (draft — pre-launch)
-**Last updated:** 2026-05-22
+**Version:** 1.1 (draft — pre-launch)
+**Last updated:** 2026-12-07
 **Applies to:** MOROW Android app (beta and any future releases)
 
 ---
@@ -51,6 +51,17 @@ Traces uploaded to OSM as **public** or **identifiable** are visible to other us
 You can choose to upload as **trackable** (no personal association) or **private**
 (statistics only, no trace visible). MOROW will explain these options clearly before
 each upload.
+
+---
+
+## Checking for new versions
+
+When the app starts, it makes one small request to `updates.2e0fru.uk`, a server run by
+the developer, to find out where new versions are published. It sends nothing about you;
+like any web server it sees your IP address, but it keeps no access log. The app then asks
+that release host (currently GitHub) for the latest version. If a newer version exists, the
+app shows a notice; tapping it opens the release page in your browser. Nothing is downloaded
+or installed automatically.
 
 ---
 
