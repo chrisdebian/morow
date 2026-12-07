@@ -9,7 +9,8 @@
         "patch"
       ],
       "automerge": true,
-      "automergeType": "branch"
+      "automergeType": "pr",
+      "description": "Patch updates: open a PR (CI runs only on main and PRs, so a branch automerge never gets a status); Renovate merges it itself once CI is green"
     },
     {
       "matchUpdateTypes": [
@@ -34,6 +35,16 @@
         "flutter"
       ],
       "automerge": false
+    },
+    {
+      "description": "Build JDK (setup-java in the workflows): stay on 17 to match the app's Java 17 target; a new major version is a deliberate choice (JDK 25 failed PillarPoint's CI)",
+      "matchDepNames": [
+        "java-jdk"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "vulnerabilityAlerts": {
@@ -60,5 +71,9 @@
       "depNameTemplate": "flutter",
       "datasourceTemplate": "flutter-version"
     }
-  ]
+  ],
+  "ignoreDeps": [
+    "dev.flutter.flutter-plugin-loader"
+  ],
+  "platformAutomerge": false
 }
