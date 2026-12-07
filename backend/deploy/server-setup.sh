@@ -8,7 +8,7 @@
 #   • OSM OAuth2 app registered at openstreetmap.org (client ID and secret to hand)
 #
 # Usage:
-#   wget -qO- https://codeberg.org/morow/morow/raw/branch/main/backend/deploy/server-setup.sh | bash
+#   wget -qO- https://raw.githubusercontent.com/chrisdebian/morow/main/backend/deploy/server-setup.sh | bash
 #   — or copy the file and run: bash server-setup.sh
 #
 # What it does:
@@ -96,7 +96,7 @@ REPO_DIR="/opt/morow"
 if [[ ! -d "${REPO_DIR}/.git" ]]; then
     info "Cloning MOROW repository to ${REPO_DIR}..."
     rm -rf "${REPO_DIR}"
-    git clone "https://codeberg.org/morow/morow.git" "${REPO_DIR}"
+    git clone "https://github.com/chrisdebian/morow.git" "${REPO_DIR}"
     chown -R morow:morow "${REPO_DIR}"
 else
     info "Repository already present at ${REPO_DIR}."

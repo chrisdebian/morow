@@ -1,6 +1,6 @@
 [Unit]
 Description=MOROW FastAPI backend
-Documentation=https://codeberg.org/morow/morow
+Documentation=https://github.com/chrisdebian/morow
 After=network.target postgresql.service
 Requires=postgresql.service
 

@@ -58,7 +58,7 @@ SSH into the VPS as root, then run:
 ssh root@morow.2e0fru.uk
 
 # Download and run the setup script:
-curl -fsSL https://codeberg.org/morow/morow/raw/branch/main/backend/deploy/server-setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chrisdebian/morow/main/backend/deploy/server-setup.sh | bash
 ```
 
 The script will prompt for your OSM credentials and admin email (for Let's Encrypt),

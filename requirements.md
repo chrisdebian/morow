@@ -159,7 +159,7 @@ experience, give better feedback, and are more likely to contribute to the proje
 - REQ-OSM-02: The app should provide a mechanism for users to report path issues to the
   relevant local council Highways Department. *(FixMyStreet integration to be investigated.)*
 - REQ-OSM-03: The app should allow users to report bugs and feature requests from within
-  the app. *(Initially a link to the Codeberg issue tracker is acceptable.)*
+  the app. *(Initially a link to the GitHub issue tracker is acceptable.)*
 
 ### Privacy & Data
 

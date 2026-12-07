@@ -247,7 +247,7 @@ async def fetch_prow_ways(
                 response = await client.post(
                     url,
                     headers={
-                        "User-Agent": "MOROW/0.4 (codeberg.org/morow/morow)",
+                        "User-Agent": "MOROW/0.4 (github.com/chrisdebian/morow)",
                         "Content-Type": "application/x-www-form-urlencoded",
                     },
                     content=query,

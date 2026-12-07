@@ -11,7 +11,7 @@ integration, and accessibility in mind.
 - **Licence**: GPLv3
 - **Language throughout**: British English
 - **Current phase**: Phase 1 — Flutter scaffold committed; gamification scoring implemented
-- **Primary repo**: Codeberg (`codeberg.org/morow/morow`)
+- **Primary repo**: GitHub (`github.com/chrisdebian/morow`); moved from Codeberg in December 2026
 - **Version**: 0.1 (pre-release)
 
 ## Current Status
@@ -118,7 +118,7 @@ ios/                        — iOS platform files
 ## Branding
 
 - App name: **MOROW** — always all-capitals (it is an abbreviation); exception: URL path
-  components only (e.g. `codeberg.org/morow/morow`)
+  components only (e.g. `github.com/chrisdebian/morow`)
 - Leading icon candidate: yellow waymarker arrow (UK PRoW symbol)
 - No wordmark on the launcher icon — graphic alone carries the identity at small sizes
 - Visual identity not yet finalised — consult roadmap before producing any icon or colour value

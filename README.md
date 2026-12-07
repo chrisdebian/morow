@@ -2,13 +2,13 @@
 
 ![MOROW — Know the way. Respect the way.](img/hero.png)
 
-[![CI](https://codeberg.org/morow/morow/badges/workflows/ci.yml/badge.svg)](https://codeberg.org/morow/morow/actions)
+[![CI](https://github.com/chrisdebian/morow/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisdebian/morow/actions/workflows/ci.yml)
 [![Licence: GPLv3](https://img.shields.io/badge/licence-GPLv3-blue)](LICENCE)
 [![Flutter](https://img.shields.io/badge/Flutter-stable-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
-[![Last commit](https://img.shields.io/gitea/last-commit/morow/morow?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/morow/morow/commits/branch/main)
+[![Last commit](https://img.shields.io/github/last-commit/chrisdebian/morow)](https://github.com/chrisdebian/morow/commits/main)
 
-> **Status:** Early development — Phase 2 complete; backend live at `https://morow.2e0fru.uk`. Beta APK available on the [releases page](https://codeberg.org/morow/morow/releases).
+> **Status:** Early development — Phase 2 complete; backend live at `https://morow.2e0fru.uk`. Beta APK available on the [releases page](https://github.com/chrisdebian/morow/releases).
 
 ## Screenshots
 
@@ -130,7 +130,7 @@ See [`roadmap_and_todo_list.md`](roadmap_and_todo_list.md) for full progress and
 ### Build
 
 ```bash
-git clone https://codeberg.org/morow/morow.git
+git clone https://github.com/chrisdebian/morow.git
 cd morow
 flutter pub get
 flutter test                    # all tests must pass
