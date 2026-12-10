@@ -1,6 +1,6 @@
 # Design: serve paths from our own database (Overpass option B)
 
-Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). **Step 6 first check 2026-12-03:** no failures (below). Source logging deployed 2026-12-03. Next: second check ~2026-12-10.
+Status: **agreed by Chris, 2026-11-05.** Steps 1–3 done 2026-11-13 (migration `0005_osm_ways`; `backend/scripts/build_osm_ways_dump.py`; `/prow-ways` reads the table). Step 4 done 2026-11-30 (`backend/scripts/refresh_osm_ways.sh`; the extract date is the table's comment). **Step 5 done 2026-12-02** (first load, figures below). **Step 6 first check 2026-12-03:** no failures (below). Source logging deployed 2026-12-03. **Step 6 second check 2026-12-10:** 3–9 Dec, 192 `/prow-ways` answers, all 200: 104 table, 88 cache, 0 Overpass, 0 stale, no errors (about 12 clients).
 
 ## Why
 
