@@ -406,7 +406,7 @@ never deleting), not a queue to work through.
      request, allowed for activity trackers), with a Settings entry showing the current state so it can be
      changed later. Add a README/help line on makers' extra battery savers (Samsung, Xiaomi and others).
      **Done 2026-12-05** (local commits `9efe26d` bridge, `6b79701` first-Record question, `4f547a6` Settings
-     section, then README/CHANGELOG): 558 tests, debug APK builds. Pushed 2026-12-05 (`5ed08ee..d482728`, GitHub mirror refreshed). **Pixel-tested 2026-12-11 (Chris): passed** (question once on first Record, Android prompt follows, not asked again, Settings shows the state; revoke check and locked-screen walk not done). **Not yet:** released.
+     section, then README/CHANGELOG): 558 tests, debug APK builds. Pushed 2026-12-05 (`5ed08ee..d482728`, GitHub mirror refreshed). **Pixel-tested 2026-12-11 (Chris): passed** (question once on first Record, Android prompt follows, not asked again, Settings shows the state; revoke check and locked-screen walk not done). **Not yet:** released; ships as v0.8.29, the first GitHub release, after the switch-over (12-11).
    **Car trip, 29 Nov 13:25 (fresh backup, `fourByFour`, 1,565 points, 70 min, 46.8 km incl. gap lines):**
    fixes every 1 s while moving (median 1.01 s). Gaps while moving: **23 min / 9.9 km** (minutes 2–25,
    Corsham to near Holt) and **10 min / 5.9 km** (Holt to Berryfield) at 26–34 km/h average; 3 min /
