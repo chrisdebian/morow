@@ -56,7 +56,7 @@ clear from the first line of code.
 **App code:** GNU General Public License v3.0 (GPLv3). See `LICENCE`.
 
 **OSM data contributions:** GPS traces and map edits contributed through MOROW are
-subject to the [OpenStreetMap Contributor Terms](https://www.openstreetmap.org/contributor_terms)
+subject to the [OpenStreetMap Contributor Terms](https://osmfoundation.org/wiki/Licence/Contributor_Terms)
 and the [Open Database Licence (ODbL)](https://opendatacommons.org/licenses/odbl/).
 These are accepted by the user at account creation via OSM OAuth 2.0 login — exactly
 as they would be from any other OSM contribution tool.

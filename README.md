@@ -36,7 +36,7 @@ Every walk recorded in MOROW has the potential to:
 - Preserve a footpath by establishing continued use
 - Upload a GPS trace to OpenStreetMap
 - Flag map quality issues for the OSM community to resolve
-- Support the Ramblers [Don't Lose Your Way](https://www.ramblers.org.uk/go-walking/paths-for-everyone/dont-lose-your-way.aspx) campaign
+- Support the Ramblers [Don't Lose Your Way](https://www.ramblers.org.uk/get-involved/campaign-with-us/dont-lose-your-way-2026.aspx) campaign
 
 ---
 
@@ -184,7 +184,7 @@ MOROW is licenced under the [GNU General Public License v3.0](LICENCE).
 > by GPLv3 unless otherwise stated.
 
 **OSM contributions:** GPS traces and map data contributed to OpenStreetMap through MOROW
-are subject to the standard [OpenStreetMap Contributor Terms](https://www.openstreetmap.org/contributor_terms)
+are subject to the standard [OpenStreetMap Contributor Terms](https://osmfoundation.org/wiki/Licence/Contributor_Terms)
 and the [Open Database Licence (ODbL)](https://opendatacommons.org/licenses/odbl/) — exactly
 as they would be from any other OSM contribution tool. The GPLv3 app licence and the ODbL
 data licence are separate and complementary.
@@ -206,6 +206,6 @@ If you have ideas or want to follow progress, watch this repository.
 
 - [OpenStreetMap](https://www.openstreetmap.org/) and all its contributors
 - [Rob's OSM Stuff](https://osm.mathmos.net/prow/) — invaluable PRoW data and tooling
-- The Ramblers [Don't Lose Your Way](https://www.ramblers.org.uk/go-walking/paths-for-everyone/dont-lose-your-way.aspx) campaign
+- The Ramblers [Don't Lose Your Way](https://www.ramblers.org.uk/get-involved/campaign-with-us/dont-lose-your-way-2026.aspx) campaign
 - The original concept, documented in this
   [OSM diary entry](https://www.openstreetmap.org/user/chris_debian/diary/401813) (June 2023)
