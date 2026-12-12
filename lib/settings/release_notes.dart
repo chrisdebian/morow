@@ -37,6 +37,11 @@ const Map<String, List<String>> releaseNotes = {
     'YOU CAN NOW IMPORT A PAST WALK FROM A GPX FILE',
     'TAP THE IMPORT BUTTON AT THE TOP OF ACTIVITY HISTORY',
   ],
+  '0.8.29': [
+    'MOROW CAN NOW KEEP RECORDING WITH THE SCREEN LOCKED',
+    'IT ASKS ONCE, THE FIRST TIME YOU RECORD',
+    'MOROW HAS MOVED TO GITHUB: NEW VERSIONS ARE PUBLISHED THERE',
+  ],
 };
 
 /// Returns the curated highlights for [version], or `null` if none exist.

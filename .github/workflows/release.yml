@@ -75,8 +75,8 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG exists; reusing it."
           else
-            # Pre-release, as on Codeberg: MOROW is still before 1.0.
-            gh release create "$TAG" --verify-tag --title "MOROW $TAG" --prerelease --notes \
+            # A normal release, not a pre-release (Chris, from v0.8.28 on).
+            gh release create "$TAG" --verify-tag --title "MOROW $TAG" --notes \
               "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) for what is new and [roadmap\\_and\\_todo\\_list.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/roadmap_and_todo_list.md) for what is planned."
           fi
 

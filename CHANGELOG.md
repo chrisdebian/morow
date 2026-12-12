@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.29] - 2026-12-12
+
 ### Added
 
 - Recording with the screen locked: Android's default battery setting can pause GPS while the screen is locked, which leaves long straight lines in a walk. The first time you record, MOROW now asks once whether it may keep recording; Allow opens Android's own request, and recording starts whichever you choose. A new Settings section shows whether it's allowed, with a button to allow it or change it later.
