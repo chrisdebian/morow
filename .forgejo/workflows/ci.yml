@@ -20,7 +20,7 @@ jobs:
     name: Docs sanity check
     runs-on: codeberg-medium
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Required files present
         run: |
@@ -34,7 +34,7 @@ jobs:
     runs-on: codeberg-medium
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Flutter
         run: |
@@ -74,7 +74,7 @@ jobs:
     needs: flutter
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Flutter
         # Version-scoped, skip-if-exists cache — not the same pattern as the "flutter" job
