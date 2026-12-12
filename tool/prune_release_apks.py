@@ -44,7 +44,12 @@ def plan_deletions(releases, keep, current_tag, keep_forever, suffixes):
     """Return (release, asset) pairs to delete. Pure function, no network."""
     published = [r for r in releases if not r.get("draft")]
     published.sort(key=lambda r: r["created_at"], reverse=True)
-    kept = {r["tag_name"] for r in published[:keep]}
+    # A release created seconds ago may be missing from the list (GitHub's
+    # list lagged on v0.8.29, 2026-12-12). It is still the newest release, so
+    # it takes one of the `keep` places.
+    listed = {r["tag_name"] for r in published}
+    others = keep - 1 if current_tag and current_tag not in listed else keep
+    kept = {r["tag_name"] for r in published[:others]}
     kept |= keep_forever
     if current_tag:
         kept.add(current_tag)
