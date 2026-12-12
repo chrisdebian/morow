@@ -17,6 +17,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token: this workflow only checks code.
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Backend — lint, tests, import check
