@@ -23,8 +23,9 @@ Identify which category this PR falls into (tick one):
 
 These items apply to every PR without exception.
 
-- [ ] This PR is linked to an issue, or the PR description explains why no issue was raised first
+- [ ] This PR is linked to an issue or a roadmap item, or the description explains why neither exists
 - [ ] I understand the code I am submitting and can explain how it works
+- [ ] AI assistance is disclosed in the way this project's contribution rules ask
 - [ ] The change has been tested and works correctly in a local environment
 - [ ] All existing tests pass locally
 - [ ] There is no commented-out code in this PR
@@ -68,7 +69,7 @@ Complete for every PR — security issues are easy to overlook in review.
 
 ## 6. Community Contribution
 
-- [ ] I have reviewed at least one other open pull request in this repository before requesting review on my own
+- [ ] I have reviewed at least one other open pull request in this repository before requesting review on my own *(N/A on a project with no other contributors)*
 
 ---
 
