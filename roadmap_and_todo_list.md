@@ -298,6 +298,11 @@ never deleting), not a queue to work through.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
+**GitHub move, last steps (added 2026-12-13, held for later by Chris):**
+- [ ] Tell the two outside contacts (Andy, Stephen) the new GitHub link. Drafts are ready in the private move plan (step 7e); Chris sends.
+- [ ] Chris: change the website field of MOROW's OSM sign-in app to the GitHub address.
+- [ ] About 2026-12-19: check that Renovate, the Monday council refresh and the security scan have run on GitHub (step 7f).
+
 **Next up (refreshed 2026-10-17; item 9 added 2026-11-03)**, in order:
 1. ~~**Chris only, security:** the release keystore password is still inline in two allow rules in
    `~/dev/.claude/settings.local.json`.~~ **Done 2026-11-04:** both rules removed; Chris decided not to change the passwords. See the item below.
