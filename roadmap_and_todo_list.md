@@ -3436,6 +3436,12 @@ and exited 1 although the deploy had worked. Fix: retry the check for up to abou
 
 ### Backend dependencies
 
+- [ ] **Starlette's test client wants `httpx2` (found 2026-12-13, reviewing Renovate PR #6)** — the
+      installed Starlette prefers the `httpx2` package for `starlette.testclient` and warns that using
+      `httpx` is deprecated. Tests only (the live server's own httpx use is unaffected). Fix when it
+      starts to matter: add `httpx2` to the test dependencies, check the warning is gone and the
+      backend tests still pass. Not urgent.
+
 - [x] **Replace python-jose with PyJWT (found 2026-10-12)** — **done 2026-10-12**: PyJWT 2.15, `cryptography` and both pip-audit ignores (CVE-2026-85394, PYSEC-2026-1325) removed; 142 tests pass, pip-audit clean. **Deployed 2026-10-12** (server on `e35cdf0`, health OK, logs clean; leftover python-jose, ecdsa, rsa and pyasn1 then removed from the server venv, `pip check` clean, health OK). — CVE-2026-85394 (python-jose ≤3.5.0,
       no fix version) started failing Backend CI's pip-audit step, blocking Renovate #10/#11. Not
       exploitable in MOROW (HS256 shared secret, `algorithms=` restricted), so it's ignored in
