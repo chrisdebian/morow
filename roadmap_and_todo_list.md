@@ -3394,7 +3394,7 @@ These are worth keeping but not yet prioritised:
 
 ## Technical Debt
 
-**Debt review 2026-12-13: 5 open (1 High, 2 Medium, 2 Low).** Each open entry carries a risk (High / Medium / Low) and a size (small / medium / large); reviewed monthly. Top item: the seventh duplicate upload (Open bugs, below).
+**Debt review 2026-12-13: 5 open (1 High, 2 Medium, 2 Low); 2 more found the same day, so 7 open (1 High, 3 Medium, 3 Low).** Each open entry carries a risk (High / Medium / Low) and a size (small / medium / large); reviewed monthly. Top item: the seventh duplicate upload (Open bugs, below).
 
 In-code TODO/FIXME/HACK/WORKAROUND markers identified during a scan on 2026-05-27.
 Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
@@ -3519,6 +3519,20 @@ and exited 1 although the deploy had worked. Fix: retry the check for up to abou
   session touching MOROW's Android build**: try `flutter clean` first (not attempted this time,
   ran out of budget investigating), then a full `flutter doctor -v` to check for an Android
   SDK/build-tools update notice, before re-trying the daemon/cache-clear fix again.
+
+### CI on GitHub (found 2026-12-13)
+
+- [ ] **Risk: Medium · Size: small (2026-12-13).** **No Gradle cache in CI, so Maven Central rate-limits
+      the debug build.** Twice on 2026-12-13 (`b69ddd8` at 11:14 and `92455d7` at 11:31) "Build debug
+      APK" failed with "Received status code 429 from server: Too Many Requests" while resolving the
+      Flutter plugin loader's Gradle dependencies; a re-run passed. Every run downloads all Gradle
+      artifacts fresh. Fix: turn on Gradle caching in `ci.yml` and `release.yml` (for example
+      `cache: gradle` on `actions/setup-java`), then check that a second run reads from the cache.
+- [ ] **Risk: Low · Size: small (2026-12-13).** **Council-data refresh PRs get no CI.** The weekly
+      `refresh-council-data.yml` opens its PR with `github.token`, and GitHub does not start workflows
+      for PRs made that way, so the 3 required checks never report and the PR cannot merge except as
+      admin. First scheduled run: Monday 2026-12-15. Fix options: open the PR with a GitHub App or
+      fine-grained token, or keep merging these as admin after a look at the diff.
 
 ### CI (found 2026-08-25, while verifying the OSM log-out commit's own CI status)
 
