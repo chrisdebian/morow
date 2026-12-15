@@ -296,6 +296,8 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
+**Also Risk High (found 2026-12-15), small:** logging out keeps the MOROW server login, so a second person on the same phone can use the first person's account (Technical Debt → "Logging out keeps the MOROW server login"). Fix before the next release.
+
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
 **GitHub move, last steps (added 2026-12-13):**
@@ -3399,7 +3401,7 @@ These are worth keeping but not yet prioritised:
 
 ## Technical Debt
 
-**Debt review 2026-12-13: 5 open (1 High, 2 Medium, 2 Low); 2 more found the same day, so 7 open (1 High, 3 Medium, 3 Low).** Each open entry carries a risk (High / Medium / Low) and a size (small / medium / large); reviewed monthly. Top item: the seventh duplicate upload (Open bugs, below).
+**Debt review 2026-12-13: 5 open (1 High, 2 Medium, 2 Low); 2 more found the same day, so 7 open (1 High, 3 Medium, 3 Low).** **2026-12-15: 1 Low fixed (`deploy.sh`), 1 High added (log out), so 7 open (2 High, 3 Medium, 2 Low).** Each open entry carries a risk (High / Medium / Low) and a size (small / medium / large); reviewed monthly. Top item: the seventh duplicate upload (Open bugs, below).
 
 In-code TODO/FIXME/HACK/WORKAROUND markers identified during a scan on 2026-05-27.
 Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
@@ -3926,6 +3928,21 @@ Not yet run on the real server.
   to upload, or OSM got it and the phone doesn't know. Chris to look for a "MOROW drive 2026-11-27"
   trace from about 14:46 on OSM (another, from 14:04, uploaded normally); then find out why no retry ran.
   **Chris:** delete the 30 Nov duplicate on OSM by hand.
+
+### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
+
+- [ ] **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
+  can still act as the first person on the MOROW server.** `OsmAuthService.logout()`
+  (`lib/auth/osm_auth_service.dart`) deletes only `osm_access_token`. The server login `morow_jwt`
+  (`lib/walk/morow_api_service.dart`) stays, and `_getJwt()` uses it before looking at the OSM login.
+  It lasts up to 30 days (`jwt_expire_minutes`), or until the server answers 401. Until then the second
+  person sees the first person's walked paths, and their own walks are saved to that account. OSM trace
+  uploads use the new OSM login, so they aren't affected. The log out message says a different person
+  can sign in. Found by reading the code; not reproduced on a phone.
+  **Fix idea:** delete both on logout, and delete any old `morow_jwt` on a new sign-in (covers phones
+  already in this state). Tests first: log out and sign in as someone else, then check that a new
+  server login is requested. Also check whether walked paths already loaded on the map, and walks
+  waiting to be sent, belong to the right person after a switch.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 
