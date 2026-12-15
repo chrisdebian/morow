@@ -86,8 +86,8 @@
   {
     "name": "Brent",
     "type": "LBO",
-    "isOpen": false,
-    "statusNote": "Not yet publicly available — previously contacted by the OSM community"
+    "isOpen": true,
+    "statusNote": "Data available under an open licence"
   },
   {
     "name": "Bridgend",
