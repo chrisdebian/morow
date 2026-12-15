@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Council open data: Brent is now shown as open. The council confirmed in November that its rights of way data can be used under the Open Government Licence.
+
 ## [0.8.29] - 2026-12-12
 
 ### Added
