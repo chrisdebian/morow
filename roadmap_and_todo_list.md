@@ -3417,9 +3417,12 @@ Scan command: `grep -rn -E '^\s*//\s*(TODO|FIXME|HACK|WORKAROUND|XXX)' lib/`
 
 ### deploy.sh gives a false health check warning (found 2026-11-06)
 
-- [ ] **Risk: Low · Size: small (2026-12-13).** `backend/deploy/deploy.sh` checks `/health` once, 2 seconds after restarting the service, but the
+- [x] **Risk: Low · Size: small (2026-12-13).** `backend/deploy/deploy.sh` checks `/health` once, 2 seconds after restarting the service, but the
 workers take about 2 seconds to finish starting. On 2026-11-06 it printed "health check failed"
 and exited 1 although the deploy had worked. Fix: retry the check for up to about 30 seconds.
+**Done 2026-12-15:** it now asks every second for up to 30 seconds. Tested locally with a stand-in
+server: ready after 6 s = OK (the old script failed); never ready = warning and exit 1 after 31 s.
+Not yet run on the real server.
 
 ### Walk history has no delete function (found 2026-08-31, capturing README screenshots)
 

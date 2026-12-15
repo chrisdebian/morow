@@ -28,11 +28,19 @@ echo "[MOROW] Running database migrations..."
 echo "[MOROW] Restarting service..."
 systemctl restart morow-backend
 
-sleep 2
-if curl -sf http://127.0.0.1:8000/health | grep -q '"ok"'; then
-    echo "[MOROW] Deployed successfully. Health check: OK"
-else
-    echo "[MOROW] WARNING: health check failed after restart."
-    echo "        Check logs: journalctl -u morow-backend -n 50"
-    exit 1
-fi
+# The workers take a few seconds to start, so keep asking for up to 30 seconds
+# before calling it a failure.
+HEALTH_URL="http://127.0.0.1:8000/health"
+HEALTH_TIMEOUT=30
+
+echo "[MOROW] Waiting for the health check (up to ${HEALTH_TIMEOUT} seconds)..."
+deadline=$((SECONDS + HEALTH_TIMEOUT))
+until curl -sf --max-time 5 "${HEALTH_URL}" | grep -q '"ok"'; do
+    if (( SECONDS >= deadline )); then
+        echo "[MOROW] WARNING: no healthy answer within ${HEALTH_TIMEOUT} seconds of the restart."
+        echo "        Check logs: journalctl -u morow-backend -n 50"
+        exit 1
+    fi
+    sleep 1
+done
+echo "[MOROW] Deployed successfully. Health check: OK"
