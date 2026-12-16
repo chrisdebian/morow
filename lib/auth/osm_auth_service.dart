@@ -41,6 +41,10 @@ class OsmAuthService {
   static const _scopes = 'read_prefs write_gpx';
   static const _storageKey = 'osm_access_token';
 
+  /// Where the login for MOROW's own server is stored (see
+  /// `MorowApiService`). Kept here so [logout] can delete it too.
+  static const serverLoginKey = 'morow_jwt';
+
   // Without this, flutter_web_auth_2 opens whatever the OS default browser
   // is, and on devices where that's Firefox the callback never returns to
   // the app (same bug PillarPoint hit with T:UK sign-in — see
@@ -98,8 +102,12 @@ class OsmAuthService {
     await _exchangeCode(code, verifier, redirectUri);
   }
 
-  /// Deletes the stored access token, effectively signing the user out.
-  Future<void> logout() => _storage.delete(key: _storageKey);
+  /// Signs the user out of OSM and of MOROW's own server by deleting both
+  /// stored logins.
+  Future<void> logout() async {
+    await _storage.delete(key: _storageKey);
+    await _storage.delete(key: serverLoginKey);
+  }
 
   Future<void> _exchangeCode(
     String code,

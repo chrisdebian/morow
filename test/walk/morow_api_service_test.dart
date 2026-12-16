@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -54,6 +55,16 @@ void main() {
       () => storage.delete(key: any(named: 'key')),
     ).thenAnswer((_) async {});
   });
+
+  void signedInWithSavedLogin(String jwt) {
+    when(() => authService.accessToken).thenAnswer((_) async => 'osm-token');
+    when(() => storage.read(key: 'morow_jwt')).thenAnswer(
+      (_) async => jsonEncode({
+        'jwt': jwt,
+        'made_for': sha256.convert(utf8.encode('osm-token')).toString(),
+      }),
+    );
+  }
 
   group('fetchWalkedWayIds', () {
     test('returns empty set when user is not logged in', () async {
@@ -153,9 +164,7 @@ void main() {
     });
 
     test('uses cached JWT without re-exchanging', () async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'cached-jwt');
+      signedInWithSavedLogin('cached-jwt');
       when(
         () => client.get(
           Uri.parse('$_baseUrl/api/v1/ways/history'),
@@ -208,9 +217,7 @@ void main() {
 
   group('deleteWalk', () {
     Future<bool> deleteWithStatus(int status) async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'jwt');
+      signedInWithSavedLogin('jwt');
       when(
         () => client.delete(any(), headers: any(named: 'headers')),
       ).thenAnswer((_) async => http.Response('', status));
@@ -243,9 +250,7 @@ void main() {
     });
 
     test('no signal is retried later', () async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'jwt');
+      signedInWithSavedLogin('jwt');
       when(
         () => client.delete(any(), headers: any(named: 'headers')),
       ).thenThrow(const SocketException('no signal'));
@@ -290,9 +295,7 @@ void main() {
     });
 
     test('posts the walk and returns true on 201', () async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'cached-jwt');
+      signedInWithSavedLogin('cached-jwt');
       when(
         () => client.post(
           Uri.parse('$_baseUrl/api/v1/walks'),
@@ -327,9 +330,7 @@ void main() {
     });
 
     test('returns false and clears JWT on 401', () async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'expired-jwt');
+      signedInWithSavedLogin('expired-jwt');
       when(
         () => client.post(
           Uri.parse('$_baseUrl/api/v1/walks'),
@@ -345,9 +346,7 @@ void main() {
     });
 
     test('returns false on non-201 response', () async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'cached-jwt');
+      signedInWithSavedLogin('cached-jwt');
       when(
         () => client.post(
           Uri.parse('$_baseUrl/api/v1/walks'),
@@ -361,9 +360,7 @@ void main() {
     });
 
     test('returns false on network exception', () async {
-      when(
-        () => storage.read(key: 'morow_jwt'),
-      ).thenAnswer((_) async => 'cached-jwt');
+      signedInWithSavedLogin('cached-jwt');
       when(
         () => client.post(
           Uri.parse('$_baseUrl/api/v1/walks'),
@@ -374,6 +371,109 @@ void main() {
 
       final result = await service.submitWalk(walk, matches);
       expect(result, isFalse);
+    });
+  });
+
+  // A phone can be shared: one person logs out, another signs in. The server
+  // login saved for the first must never be used for the second.
+  group('changing who is signed in', () {
+    late Map<String, String> stored;
+    String? osmToken;
+
+    setUp(() {
+      stored = {};
+      osmToken = 'osm-alice';
+      when(() => authService.accessToken).thenAnswer((_) async => osmToken);
+      when(() => storage.read(key: any(named: 'key'))).thenAnswer(
+        (i) async => stored[i.namedArguments[#key]],
+      );
+      when(
+        () => storage.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((i) async {
+        stored[i.namedArguments[#key] as String] =
+            i.namedArguments[#value] as String;
+      });
+      // The server gives each OSM login its own server login.
+      when(
+        () => client.post(
+          Uri.parse('$_baseUrl/api/v1/auth/exchange'),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer((i) async {
+        final body =
+            jsonDecode(i.namedArguments[#body] as String)
+                as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({'access_token': 'jwt-for-${body['osm_access_token']}'}),
+          200,
+        );
+      });
+      when(
+        () => client.get(any(), headers: any(named: 'headers')),
+      ).thenAnswer((_) async => http.Response('{"ways": []}', 200));
+    });
+
+    List<String?> loginsUsed() => verify(
+      () => client.get(any(), headers: captureAny(named: 'headers')),
+    ).captured.map((h) => (h as Map<String, String>)['Authorization']).toList();
+
+    test('a second person gets their own server login', () async {
+      await service.fetchWalkedWayIds();
+      osmToken = 'osm-bob';
+      await service.fetchWalkedWayIds();
+
+      expect(loginsUsed(), [
+        'Bearer jwt-for-osm-alice',
+        'Bearer jwt-for-osm-bob',
+      ]);
+    });
+
+    test('the same person keeps their server login', () async {
+      await service.fetchWalkedWayIds();
+      await service.fetchWalkedWayIds();
+
+      expect(loginsUsed(), [
+        'Bearer jwt-for-osm-alice',
+        'Bearer jwt-for-osm-alice',
+      ]);
+      verify(
+        () => client.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).called(1);
+    });
+
+    test('a saved server login is not used once signed out', () async {
+      await service.fetchWalkedWayIds();
+      clearInteractions(client);
+      osmToken = null;
+
+      expect(await service.fetchWalkedWayIds(), isEmpty);
+      verifyNever(() => client.get(any(), headers: any(named: 'headers')));
+    });
+
+    test('a login saved by v0.8.29 or earlier is replaced', () async {
+      // Those versions saved the bare server login, with no sign of whose.
+      stored['morow_jwt'] = 'aaa.bbb.ccc';
+
+      await service.fetchWalkedWayIds();
+
+      expect(loginsUsed(), ['Bearer jwt-for-osm-alice']);
+    });
+
+    test('the OSM login itself is not copied into the saved login', () async {
+      await service.fetchWalkedWayIds();
+
+      expect(stored['morow_jwt'], isNotNull);
+      // The fake server login contains the OSM login's name, so remove it.
+      final rest = stored['morow_jwt']!.replaceAll('jwt-for-osm-alice', '');
+      expect(rest, isNot(contains('osm-alice')));
     });
   });
 }

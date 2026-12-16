@@ -296,7 +296,9 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
-**Also Risk High (found 2026-12-15), small:** logging out keeps the MOROW server login, so a second person on the same phone can use the first person's account (Technical Debt → "Logging out keeps the MOROW server login"). Fix before the next release.
+**Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
+
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3931,18 +3933,41 @@ Not yet run on the real server.
 
 ### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
 
-- [ ] **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
+- [x] **Code done 2026-12-16; not yet tested on a phone (needs two OSM accounts; test with the next entry).** **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
   can still act as the first person on the MOROW server.** `OsmAuthService.logout()`
   (`lib/auth/osm_auth_service.dart`) deletes only `osm_access_token`. The server login `morow_jwt`
   (`lib/walk/morow_api_service.dart`) stays, and `_getJwt()` uses it before looking at the OSM login.
   It lasts up to 30 days (`jwt_expire_minutes`), or until the server answers 401. Until then the second
-  person sees the first person's walked paths, and their own walks are saved to that account. OSM trace
-  uploads use the new OSM login, so they aren't affected. The log out message says a different person
+  person sees the first person's walked paths, and their own walks are saved to that account. **Corrected
+  2026-12-16:** this entry said OSM trace uploads aren't affected. The login fault doesn't affect them, but
+  walks still waiting to upload do go to the wrong OSM account (next entry). The log out message says a different person
   can sign in. Found by reading the code; not reproduced on a phone.
   **Fix idea:** delete both on logout, and delete any old `morow_jwt` on a new sign-in (covers phones
   already in this state). Tests first: log out and sign in as someone else, then check that a new
   server login is requested. Also check whether walked paths already loaded on the map, and walks
   waiting to be sent, belong to the right person after a switch.
+  **Checked 2026-12-16 (reading the code): they don't; see the next entry.** Deleting the old login at
+  sign-in also wouldn't help a phone where the second person has already signed in. **Design:** the saved
+  server login records which OSM login it was made for and is ignored if they differ, which covers sign-in,
+  phones already in this state, and a slow request that finishes after logout. Logout deletes both.
+  **Don't release this without the next entry:** on its own it makes the waiting-deletes fault below possible.
+
+### Walks on the phone have no owner, so they go to whoever is signed in (found 2026-12-16, reading the code)
+
+- [ ] **Risk: High · Size: medium.** **After person A logs out and person B signs in on the same phone,
+  A's unsent walks are uploaded to B's OpenStreetMap account.** Nothing in the phone's database says whose
+  a walk is. Found by reading the code; not reproduced on a phone.
+  - **Walks waiting to upload:** `_retryPendingUploads` (`lib/map/map_screen.dart`) runs when the map opens
+    and uploads every waiting walk with the current OSM login. Their paths are then credited to B on
+    MOROW's server too.
+  - **Waiting deletes:** once B has their own server login, the server answers 404 for A's walk (it
+    isn't B's), and `MorowApiService.deleteWalk` counts 404 as done. A's delete is forgotten and the walk
+    stays on the server.
+  - **Walked paths on the map:** `walked_ways` has no owner either, so B sees A's paths.
+  **Fix idea (not agreed):** record the OSM account on each walk and each waiting delete, and send them only
+  while that account is signed in. Needs a database step and a rule for older walks with no recorded owner.
+  **Chris to decide:** should B see A's history and paths? The log out message says history is kept on the
+  phone. Fix before the next release, with the entry above.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 

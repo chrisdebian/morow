@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Council open data: Brent is now shown as open. The council confirmed in November that its rights of way data can be used under the Open Government Licence.
 
+### Fixed
+
+- Logging out now signs you out of MOROW's own server as well as OpenStreetMap. Before, the next person to sign in on the same phone could see the first person's walked paths from the server, and have their own walks saved to that account.
+
 ## [0.8.29] - 2026-12-12
 
 ### Added

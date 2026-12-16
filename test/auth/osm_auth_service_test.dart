@@ -66,5 +66,13 @@ void main() {
       await service.logout();
       verify(() => storage.delete(key: 'osm_access_token')).called(1);
     });
+
+    test('logout deletes the MOROW server login too', () async {
+      when(
+        () => storage.delete(key: any(named: 'key')),
+      ).thenAnswer((_) async {});
+      await service.logout();
+      verify(() => storage.delete(key: 'morow_jwt')).called(1);
+    });
   });
 }
