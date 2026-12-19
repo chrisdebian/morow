@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
-**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); next: step 1.
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19; next: step 2.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3971,7 +3971,7 @@ Not yet run on the real server.
      nobody is signed in then, the next person to sign in is asked: "These N walks are already on this
      phone. Are they yours?" Old path marks with no walk behind them (`permanent`) follow the same rule.
   **Plan** (same local branch as the logout fix, one step per commit; neither part released alone):
-  - [ ] Step 1: on sign-in, ask OSM for the account number (`/api/0.6/user/details.json`, allowed by
+  - [x] **Done 2026-12-19:** `OsmAuthService.accountId` (stored under `osm_account_id`; people signed in before the update get it asked from OSM on first read; 7 new tests). Step 1: on sign-in, ask OSM for the account number (`/api/0.6/user/details.json`, allowed by
     `read_prefs`) and save it; delete it on logout. The login fingerprint from the logout fix can't be
     used: it changes every time someone signs in.
   - [ ] Step 2: database version 7 adds the owner's account number to walks, waiting deletes and old path
