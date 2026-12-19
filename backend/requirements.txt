@@ -27,7 +27,7 @@ pyproj>=3.7,<4.0  # reprojects British National Grid (EPSG:27700) to WGS84
 
 # Testing
 pytest>=9.2,<9.3
-pytest-asyncio>=1.4,<1.5
+pytest-asyncio>=1.5,<1.6
 
 # Linting (dev only)
 ruff>=0.8,<1.0
