@@ -44,6 +44,7 @@ class Walk {
     this.source = WalkSource.recorded,
     this.dateEnteredByUser = false,
     this.sourceFingerprint,
+    this.ownerId,
     List<WalkPoint>? points,
   }) : points = points ?? const [];
 
@@ -102,6 +103,10 @@ class Walk {
   /// SHA-256 of the imported file's bytes, used to refuse importing the same
   /// file twice. Null for recorded walks.
   final String? sourceFingerprint;
+
+  /// OSM account number of the person this walk belongs to, or null if that
+  /// isn't known (recorded while signed out, or before owners were stored).
+  final int? ownerId;
 
   final List<WalkPoint> points;
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/walk.dart';
@@ -87,7 +88,12 @@ class SqliteWalkRepository implements WalkRepository {
   // singleInstance: false because they share one in-memory path
   // (`inMemoryDatabasePath`) across otherwise-unrelated test cases, and
   // need each one isolated rather than sharing a cached connection.
+  //
+  // accountId gives the signed-in person's OSM account number, or null if
+  // it isn't known. It must not wait for the network. Required, so that no
+  // caller can save walks with no owner by forgetting it.
   SqliteWalkRepository({
+    required this._accountId,
     String? dbPath,
     DatabaseFactory? factory,
     bool singleInstance = true,
@@ -101,6 +107,11 @@ class SqliteWalkRepository implements WalkRepository {
        // ignore: prefer_initializing_formals
        _singleInstance = singleInstance;
 
+  /// Owner stored in `permanent_way_owners` when the person isn't known. Not
+  /// NULL, because SQLite's primary keys treat every NULL as different.
+  static const _unknownOwner = 0;
+
+  final Future<int?> Function() _accountId;
   final String? _dbPath;
   final DatabaseFactory _factory;
   final bool _singleInstance;
@@ -112,12 +123,13 @@ class SqliteWalkRepository implements WalkRepository {
     _db = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 6,
+        version: 7,
         singleInstance: _singleInstance,
         onCreate: (db, _) async {
           await _createSchema(db);
           await _addWalkLinks(db);
           await _addImportColumns(db);
+          await _addOwners(db);
         },
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 2) {
@@ -139,6 +151,9 @@ class SqliteWalkRepository implements WalkRepository {
           }
           if (oldVersion < 6) {
             await _addImportColumns(db);
+          }
+          if (oldVersion < 7) {
+            await _addOwners(db);
           }
         },
       ),
@@ -212,9 +227,43 @@ class SqliteWalkRepository implements WalkRepository {
     );
   }
 
+  /// Whose each walk is, as an OSM account number. Existing rows start with
+  /// no known owner. Paths linked to a walk belong to that walk's owner;
+  /// `permanent` ones have no walk, and two people can both have marked the
+  /// same path, so their owners need a table of their own.
+  Future<void> _addOwners(Database db) async {
+    await db.execute('ALTER TABLE walks ADD COLUMN owner_id INTEGER');
+    await db.execute(
+      'ALTER TABLE pending_walk_deletes ADD COLUMN owner_id INTEGER',
+    );
+    await db.execute(
+      'CREATE TABLE permanent_way_owners('
+      ' owner_id INTEGER NOT NULL,'
+      ' osm_way_id INTEGER NOT NULL,'
+      ' PRIMARY KEY (owner_id, osm_way_id))',
+    );
+    await db.execute(
+      'INSERT INTO permanent_way_owners (owner_id, osm_way_id)'
+      ' SELECT $_unknownOwner, osm_way_id FROM walked_ways'
+      ' WHERE permanent = 1',
+    );
+  }
+
+  /// The signed-in person's account number, or null if it can't be read:
+  /// saving a walk matters more than knowing whose it is.
+  Future<int?> _currentOwner() async {
+    try {
+      return await _accountId();
+    } on Exception catch (e) {
+      debugPrint('SqliteWalkRepository: account number not read: $e');
+      return null;
+    }
+  }
+
   @override
   Future<void> saveWalk(Walk walk) async {
     final db = await _getDb();
+    final ownerId = walk.ownerId ?? await _currentOwner();
     await db.transaction((txn) async {
       await txn.insert('walks', {
         'id': walk.id,
@@ -227,6 +276,7 @@ class SqliteWalkRepository implements WalkRepository {
         'source': walk.source.name,
         'date_entered_by_user': walk.dateEnteredByUser ? 1 : 0,
         'source_fingerprint': walk.sourceFingerprint,
+        'owner_id': ownerId,
       });
       for (final point in walk.points) {
         await txn.insert('walk_points', {
@@ -249,7 +299,19 @@ class SqliteWalkRepository implements WalkRepository {
       'ended_at': null,
       'distance_metres': 0.0,
       'upload_status': walk.uploadStatus.name,
+      'owner_id': walk.ownerId,
     });
+    if (walk.ownerId != null) return;
+    // Looked up after the insert, so an instant stop's delete can't run
+    // before the walk is there and leave it behind.
+    final ownerId = await _currentOwner();
+    if (ownerId == null) return;
+    await db.update(
+      'walks',
+      {'owner_id': ownerId},
+      where: 'id = ? AND owner_id IS NULL',
+      whereArgs: [walk.id],
+    );
   }
 
   @override
@@ -291,9 +353,16 @@ class SqliteWalkRepository implements WalkRepository {
   Future<void> deleteWalkByUser(String walkId) async {
     final db = await _getDb();
     await db.transaction((txn) async {
+      final rows = await txn.query(
+        'walks',
+        columns: ['owner_id'],
+        where: 'id = ?',
+        whereArgs: [walkId],
+      );
       await _deleteWalkRows(txn, walkId);
       await txn.insert('pending_walk_deletes', {
         'walk_id': walkId,
+        'owner_id': rows.isEmpty ? null : rows.single['owner_id'],
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
     });
   }
@@ -384,6 +453,7 @@ class SqliteWalkRepository implements WalkRepository {
           ),
           dateEnteredByUser: (row['date_entered_by_user'] as int? ?? 0) == 1,
           sourceFingerprint: row['source_fingerprint'] as String?,
+          ownerId: row['owner_id'] as int?,
           points: points,
         ),
       );
@@ -424,6 +494,7 @@ class SqliteWalkRepository implements WalkRepository {
   Future<void> addWalkedWayIds(Iterable<int> osmWayIds) async {
     if (osmWayIds.isEmpty) return;
     final db = await _getDb();
+    final ownerId = await _currentOwner() ?? _unknownOwner;
     final now = DateTime.now().millisecondsSinceEpoch;
     final batch = db.batch();
     for (final wayId in osmWayIds) {
@@ -438,6 +509,11 @@ class SqliteWalkRepository implements WalkRepository {
           {'permanent': 1},
           where: 'osm_way_id = ?',
           whereArgs: [wayId],
+        )
+        ..insert(
+          'permanent_way_owners',
+          {'owner_id': ownerId, 'osm_way_id': wayId},
+          conflictAlgorithm: ConflictAlgorithm.ignore,
         );
     }
     await batch.commit(noResult: true);

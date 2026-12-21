@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
-**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19; next: step 2.
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, step 2a (database version 7) 2026-12-21; next: step 2b.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3970,15 +3970,30 @@ Not yet run on the real server.
   2. **Walks from before this update** belong to whoever is signed in when the update first runs. If
      nobody is signed in then, the next person to sign in is asked: "These N walks are already on this
      phone. Are they yours?" Old path marks with no walk behind them (`permanent`) follow the same rule.
+  **Decided (Chris, 2026-12-21):**
+  3. **A walk with no known owner after the update** (such as one recorded while signed out): ask the same
+     "Are they yours?" question at the next sign-in.
+  4. **Restoring an older backup, which has no owners:** its walks go to whoever is signed in; if nobody is,
+     ask at the next sign-in.
   **Plan** (same local branch as the logout fix, one step per commit; neither part released alone):
   - [x] **Done 2026-12-19:** `OsmAuthService.accountId` (stored under `osm_account_id`; people signed in before the update get it asked from OSM on first read; 7 new tests). Step 1: on sign-in, ask OSM for the account number (`/api/0.6/user/details.json`, allowed by
     `read_prefs`) and save it; delete it on logout. The login fingerprint from the logout fix can't be
     used: it changes every time someone signs in.
   - [ ] Step 2: database version 7 adds the owner's account number to walks, waiting deletes and old path
     marks; older rows get an owner by decision 2.
+    - [x] **Done 2026-12-21:** 2a: database version 7. Walks and waiting deletes have an owner; old path marks
+      have their own table (`permanent_way_owners`), so two people can both mark one path. New walks get the
+      signed-in person's number; older rows have no known owner until 2b. Also: a late answer from OSM after
+      a logout is no longer saved as the account number. 11 new tests.
+    - [ ] 2b: owners for older rows (decision 2). Signed in when the update first runs: that person gets them,
+      later if the phone is offline, but not after a logout. Otherwise ask at the next sign-in; "no" leaves
+      them without an owner for the next person to be asked.
+    - [ ] 2c: put each walk's owner (and each old path mark's) in the backup file.
   - [ ] Step 3: upload and server deletes only for the signed-in account; others wait for their owner. A
     404 no longer clears another person's waiting delete.
   - [ ] Step 4: history list and map show only the signed-in account's walks and paths (decision 1).
+    The backup must still hold everyone's walks: it uses the same list, so hiding A's walks there would
+    overwrite A's backup while B is signed in.
   - [ ] Step 5: reword the logout message to match; CHANGELOG.
   - [ ] Step 6: one Pixel test for both parts (needs two OSM accounts); then merge.
   If not finished by Wed 2026-12-23, push the branch as a backup; don't merge. Fix before the next

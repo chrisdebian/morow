@@ -180,5 +180,35 @@ void main() {
       );
       expect(await s.accountId, isNull);
     });
+
+    test('drops the answer if the person logged out while OSM was '
+        'answering', () async {
+      stubStorage(token: 'tok');
+      final s = OsmAuthService(
+        storage: storage,
+        httpClient: MockClient((_) async {
+          stubStorage();
+          return http.Response('{"user":{"id":98765}}', 200);
+        }),
+      );
+      expect(await s.accountId, isNull);
+      verifyNever(
+        () => storage.write(
+          key: 'osm_account_id',
+          value: any(named: 'value'),
+        ),
+      );
+    });
+
+    test('storedAccountId never asks OSM', () async {
+      final s = serviceAnswering(200, '{"user":{"id":1}}');
+      stubStorage(token: 'tok');
+      expect(await s.storedAccountId, isNull);
+      stubStorage(token: 'tok', accountId: '4242');
+      expect(await s.storedAccountId, 4242);
+      stubStorage(accountId: '4242');
+      expect(await s.storedAccountId, isNull, reason: 'signed out');
+      expect(requests, 0);
+    });
   });
 }

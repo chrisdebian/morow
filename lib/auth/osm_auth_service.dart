@@ -90,10 +90,20 @@ class OsmAuthService {
     final token = await accessToken;
     if (token == null) return null;
     final fetched = await _fetchAccountId(token);
+    // Someone may have logged out, or signed in as another person, while
+    // OSM was answering: the number is then not theirs.
+    if (await accessToken != token) return null;
     if (fetched != null) {
       await _storage.write(key: accountIdKey, value: '$fetched');
     }
     return fetched;
+  }
+
+  /// Like [accountId], but never asks OSM: null if the number isn't stored
+  /// yet. For saving a walk, which mustn't wait for the network.
+  Future<int?> get storedAccountId async {
+    if (await accessToken == null) return null;
+    return int.tryParse(await _storage.read(key: accountIdKey) ?? '');
   }
 
   /// Opens the OSM OAuth 2.0 browser flow and stores the resulting token.

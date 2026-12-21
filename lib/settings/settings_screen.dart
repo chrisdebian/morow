@@ -46,7 +46,11 @@ class _SettingsScreenState extends State<SettingsScreen>
     with WidgetsBindingObserver {
   late final BackupService _backupService =
       widget._backupService ??
-      BackupService(walkRepository: SqliteWalkRepository());
+      BackupService(
+        walkRepository: SqliteWalkRepository(
+          accountId: () => _authService.storedAccountId,
+        ),
+      );
   late final OsmAuthService _authService =
       widget._authService ?? OsmAuthService();
   late final BatterySettingService _batterySetting =

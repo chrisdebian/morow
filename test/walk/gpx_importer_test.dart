@@ -11,6 +11,7 @@ import 'package:morow/walk/walk_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 SqliteWalkRepository _repo() => SqliteWalkRepository(
+  accountId: () async => null,
   dbPath: inMemoryDatabasePath,
   factory: databaseFactoryFfiNoIsolate,
   singleInstance: false,

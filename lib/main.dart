@@ -28,7 +28,12 @@ class MorowApp extends StatefulWidget {
 class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
   late final BackupService _backupService =
       widget._backupService ??
-      BackupService(walkRepository: SqliteWalkRepository());
+      BackupService(
+        walkRepository: SqliteWalkRepository(
+          accountId: () =>
+              (widget._authService ?? OsmAuthService()).storedAccountId,
+        ),
+      );
 
   // Deliberately app-lifetime, not MapScreen-lifetime: MapScreen previously
   // created its own UploadCoordinator in initState, scoped only to that

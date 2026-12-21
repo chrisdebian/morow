@@ -263,7 +263,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         widget.batterySettingService ?? PlatformBatterySettingService();
     unawaited(_checkBatteryPromptNeeded());
     _prowRepo = widget.prowRepository ?? ProwService();
-    _walkRepo = widget.walkRepository ?? SqliteWalkRepository();
+    _walkRepo =
+        widget.walkRepository ??
+        SqliteWalkRepository(
+          accountId: () =>
+              (widget.authService ?? OsmAuthService()).storedAccountId,
+        );
     _traceUploader =
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
