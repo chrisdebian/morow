@@ -473,6 +473,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Log out of OpenStreetMap?'), findsOneWidget);
+      // Their walks disappear from view at logout, so say they're safe.
+      expect(
+        find.textContaining("you'll see them again when you sign back in"),
+        findsOneWidget,
+      );
       verifyNever(auth.logout);
     });
 
