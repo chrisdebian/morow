@@ -82,6 +82,17 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
           walk.id,
           osmTraceId: knownTraceId,
         );
+      } else if (!await widget.walkRepository.belongsToSignedIn(walk.id)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                "Not uploaded: this walk isn't linked to the OpenStreetMap "
+                'account signed in now.',
+              ),
+            ),
+          );
+        }
       } else {
         final traceId = await uploader.uploadTrace(
           walk,

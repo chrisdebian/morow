@@ -412,7 +412,7 @@ void main() {
     });
 
     test('a user delete is queued for the server until cleared', () async {
-      final repo = _repo();
+      final repo = _repo(accountId: () async => 42);
       await repo.saveWalk(_completedWalk());
       await repo.deleteWalkByUser('1');
       await repo.deleteWalkByUser('1');
@@ -423,7 +423,7 @@ void main() {
     });
 
     test('an internal delete is not queued for the server', () async {
-      final repo = _repo();
+      final repo = _repo(accountId: () async => 42);
       await repo.saveWalk(_completedWalk());
       await repo.deleteWalk('1');
       expect(await repo.pendingServerDeletes(), isEmpty);
@@ -745,6 +745,38 @@ void main() {
       expect(await repo.countUnowned(), (walks: 2, paths: 1));
     });
 
+    test('only the owner is asked to send a walk or its delete', () async {
+      int? account = 42;
+      final repo = _repo(accountId: () async => account);
+      await repo.saveWalk(_completedWalk());
+      await repo.saveWalk(_completedWalk(id: '2', ownerId: 7));
+      await repo.saveWalk(_completedWalk(id: '3', ownerId: Walk.unknownOwner));
+      for (final id in ['4', '5', '6']) {
+        await repo.saveWalk(
+          _completedWalk(
+            id: id,
+            ownerId: {'4': 42, '5': 7, '6': Walk.unknownOwner}[id],
+          ),
+        );
+        await repo.deleteWalkByUser(id);
+      }
+
+      Future<List<String>> mine() async => [
+        for (final id in ['1', '2', '3', 'missing'])
+          if (await repo.belongsToSignedIn(id)) id,
+      ];
+      expect(await mine(), ['1']);
+      expect(await repo.pendingServerDeletes(), ['4']);
+
+      account = 7;
+      expect(await mine(), ['2']);
+      expect(await repo.pendingServerDeletes(), ['5']);
+
+      account = null;
+      expect(await mine(), isEmpty);
+      expect(await repo.pendingServerDeletes(), isEmpty);
+    });
+
     test('upgrading from version 6 loses nothing and leaves the owner '
         'unknown', () async {
       final path = await _tempDbPath();
@@ -821,7 +853,7 @@ void main() {
       expect(walk.points, hasLength(1));
       expect(walk.ownerId, isNull);
       expect(await repo.loadWalkedWayIds(), {111, 222});
-      expect(await repo.pendingServerDeletes(), ['gone']);
+      expect(await repo.pendingServerDeletes(), isEmpty);
       expect(await _rows(path, 'pending_walk_deletes'), [
         {'walk_id': 'gone', 'owner_id': null},
       ]);

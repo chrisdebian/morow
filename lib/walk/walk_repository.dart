@@ -55,7 +55,14 @@ abstract interface class WalkRepository {
   /// all in one write so a killed app can't do one without the other.
   Future<void> deleteWalkByUser(String walkId);
 
-  /// Walks the user deleted that the server hasn't confirmed deleting yet.
+  /// Whether [walkId] is known to be the signed-in person's. Check this just
+  /// before sending a walk anywhere: false for someone else's walk, one with
+  /// no known owner, and when nobody is signed in.
+  Future<bool> belongsToSignedIn(String walkId);
+
+  /// Walks the signed-in person deleted that the server hasn't confirmed
+  /// deleting yet. Other people's are left out: the server answers "not
+  /// found" for them, which would look like a finished delete.
   Future<List<String>> pendingServerDeletes();
 
   /// The server has confirmed the delete, so stop retrying it.
@@ -406,9 +413,29 @@ class SqliteWalkRepository implements WalkRepository {
   }
 
   @override
-  Future<List<String>> pendingServerDeletes() async {
+  Future<bool> belongsToSignedIn(String walkId) async {
+    final owner = await _currentOwner();
+    if (owner == null) return false;
     final db = await _getDb();
-    final rows = await db.query('pending_walk_deletes');
+    final rows = await db.query(
+      'walks',
+      columns: ['id'],
+      where: 'id = ? AND owner_id = ?',
+      whereArgs: [walkId, owner],
+    );
+    return rows.isNotEmpty;
+  }
+
+  @override
+  Future<List<String>> pendingServerDeletes() async {
+    final owner = await _currentOwner();
+    if (owner == null) return [];
+    final db = await _getDb();
+    final rows = await db.query(
+      'pending_walk_deletes',
+      where: 'owner_id = ?',
+      whereArgs: [owner],
+    );
     return [for (final row in rows) row['walk_id']! as String];
   }
 

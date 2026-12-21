@@ -55,6 +55,9 @@ void main() {
     walkRepo = _MockWalkRepository();
     walkedWaysRepo = _MockWalkedWaysRepository();
     when(
+      () => walkRepo.belongsToSignedIn(any()),
+    ).thenAnswer((_) async => true);
+    when(
       () => walkRepo.recordWalkedWays(any(), any()),
     ).thenAnswer((_) async {});
     when(
@@ -64,6 +67,18 @@ void main() {
       walkRepository: walkRepo,
       walkedWaysRepository: walkedWaysRepo,
     );
+  });
+
+  test("another person's walk is marked on the phone but not sent to the "
+      'server', () async {
+    when(
+      () => walkRepo.belongsToSignedIn('w1'),
+    ).thenAnswer((_) async => false);
+
+    expect(await marker.mark(_walk(), [_nearWay]), {1});
+
+    verify(() => walkRepo.recordWalkedWays('w1', {1})).called(1);
+    verifyNever(() => walkedWaysRepo.submitWalk(any(), any()));
   });
 
   test('saves matched ways on the phone, then tells the server', () async {

@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
-**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, step 2 (database version 7, owners for old walks and in backups) 2026-12-21; next: step 3.
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2 (database version 7, owners for old walks and in backups) and 3 (send only the owner's walks) 2026-12-21; next: step 4.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3992,10 +3992,11 @@ Not yet run on the real server.
     - [x] **Done 2026-12-21:** 2c: the backup file (schema 3) says whose each walk and walked path is, and a
       restore keeps those owners. Older backups go to whoever is signed in (decision 4). An older MOROW can
       still restore the new file.
-  - [ ] Step 3: upload and server deletes only for the signed-in account; others wait for their owner. A
-    404 no longer clears another person's waiting delete.
-    Also settle owners when the app comes back to the front, not only at its start: otherwise someone whose
-    phone was offline at the start would have their old walks held back until the next start.
+  - [x] **Done 2026-12-21:** Step 3: uploads, telling MOROW's server, and waiting deletes only for the signed-in
+    account; other people's keep waiting for their owner, and a 404 can't clear their deletes. Checked against
+    the database just before each one is sent, so a change of person part-way through a slow retry is covered.
+    Owners are also settled when the app comes back to the front (a phone that was offline at the start).
+    Walks answered "No" to stay on the phone and are never uploaded unless someone claims them.
   - [ ] Step 4: history list and map show only the signed-in account's walks and paths (decision 1).
     The backup must still hold everyone's walks: it uses the same list, so hiding A's walks there would
     overwrite A's backup while B is signed in.

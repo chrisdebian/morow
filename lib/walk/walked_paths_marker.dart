@@ -49,7 +49,12 @@ class WalkedPathsMarker {
     // any other device logged into the same OSM account. This is separate
     // from the OSM trace upload, which OSM's servers have no connection to
     // MOROW's own way-tracking data.
-    await _walkedWaysRepo.submitWalk(walk, matches);
+    //
+    // Checked here, not only before the OSM upload: that can be slow enough
+    // for someone else to have signed in since.
+    if (await _walkRepo.belongsToSignedIn(walk.id)) {
+      await _walkedWaysRepo.submitWalk(walk, matches);
+    }
     return wayIds;
   }
 

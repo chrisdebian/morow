@@ -87,6 +87,9 @@ void main() {
     walkRepository = MockWalkRepository();
     traceUploader = MockOsmTraceUploader();
     when(
+      () => walkRepository.belongsToSignedIn(any()),
+    ).thenAnswer((_) async => true);
+    when(
       () => prowRepository.fetchNearby(any()),
     ).thenAnswer((_) async => []);
     when(
@@ -1597,6 +1600,80 @@ void main() {
     },
   );
 
+  testWidgets("uploads the signed-in person's walks and leaves others alone", (
+    tester,
+  ) async {
+    Walk pending(String id) => Walk(
+      id: id,
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+      endedAt: DateTime(2026, 1, 1, 1),
+    );
+    final theirs = pending('theirs');
+    final mine = pending('mine');
+    when(
+      () => walkRepository.listWalks(),
+    ).thenAnswer((_) async => [theirs, mine]);
+    when(
+      () => walkRepository.belongsToSignedIn('theirs'),
+    ).thenAnswer((_) async => false);
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => traceUploader.uploadTrace(mine, trigger: any(named: 'trigger')),
+    ).called(1);
+    verifyNever(
+      () => traceUploader.uploadTrace(theirs, trigger: any(named: 'trigger')),
+    );
+    // Still waiting for its owner, not shown as failed.
+    verifyNever(() => walkRepository.updateUploadStatus('theirs', any()));
+  });
+
+  testWidgets('coming back to the front settles walks with no owner before '
+      'uploading', (tester) async {
+    var claimed = false;
+    final old = Walk(
+      id: 'old',
+      activityType: ActivityType.walker,
+      startedAt: DateTime(2026),
+      endedAt: DateTime(2026, 1, 1, 1),
+    );
+    when(() => walkRepository.listWalks()).thenAnswer((_) async => [old]);
+    when(
+      () => walkRepository.belongsToSignedIn('old'),
+    ).thenAnswer((_) async => claimed);
+    when(() => walkRepository.claimUnowned(42)).thenAnswer((_) async {
+      claimed = true;
+    });
+    when(() => authService.isLoggedIn).thenAnswer((_) async => true);
+    when(() => authService.oldWalks).thenAnswer((_) async => OldWalks.claim);
+    when(() => authService.accountId).thenAnswer((_) async => 42);
+    when(authService.markOldWalksSettled).thenAnswer((_) async {});
+    when(
+      () => locationService.requestPermission(),
+    ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+    await tester.pumpWidget(MaterialApp(home: widget()));
+    await tester.pumpAndSettle();
+    verifyNever(
+      () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+    );
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    verify(
+      () => traceUploader.uploadTrace(old, trigger: any(named: 'trigger')),
+    ).called(1);
+  });
+
   testWidgets('retries pending walks when the app resumes', (tester) async {
     final pendingWalk = Walk(
       id: 'pending-1',
@@ -2179,6 +2256,32 @@ void main() {
         verifyNever(() => walkRepository.clearPendingServerDelete('stuck'));
       },
     );
+
+    testWidgets('waiting deletes stop if the person changes part-way', (
+      tester,
+    ) async {
+      var pending = ['first', 'second'];
+      when(
+        () => walkRepository.pendingServerDeletes(),
+      ).thenAnswer((_) async => pending);
+      when(() => walkedWaysRepository.deleteWalk('first')).thenAnswer((
+        _,
+      ) async {
+        // Someone else signs in while the server is answering.
+        pending = [];
+        return true;
+      });
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      verify(() => walkedWaysRepository.deleteWalk('first')).called(1);
+      verifyNever(() => walkedWaysRepository.deleteWalk('second'));
+      verifyNever(() => walkRepository.clearPendingServerDelete('second'));
+    });
 
     testWidgets('an orphaned walk with no points is deleted, not finished', (
       tester,
