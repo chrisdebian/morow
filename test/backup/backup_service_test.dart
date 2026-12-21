@@ -15,8 +15,9 @@ class _MockWalkRepository extends Mock implements WalkRepository {}
 
 class _MockBackupStorage extends Mock implements BackupStorage {}
 
-Walk _walk({String id = '1', List<WalkPoint>? points}) => Walk(
+Walk _walk({String id = '1', List<WalkPoint>? points, int? ownerId}) => Walk(
   id: id,
+  ownerId: ownerId,
   activityType: ActivityType.walker,
   startedAt: DateTime(2026, 5, 28, 9),
   endedAt: DateTime(2026, 5, 28, 10, 30),
@@ -125,6 +126,7 @@ void main() {
         await service.configureFolder();
 
         final walk = _walk(
+          ownerId: 42,
           points: [
             WalkPoint(
               position: const LatLng(51.46, -2.10),
@@ -133,9 +135,12 @@ void main() {
           ],
         );
         when(() => walkRepository.listWalks()).thenAnswer((_) async => [walk]);
-        when(
-          () => walkRepository.loadWalkedWayIds(),
-        ).thenAnswer((_) async => {111, 222});
+        when(() => walkRepository.loadWalkedWaysByOwner()).thenAnswer(
+          (_) async => {
+            42: {111, 222},
+            Walk.unknownOwner: {222, 333},
+          },
+        );
         when(
           () => storage.writeFile(
             'content://tree/abc',
@@ -158,10 +163,16 @@ void main() {
         final decoded =
             jsonDecode(utf8.decode(captured)) as Map<String, dynamic>;
         final walks = decoded['walks'] as List<dynamic>;
-        expect(decoded['schema'], 2);
+        expect(decoded['schema'], 3);
         expect(walks, hasLength(1));
         expect((walks.single as Map<String, dynamic>)['id'], '1');
-        expect(decoded['walked_way_ids'], unorderedEquals([111, 222]));
+        expect((walks.single as Map<String, dynamic>)['owner_id'], 42);
+        // Still written, so an older MOROW can restore this file.
+        expect(decoded['walked_way_ids'], unorderedEquals([111, 222, 333]));
+        expect(decoded['walked_ways_by_owner'], {
+          '42': [111, 222],
+          '0': [222, 333],
+        });
       },
     );
   });
@@ -206,7 +217,7 @@ void main() {
       },
     );
 
-    test('decodes walked_way_ids alongside walks', () async {
+    test('an older backup has paths with no owner recorded', () async {
       final bytes = Uint8List.fromList(
         utf8.encode(
           jsonEncode({
@@ -225,7 +236,47 @@ void main() {
 
       final backup = await service.readBackupFrom('content://tree/xyz');
 
-      expect(backup!.walkedWayIds, {111, 222, 333});
+      expect(backup!.walkedWays, {
+        null: {111, 222, 333},
+      });
+    });
+
+    test('decodes who each walk and path belongs to', () async {
+      final bytes = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'schema': 3,
+            'walks': [
+              _walk(ownerId: 42).toJson(),
+              _walk(id: '2').toJson(),
+              _walk(id: '3').toJson()..remove('owner_id'),
+            ],
+            'walked_way_ids': [111, 222],
+            'walked_ways_by_owner': {
+              '42': [111],
+              '0': [222],
+            },
+          }),
+        ),
+      );
+      when(
+        () => storage.readFile(
+          'content://tree/xyz',
+          BackupService.backupFileName,
+        ),
+      ).thenAnswer((_) async => bytes);
+
+      final backup = await service.readBackupFrom('content://tree/xyz');
+
+      expect(
+        backup!.walks.map((w) => w.ownerId),
+        [42, Walk.unknownOwner, null],
+        reason: 'known, known to be unknown, and an older backup',
+      );
+      expect(backup.walkedWays, {
+        42: {111},
+        Walk.unknownOwner: {222},
+      });
     });
 
     test(
@@ -251,7 +302,7 @@ void main() {
         final backup = await service.readBackupFrom('content://tree/xyz');
 
         expect(backup!.walks, hasLength(1));
-        expect(backup.walkedWayIds, isEmpty);
+        expect(backup.walkedWays, isEmpty);
       },
     );
   });
@@ -376,7 +427,10 @@ void main() {
   group('restoreWalks', () {
     setUp(() {
       when(
-        () => walkRepository.addWalkedWayIds(any()),
+        () => walkRepository.addWalkedWayIds(
+          any(),
+          ownerId: any(named: 'ownerId'),
+        ),
       ).thenAnswer((_) async {});
     });
 
@@ -414,27 +468,39 @@ void main() {
     );
 
     test(
-      'passes walkedWayIds through to WalkRepository.addWalkedWayIds, '
+      "passes each owner's paths through to WalkRepository.addWalkedWayIds, "
       'unconditionally (no existence check — recording an already-known '
       'way id is a no-op by design)',
       () async {
         when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
         when(() => walkRepository.saveWalk(any())).thenAnswer((_) async {});
 
-        await service.restoreWalks([], walkedWayIds: {111, 222});
+        await service.restoreWalks(
+          [],
+          walkedWays: {
+            42: {111, 222},
+            null: {333},
+          },
+        );
 
         verify(
-          () => walkRepository.addWalkedWayIds({111, 222}),
+          () => walkRepository.addWalkedWayIds({111, 222}, ownerId: 42),
         ).called(1);
+        verify(() => walkRepository.addWalkedWayIds({333})).called(1);
       },
     );
 
-    test('defaults walkedWayIds to empty when not provided', () async {
+    test('records no paths when not provided', () async {
       when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
 
       await service.restoreWalks([]);
 
-      verify(() => walkRepository.addWalkedWayIds(<int>{})).called(1);
+      verifyNever(
+        () => walkRepository.addWalkedWayIds(
+          any(),
+          ownerId: any(named: 'ownerId'),
+        ),
+      );
     });
   });
 }

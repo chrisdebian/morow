@@ -234,7 +234,7 @@ class _StartupRouterState extends State<_StartupRouter> {
     if (restore == true) {
       await widget.backupService.restoreWalks(
         walks,
-        walkedWayIds: backup!.walkedWayIds,
+        walkedWays: backup!.walkedWays,
       );
     }
   }

@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
-**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2a (database version 7) and 2b (owners for old walks) 2026-12-21; next: step 2c.
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, step 2 (database version 7, owners for old walks and in backups) 2026-12-21; next: step 3.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3979,7 +3979,7 @@ Not yet run on the real server.
   - [x] **Done 2026-12-19:** `OsmAuthService.accountId` (stored under `osm_account_id`; people signed in before the update get it asked from OSM on first read; 7 new tests). Step 1: on sign-in, ask OSM for the account number (`/api/0.6/user/details.json`, allowed by
     `read_prefs`) and save it; delete it on logout. The login fingerprint from the logout fix can't be
     used: it changes every time someone signs in.
-  - [ ] Step 2: database version 7 adds the owner's account number to walks, waiting deletes and old path
+  - [x] **Done 2026-12-21 (2a–2c):** Step 2: database version 7 adds the owner's account number to walks, waiting deletes and old path
     marks; older rows get an owner by decision 2.
     - [x] **Done 2026-12-21:** 2a: database version 7. Walks and waiting deletes have an owner; old path marks
       have their own table (`permanent_way_owners`), so two people can both mark one path. New walks get the
@@ -3989,7 +3989,9 @@ Not yet run on the real server.
       from before the update gets them without a question; if OSM can't be reached within 3 seconds, the next
       app start tries again. Every new sign-in is asked; "No" leaves them for the next sign-in, and closing the
       question asks again at the next start. Old path marks with no walks are asked about too.
-    - [ ] 2c: put each walk's owner (and each old path mark's) in the backup file.
+    - [x] **Done 2026-12-21:** 2c: the backup file (schema 3) says whose each walk and walked path is, and a
+      restore keeps those owners. Older backups go to whoever is signed in (decision 4). An older MOROW can
+      still restore the new file.
   - [ ] Step 3: upload and server deletes only for the signed-in account; others wait for their owner. A
     404 no longer clears another person's waiting delete.
     Also settle owners when the app comes back to the front, not only at its start: otherwise someone whose

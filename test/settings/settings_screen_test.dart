@@ -80,7 +80,7 @@ void main() {
       buildSignature: '',
     );
     registerFallbackValue(<Walk>[]);
-    registerFallbackValue(<int>{});
+    registerFallbackValue(<int?, Set<int>>{});
   });
 
   group('SettingsScreen', () {
@@ -274,7 +274,8 @@ void main() {
         final backupService = _MockBackupService();
         when(backupService.isConfigured).thenAnswer((_) async => false);
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async => (pickedFolder: true, walks: null, walkedWayIds: <int>{}),
+          (_) async =>
+              (pickedFolder: true, walks: null, walkedWays: <int?, Set<int>>{}),
         );
 
         await tester.pumpWidget(
@@ -305,8 +306,11 @@ void main() {
         final backupService = _MockBackupService();
         when(backupService.isConfigured).thenAnswer((_) async => false);
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async =>
-              (pickedFolder: false, walks: null, walkedWayIds: <int>{}),
+          (_) async => (
+            pickedFolder: false,
+            walks: null,
+            walkedWays: <int?, Set<int>>{},
+          ),
         );
 
         await tester.pumpWidget(
@@ -341,13 +345,16 @@ void main() {
           startedAt: DateTime(2026, 5, 28),
         );
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async =>
-              (pickedFolder: true, walks: [foundWalk], walkedWayIds: <int>{}),
+          (_) async => (
+            pickedFolder: true,
+            walks: [foundWalk],
+            walkedWays: <int?, Set<int>>{},
+          ),
         );
         when(
           () => backupService.restoreWalks([
             foundWalk,
-          ], walkedWayIds: any(named: 'walkedWayIds')),
+          ], walkedWays: any(named: 'walkedWays')),
         ).thenAnswer((_) async => 1);
 
         await tester.pumpWidget(
@@ -373,7 +380,7 @@ void main() {
         verify(
           () => backupService.restoreWalks([
             foundWalk,
-          ], walkedWayIds: any(named: 'walkedWayIds')),
+          ], walkedWays: any(named: 'walkedWays')),
         ).called(1);
         expect(find.text('Restored 1 walk'), findsOneWidget);
       },
@@ -391,8 +398,11 @@ void main() {
           startedAt: DateTime(2026, 5, 28),
         );
         when(backupService.pickFolderAndCheckForBackup).thenAnswer(
-          (_) async =>
-              (pickedFolder: true, walks: [foundWalk], walkedWayIds: <int>{}),
+          (_) async => (
+            pickedFolder: true,
+            walks: [foundWalk],
+            walkedWays: <int?, Set<int>>{},
+          ),
         );
 
         await tester.pumpWidget(

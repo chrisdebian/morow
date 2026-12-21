@@ -6,6 +6,10 @@ import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Walked OSM way IDs by whose they are. [Walk.unknownOwner] means nobody
+/// knows; null means the backup is from before owners were recorded.
+typedef WalkedWays = Map<int?, Set<int>>;
+
 /// Local, durable backup of walk history to a user-picked SAF folder — see
 /// the roadmap's "App-version-agnostic backup folder" item for the design
 /// decisions this implements: SAF user-picked folder, write on app
@@ -34,7 +38,10 @@ class BackupService {
   // Bumped to 2 to add walked_way_ids -- the "which ways have I not done
   // yet" record. Schema 1 backups simply have no such key; _decodeBackup
   // defaults it to empty, so old backups still restore cleanly.
-  static const _schemaVersion = 2;
+  // Bumped to 3 to add whose each walk and path is (owner_id on walks, and
+  // walked_ways_by_owner). walked_way_ids is still written, so a version of
+  // MOROW from before this can restore the file.
+  static const _schemaVersion = 3;
 
   final WalkRepository _walkRepository;
   final BackupStorage _storage;
@@ -77,18 +84,18 @@ class BackupService {
   /// from a folder being picked but containing no backup file, which the
   /// caller must handle differently in the UI (one is "nothing happened",
   /// the other is "we looked, and there's genuinely nothing there").
-  Future<({bool pickedFolder, List<Walk>? walks, Set<int> walkedWayIds})>
+  Future<({bool pickedFolder, List<Walk>? walks, WalkedWays walkedWays})>
   pickFolderAndCheckForBackup() async {
     final uri = await _storage.pickFolder();
     if (uri == null) {
-      return (pickedFolder: false, walks: null, walkedWayIds: <int>{});
+      return (pickedFolder: false, walks: null, walkedWays: <int?, Set<int>>{});
     }
     await _persistFolderUri(uri);
     final backup = await readBackupFrom(uri);
     return (
       pickedFolder: true,
       walks: backup?.walks,
-      walkedWayIds: backup?.walkedWayIds ?? <int>{},
+      walkedWays: backup?.walkedWays ?? <int?, Set<int>>{},
     );
   }
 
@@ -99,20 +106,24 @@ class BackupService {
     await prefs.remove(_folderUriKey);
   }
 
-  Uint8List _encodeBackup(List<Walk> walks, Set<int> walkedWayIds) {
+  Uint8List _encodeBackup(List<Walk> walks, Map<int, Set<int>> walkedWays) {
     final json = jsonEncode({
       'schema': _schemaVersion,
       'exported_at': DateTime.now().toIso8601String(),
       'walks': walks.map((w) => w.toJson()).toList(),
-      'walked_way_ids': walkedWayIds.toList(),
+      'walked_way_ids': walkedWays.values.expand((ids) => ids).toSet().toList(),
+      'walked_ways_by_owner': {
+        for (final MapEntry(key: owner, value: ids) in walkedWays.entries)
+          '$owner': ids.toList(),
+      },
     });
     return Uint8List.fromList(utf8.encode(json));
   }
 
-  /// Decodes a backup file. `walkedWayIds` defaults to empty for schema-1
+  /// Decodes a backup file. `walkedWays` defaults to empty for schema-1
   /// backups (written before this field existed) rather than erroring —
   /// see the `_schemaVersion` doc comment.
-  ({List<Walk> walks, Set<int> walkedWayIds}) _decodeBackup(
+  ({List<Walk> walks, WalkedWays walkedWays}) _decodeBackup(
     Uint8List bytes,
   ) {
     final decoded = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
@@ -120,10 +131,16 @@ class BackupService {
     final walks = walksJson
         .map((w) => Walk.fromJson(w as Map<String, dynamic>))
         .toList();
-    final walkedWayIdsJson = decoded['walked_way_ids'] as List<dynamic>?;
-    final walkedWayIds =
-        walkedWayIdsJson?.map((id) => id as int).toSet() ?? <int>{};
-    return (walks: walks, walkedWayIds: walkedWayIds);
+    final byOwner = decoded['walked_ways_by_owner'] as Map<String, dynamic>?;
+    final walkedWayIds = decoded['walked_way_ids'] as List<dynamic>?;
+    final walkedWays = <int?, Set<int>>{
+      if (byOwner != null)
+        for (final MapEntry(key: owner, value: ids) in byOwner.entries)
+          int.parse(owner): (ids as List<dynamic>).cast<int>().toSet()
+      else if (walkedWayIds != null)
+        null: walkedWayIds.cast<int>().toSet(),
+    };
+    return (walks: walks, walkedWays: walkedWays);
   }
 
   /// Writes a fresh backup snapshot to the configured folder. Silently does
@@ -133,11 +150,11 @@ class BackupService {
     final uri = await _storedFolderUri();
     if (uri == null) return;
     final walks = await _walkRepository.listWalks();
-    final walkedWayIds = await _walkRepository.loadWalkedWayIds();
+    final walkedWays = await _walkRepository.loadWalkedWaysByOwner();
     await _storage.writeFile(
       uri,
       backupFileName,
-      _encodeBackup(walks, walkedWayIds),
+      _encodeBackup(walks, walkedWays),
     );
   }
 
@@ -146,7 +163,7 @@ class BackupService {
   /// where the user has just picked a folder fresh (e.g. after a reinstall)
   /// rather than relying on a persisted grant. Returns null if no backup
   /// file exists there.
-  Future<({List<Walk> walks, Set<int> walkedWayIds})?> readBackupFrom(
+  Future<({List<Walk> walks, WalkedWays walkedWays})?> readBackupFrom(
     String folderUri,
   ) async {
     final bytes = await _storage.readFile(folderUri, backupFileName);
@@ -159,7 +176,7 @@ class BackupService {
   /// silent restore-check (see [shouldCheckForRestorableBackup]). Returns
   /// null if no folder is configured at all, or if it is but has no backup
   /// file in it.
-  Future<({List<Walk> walks, Set<int> walkedWayIds})?>
+  Future<({List<Walk> walks, WalkedWays walkedWays})?>
   readBackupFromConfiguredFolder() async {
     final uri = await _storedFolderUri();
     if (uri == null) return null;
@@ -177,10 +194,13 @@ class BackupService {
     return walks.isEmpty;
   }
 
-  /// Restores [walks] into the local database, and [walkedWayIds] into the
-  /// local walked-ways record. Skips any walk whose id already exists
-  /// locally rather than erroring, so this is safe to call more than once
-  /// (matches PillarPoint's full-backup restore precedent) — and recording
+  /// Restores [walks] into the local database, and [walkedWays] into the
+  /// local walked-ways record. Both keep the owners the backup gives them; an
+  /// older backup has none, so whoever is signed in gets them.
+  ///
+  /// Skips any walk whose id already exists locally rather than erroring, so
+  /// this is safe to call more than once (matches PillarPoint's full-backup
+  /// restore precedent) — and recording
   /// an already-known way ID is a no-op by design (see
   /// [WalkRepository.addWalkedWayIds]), so no existence check is needed for
   /// those. Returns the number of walks actually restored (walked-way count
@@ -188,7 +208,7 @@ class BackupService {
   /// worth surfacing to the user for silent, best-effort data).
   Future<int> restoreWalks(
     List<Walk> walks, {
-    Set<int> walkedWayIds = const {},
+    WalkedWays walkedWays = const {},
   }) async {
     final existingIds = (await _walkRepository.listWalks())
         .map((w) => w.id)
@@ -199,7 +219,9 @@ class BackupService {
       await _walkRepository.saveWalk(walk);
       restored++;
     }
-    await _walkRepository.addWalkedWayIds(walkedWayIds);
+    for (final MapEntry(key: owner, value: ids) in walkedWays.entries) {
+      await _walkRepository.addWalkedWayIds(ids, ownerId: owner);
+    }
     return restored;
   }
 }

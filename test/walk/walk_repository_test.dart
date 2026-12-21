@@ -711,6 +711,40 @@ void main() {
       expect(await repo.loadWalkedWayIds(), {111, 222});
     });
 
+    test('paths by owner cover both walks and old marks', () async {
+      final repo = _repo();
+      await repo.saveWalk(_completedWalk(ownerId: 42));
+      await repo.saveWalk(_completedWalk(id: '2'));
+      await repo.recordWalkedWays('1', [111]);
+      await repo.recordWalkedWays('2', [222]);
+      await repo.addWalkedWayIds([111, 333], ownerId: 7);
+      await repo.addWalkedWayIds([333], ownerId: 42);
+
+      final byOwner = await repo.loadWalkedWaysByOwner();
+      expect(byOwner, {
+        42: {111, 333},
+        7: {111, 333},
+        Walk.unknownOwner: {222},
+      });
+      expect(
+        byOwner.values.expand((ids) => ids).toSet(),
+        await repo.loadWalkedWayIds(),
+      );
+    });
+
+    test('a restored walk known to have no owner is not given to whoever is '
+        'signed in', () async {
+      final repo = _repo(accountId: () async => 42);
+      await repo.saveWalk(_completedWalk(ownerId: Walk.unknownOwner));
+      await repo.startWalk(
+        _completedWalk(id: '2', ownerId: Walk.unknownOwner),
+      );
+      await repo.addWalkedWayIds([111], ownerId: Walk.unknownOwner);
+
+      expect((await repo.listWalks()).map((w) => w.ownerId), [null, null]);
+      expect(await repo.countUnowned(), (walks: 2, paths: 1));
+    });
+
     test('upgrading from version 6 loses nothing and leaves the owner '
         'unknown', () async {
       final path = await _tempDbPath();

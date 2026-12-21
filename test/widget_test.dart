@@ -28,7 +28,7 @@ BackupService _fakeBackupService() => _MockBackupService();
 void main() {
   setUpAll(() {
     registerFallbackValue(<Walk>[]);
-    registerFallbackValue(<int>{});
+    registerFallbackValue(<int?, Set<int>>{});
     registerFallbackValue((UnownedCount _) async => null as bool?);
   });
 
@@ -154,7 +154,9 @@ void main() {
         );
         when(
           backup.readBackupFromConfiguredFolder,
-        ).thenAnswer((_) async => (walks: [foundWalk], walkedWayIds: <int>{}));
+        ).thenAnswer(
+          (_) async => (walks: [foundWalk], walkedWays: <int?, Set<int>>{}),
+        );
 
         await tester.pumpWidget(appWithAuth(backup));
         await pumpUntilDialogAppears(tester);
@@ -180,11 +182,13 @@ void main() {
       );
       when(
         backup.readBackupFromConfiguredFolder,
-      ).thenAnswer((_) async => (walks: [foundWalk], walkedWayIds: <int>{}));
+      ).thenAnswer(
+        (_) async => (walks: [foundWalk], walkedWays: <int?, Set<int>>{}),
+      );
       when(
         () => backup.restoreWalks([
           foundWalk,
-        ], walkedWayIds: any(named: 'walkedWayIds')),
+        ], walkedWays: any(named: 'walkedWays')),
       ).thenAnswer((_) async => 1);
 
       await tester.pumpWidget(appWithAuth(backup));
@@ -196,7 +200,7 @@ void main() {
       verify(
         () => backup.restoreWalks([
           foundWalk,
-        ], walkedWayIds: any(named: 'walkedWayIds')),
+        ], walkedWays: any(named: 'walkedWays')),
       ).called(1);
       expect(find.byType(ActivityProfileScreen), findsOneWidget);
     });
@@ -217,7 +221,9 @@ void main() {
       );
       when(
         backup.readBackupFromConfiguredFolder,
-      ).thenAnswer((_) async => (walks: [foundWalk], walkedWayIds: <int>{}));
+      ).thenAnswer(
+        (_) async => (walks: [foundWalk], walkedWays: <int?, Set<int>>{}),
+      );
 
       await tester.pumpWidget(appWithAuth(backup));
       await pumpUntilDialogAppears(tester);

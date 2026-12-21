@@ -240,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _backupBusy = true);
     final restoredCount = await _backupService.restoreWalks(
       walks,
-      walkedWayIds: result.walkedWayIds,
+      walkedWays: result.walkedWays,
     );
     if (!mounted) return;
     setState(() => _backupBusy = false);

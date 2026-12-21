@@ -70,7 +70,12 @@ abstract interface class WalkRepository {
   /// Records [osmWayIds] as walked with no link to any walk, which is what a
   /// backup restore has to go on: these stay marked whichever walks are later
   /// deleted. Idempotent, since a retried restore may pass overlapping sets.
-  Future<void> addWalkedWayIds(Iterable<int> osmWayIds);
+  /// They belong to [ownerId], or to whoever is signed in if that's null.
+  Future<void> addWalkedWayIds(Iterable<int> osmWayIds, {int? ownerId});
+
+  /// Every walked OSM way ID, by whose it is ([Walk.unknownOwner] if that
+  /// isn't known). For the backup, which holds everyone's.
+  Future<Map<int, Set<int>>> loadWalkedWaysByOwner();
 
   /// Records [osmWayIds] as walked by [walkId], so deleting that walk removes
   /// them again unless something else also marked them. Does nothing if the
@@ -119,7 +124,11 @@ class SqliteWalkRepository implements WalkRepository {
 
   /// Owner stored in `permanent_way_owners` when the person isn't known. Not
   /// NULL, because SQLite's primary keys treat every NULL as different.
-  static const _unknownOwner = 0;
+  static const int _unknownOwner = Walk.unknownOwner;
+
+  /// How `walks` stores [ownerId]: there, unknown is NULL.
+  static int? _walkOwner(int? ownerId) =>
+      ownerId == _unknownOwner ? null : ownerId;
 
   final Future<int?> Function() _accountId;
   final String? _dbPath;
@@ -273,7 +282,7 @@ class SqliteWalkRepository implements WalkRepository {
   @override
   Future<void> saveWalk(Walk walk) async {
     final db = await _getDb();
-    final ownerId = walk.ownerId ?? await _currentOwner();
+    final ownerId = _walkOwner(walk.ownerId ?? await _currentOwner());
     await db.transaction((txn) async {
       await txn.insert('walks', {
         'id': walk.id,
@@ -309,7 +318,7 @@ class SqliteWalkRepository implements WalkRepository {
       'ended_at': null,
       'distance_metres': 0.0,
       'upload_status': walk.uploadStatus.name,
-      'owner_id': walk.ownerId,
+      'owner_id': _walkOwner(walk.ownerId),
     });
     if (walk.ownerId != null) return;
     // Looked up after the insert, so an instant stop's delete can't run
@@ -501,10 +510,30 @@ class SqliteWalkRepository implements WalkRepository {
   }
 
   @override
-  Future<void> addWalkedWayIds(Iterable<int> osmWayIds) async {
+  Future<Map<int, Set<int>>> loadWalkedWaysByOwner() async {
+    final db = await _getDb();
+    final rows = await db.rawQuery(
+      'SELECT owner_id, osm_way_id FROM permanent_way_owners'
+      ' UNION SELECT COALESCE(w.owner_id, $_unknownOwner), l.osm_way_id'
+      ' FROM walk_way_links l JOIN walks w ON w.id = l.walk_id',
+    );
+    final byOwner = <int, Set<int>>{};
+    for (final row in rows) {
+      byOwner
+          .putIfAbsent(row['owner_id']! as int, () => {})
+          .add(row['osm_way_id']! as int);
+    }
+    return byOwner;
+  }
+
+  @override
+  Future<void> addWalkedWayIds(
+    Iterable<int> osmWayIds, {
+    int? ownerId,
+  }) async {
     if (osmWayIds.isEmpty) return;
     final db = await _getDb();
-    final ownerId = await _currentOwner() ?? _unknownOwner;
+    final owner = ownerId ?? await _currentOwner() ?? _unknownOwner;
     final now = DateTime.now().millisecondsSinceEpoch;
     final batch = db.batch();
     for (final wayId in osmWayIds) {
@@ -522,7 +551,7 @@ class SqliteWalkRepository implements WalkRepository {
         )
         ..insert(
           'permanent_way_owners',
-          {'owner_id': ownerId, 'osm_way_id': wayId},
+          {'owner_id': owner, 'osm_way_id': wayId},
           conflictAlgorithm: ConflictAlgorithm.ignore,
         );
     }
