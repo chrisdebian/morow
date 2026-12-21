@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
-**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, step 2a (database version 7) 2026-12-21; next: step 2b.
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2a (database version 7) and 2b (owners for old walks) 2026-12-21; next: step 2c.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3985,12 +3985,15 @@ Not yet run on the real server.
       have their own table (`permanent_way_owners`), so two people can both mark one path. New walks get the
       signed-in person's number; older rows have no known owner until 2b. Also: a late answer from OSM after
       a logout is no longer saved as the account number. 11 new tests.
-    - [ ] 2b: owners for older rows (decision 2). Signed in when the update first runs: that person gets them,
-      later if the phone is offline, but not after a logout. Otherwise ask at the next sign-in; "no" leaves
-      them without an owner for the next person to be asked.
+    - [x] **Done 2026-12-21:** 2b: owners for older rows (decisions 2 and 3; `lib/walk/walk_ownership.dart`). A login
+      from before the update gets them without a question; if OSM can't be reached within 3 seconds, the next
+      app start tries again. Every new sign-in is asked; "No" leaves them for the next sign-in, and closing the
+      question asks again at the next start. Old path marks with no walks are asked about too.
     - [ ] 2c: put each walk's owner (and each old path mark's) in the backup file.
   - [ ] Step 3: upload and server deletes only for the signed-in account; others wait for their owner. A
     404 no longer clears another person's waiting delete.
+    Also settle owners when the app comes back to the front, not only at its start: otherwise someone whose
+    phone was offline at the start would have their old walks held back until the next start.
   - [ ] Step 4: history list and map show only the signed-in account's walks and paths (decision 1).
     The backup must still hold everyone's walks: it uses the same list, so hiding A's walks there would
     overwrite A's backup while B is signed in.

@@ -6,9 +6,13 @@ import 'package:morow/backup/backup_service.dart';
 import 'package:morow/main.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/walk.dart';
+import 'package:morow/walk/walk_ownership.dart';
+import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockBackupService extends Mock implements BackupService {}
+
+class _MockWalkOwnership extends Mock implements WalkOwnership {}
 
 class _MockOsmAuthService extends Mock implements OsmAuthService {}
 
@@ -25,6 +29,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(<Walk>[]);
     registerFallbackValue(<int>{});
+    registerFallbackValue((UnownedCount _) async => null as bool?);
   });
 
   testWidgets('App shows loading indicator on startup', (tester) async {
@@ -51,10 +56,19 @@ void main() {
     // databaseFactory problem noted above, which is unrelated to what these
     // tests are actually checking. ActivityProfileScreen has no such
     // dependencies, so it's a safe, simple "did routing complete" signal.
+    late _MockWalkOwnership ownership;
     Widget appWithAuth(BackupService backupService) {
       final auth = _MockOsmAuthService();
       when(() => auth.isLoggedIn).thenAnswer((_) async => true);
-      return MorowApp(backupService: backupService, authService: auth);
+      ownership = _MockWalkOwnership();
+      when(
+        () => ownership.settle(ask: any(named: 'ask')),
+      ).thenAnswer((_) async {});
+      return MorowApp(
+        backupService: backupService,
+        authService: auth,
+        walkOwnership: ownership,
+      );
     }
 
     // Deliberately bounded pumps, not pumpAndSettle: _StartupRouter's own
@@ -81,6 +95,7 @@ void main() {
         expect(find.text('Restore your walk history?'), findsNothing);
         expect(find.byType(ActivityProfileScreen), findsOneWidget);
         verifyNever(backup.shouldCheckForRestorableBackup);
+        verify(() => ownership.settle(ask: any(named: 'ask'))).called(1);
       },
     );
 

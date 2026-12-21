@@ -5,6 +5,9 @@ import 'package:morow/walk/walk.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+/// How many walks, and old path marks with no walk, have no known owner.
+typedef UnownedCount = ({int walks, int paths});
+
 abstract interface class WalkRepository {
   Future<void> saveWalk(Walk walk);
   Future<List<Walk>> listWalks();
@@ -73,6 +76,13 @@ abstract interface class WalkRepository {
   /// them again unless something else also marked them. Does nothing if the
   /// walk has already been deleted (e.g. while its upload was finishing).
   Future<void> recordWalkedWays(String walkId, Iterable<int> osmWayIds);
+
+  /// How much on this phone has no known owner.
+  Future<UnownedCount> countUnowned();
+
+  /// Gives every walk, waiting delete and old path mark with no known owner
+  /// to [accountId]. Other people's are left alone.
+  Future<void> claimUnowned(int accountId);
 }
 
 class SqliteWalkRepository implements WalkRepository {
@@ -542,6 +552,45 @@ class SqliteWalkRepository implements WalkRepository {
           'osm_way_id': wayId,
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
       }
+    });
+  }
+
+  @override
+  Future<UnownedCount> countUnowned() async {
+    final db = await _getDb();
+    final walks = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM walks WHERE owner_id IS NULL',
+    );
+    final paths = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM permanent_way_owners'
+      ' WHERE owner_id = $_unknownOwner',
+    );
+    return (walks: walks.single['n']! as int, paths: paths.single['n']! as int);
+  }
+
+  @override
+  Future<void> claimUnowned(int accountId) async {
+    final db = await _getDb();
+    await db.transaction((txn) async {
+      for (final table in ['walks', 'pending_walk_deletes']) {
+        await txn.update(
+          table,
+          {'owner_id': accountId},
+          where: 'owner_id IS NULL',
+        );
+      }
+      // They may have marked some of the same paths themselves already.
+      await txn.rawInsert(
+        'INSERT OR IGNORE INTO permanent_way_owners (owner_id, osm_way_id)'
+        ' SELECT ?, osm_way_id FROM permanent_way_owners'
+        ' WHERE owner_id = $_unknownOwner',
+        [accountId],
+      );
+      await txn.delete(
+        'permanent_way_owners',
+        where: 'owner_id = ?',
+        whereArgs: [_unknownOwner],
+      );
     });
   }
 }

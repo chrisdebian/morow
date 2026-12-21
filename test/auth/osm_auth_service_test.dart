@@ -211,4 +211,50 @@ void main() {
       expect(requests, 0);
     });
   });
+
+  group('OsmAuthService.oldWalks', () {
+    late Map<String, String> stored;
+
+    setUp(() {
+      stored = {};
+      when(() => storage.read(key: any(named: 'key'))).thenAnswer(
+        (i) async => stored[i.namedArguments[#key]],
+      );
+      when(
+        () => storage.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((i) async {
+        stored[i.namedArguments[#key] as String] =
+            i.namedArguments[#value] as String;
+      });
+      when(() => storage.delete(key: any(named: 'key'))).thenAnswer(
+        (i) async => stored.remove(i.namedArguments[#key]),
+      );
+    });
+
+    test('a login from before the update claims them', () async {
+      stored['osm_access_token'] = 'tok';
+      expect(await service.oldWalks, OldWalks.claim);
+      await service.markOldWalksSettled();
+      expect(await service.oldWalks, OldWalks.settled);
+    });
+
+    test('every new sign-in asks, even after logging out before the old '
+        'walks were claimed', () async {
+      stored['osm_access_token'] = 'tok';
+      stored['osm_account_id'] = '7';
+      await service.logout();
+      await service.saveLogin('tok2');
+      expect(await service.oldWalks, OldWalks.ask);
+      expect(stored['osm_access_token'], 'tok2');
+      expect(stored, isNot(contains('osm_account_id')));
+
+      await service.markOldWalksSettled();
+      await service.logout();
+      await service.saveLogin('tok3');
+      expect(await service.oldWalks, OldWalks.ask);
+    });
+  });
 }

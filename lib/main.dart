@@ -8,6 +8,7 @@ import 'package:morow/backup/backup_service.dart';
 import 'package:morow/map/map_screen.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/upload_coordinator.dart';
+import 'package:morow/walk/walk_ownership.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,10 +17,16 @@ void main() {
 }
 
 class MorowApp extends StatefulWidget {
-  const MorowApp({super.key, this._backupService, this._authService});
+  const MorowApp({
+    super.key,
+    this._backupService,
+    this._authService,
+    this._walkOwnership,
+  });
 
   final BackupService? _backupService;
   final OsmAuthService? _authService;
+  final WalkOwnership? _walkOwnership;
 
   @override
   State<MorowApp> createState() => _MorowAppState();
@@ -85,6 +92,7 @@ class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
       home: _StartupRouter(
         backupService: _backupService,
         authService: widget._authService,
+        walkOwnership: widget._walkOwnership,
         uploadCoordinator: _uploadCoordinator,
       ),
     );
@@ -97,6 +105,7 @@ class _StartupRouter extends StatefulWidget {
     required this.backupService,
     required this.uploadCoordinator,
     this.authService,
+    this.walkOwnership,
   });
 
   final BackupService backupService;
@@ -105,6 +114,9 @@ class _StartupRouter extends StatefulWidget {
   /// `flutter_secure_storage` platform channels — defaults to a real
   /// [OsmAuthService] otherwise.
   final OsmAuthService? authService;
+
+  /// Injectable for tests, which have no database.
+  final WalkOwnership? walkOwnership;
 
   /// Threaded down to [MapScreen] rather than left to default-construct its
   /// own — see [_MorowAppState._uploadCoordinator] for why this needs to be
@@ -149,6 +161,21 @@ class _StartupRouterState extends State<_StartupRouter> {
       );
       return;
     }
+
+    // Before the restore check, so restored walks get an owner too.
+    final ownership =
+        widget.walkOwnership ??
+        WalkOwnership(
+          repository: SqliteWalkRepository(
+            accountId: () => authService.storedAccountId,
+          ),
+          authService: authService,
+        );
+    await ownership.settle(
+      ask: (unowned) async =>
+          mounted ? await askIfYours(context, unowned) : null,
+    );
+    if (!mounted) return;
 
     // Cold-start restore check: only worth silently checking if a folder
     // grant already exists (a genuinely new install has no grant yet, so

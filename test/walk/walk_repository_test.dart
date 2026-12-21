@@ -674,6 +674,43 @@ void main() {
       );
     });
 
+    test('claiming gives everything with no owner to one person, and '
+        'leaves other people alone', () async {
+      final path = await _tempDbPath();
+      int? account;
+      final repo = _fileRepo(path, accountId: () async => account);
+      await repo.saveWalk(_completedWalk());
+      await repo.saveWalk(_completedWalk(id: '2', ownerId: 7));
+      await repo.saveWalk(_completedWalk(id: '3'));
+      await repo.deleteWalkByUser('3');
+      await repo.addWalkedWayIds([111, 222]);
+      account = 42;
+      await repo.addWalkedWayIds([111]);
+      account = 7;
+      await repo.addWalkedWayIds([222]);
+      expect(await repo.countUnowned(), (walks: 1, paths: 2));
+
+      await repo.claimUnowned(42);
+
+      expect(await repo.countUnowned(), (walks: 0, paths: 0));
+      expect(
+        {for (final w in await repo.listWalks()) w.id: w.ownerId},
+        {'1': 42, '2': 7},
+      );
+      expect(await _rows(path, 'pending_walk_deletes'), [
+        {'walk_id': '3', 'owner_id': 42},
+      ]);
+      expect(
+        await _rows(path, 'permanent_way_owners'),
+        unorderedEquals([
+          {'owner_id': 42, 'osm_way_id': 111},
+          {'owner_id': 42, 'osm_way_id': 222},
+          {'owner_id': 7, 'osm_way_id': 222},
+        ]),
+      );
+      expect(await repo.loadWalkedWayIds(), {111, 222});
+    });
+
     test('upgrading from version 6 loses nothing and leaves the owner '
         'unknown', () async {
       final path = await _tempDbPath();

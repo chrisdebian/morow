@@ -2,10 +2,23 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+
+/// What to do about walks on this phone that have no known owner.
+enum OldWalks {
+  /// This login is from before walks had owners, so they are this person's.
+  claim,
+
+  /// This is a newer login, perhaps a different person's, so ask them.
+  ask,
+
+  /// Already dealt with for this login.
+  settled,
+}
 
 /// Handles OSM OAuth 2.0 PKCE authentication and secure token storage.
 ///
@@ -50,6 +63,10 @@ class OsmAuthService {
   /// another person's account. Unlike the login itself, it stays the same
   /// each time the same person signs in.
   static const accountIdKey = 'osm_account_id';
+
+  /// Holds an [OldWalks] name. Every sign-in writes it, so a login with no
+  /// value here was made before the app had this.
+  static const _oldWalksKey = 'old_walks';
 
   static const _userDetailsEndpoint =
       'https://api.openstreetmap.org/api/0.6/user/details.json';
@@ -105,6 +122,16 @@ class OsmAuthService {
     if (await accessToken == null) return null;
     return int.tryParse(await _storage.read(key: accountIdKey) ?? '');
   }
+
+  /// What to do about walks with no known owner, for the current login.
+  Future<OldWalks> get oldWalks async {
+    final stored = await _storage.read(key: _oldWalksKey);
+    return OldWalks.values.asNameMap()[stored] ?? OldWalks.claim;
+  }
+
+  /// Walks with no known owner have been dealt with, until the next sign-in.
+  Future<void> markOldWalksSettled() =>
+      _storage.write(key: _oldWalksKey, value: OldWalks.settled.name);
 
   /// Opens the OSM OAuth 2.0 browser flow and stores the resulting token.
   Future<void> login() async {
@@ -199,11 +226,20 @@ class OsmAuthService {
     final token = body['access_token'];
     if (token is! String) throw Exception('Missing access_token in response');
 
-    await _storage.write(key: _storageKey, value: token);
-    // A new sign-in may be a different person: forget the old number and
-    // ask OSM. If OSM can't be reached now, [accountId] asks again later.
-    await _storage.delete(key: accountIdKey);
+    await saveLogin(token);
+    // If OSM can't be reached now, [accountId] asks again later.
     await accountId;
+  }
+
+  /// Stores a new login. It may be a different person's, so the old account
+  /// number is forgotten, and walks with no owner aren't assumed to be
+  /// theirs. The login goes last: if the app is killed part-way, it can't
+  /// be left next to the previous person's details.
+  @visibleForTesting
+  Future<void> saveLogin(String token) async {
+    await _storage.write(key: _oldWalksKey, value: OldWalks.ask.name);
+    await _storage.delete(key: accountIdKey);
+    await _storage.write(key: _storageKey, value: token);
   }
 
   static String _codeVerifier() {
