@@ -12,6 +12,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 SqliteWalkRepository _repo() => SqliteWalkRepository(
   accountId: () async => null,
+  ownsUnowned: () async => true,
   dbPath: inMemoryDatabasePath,
   factory: databaseFactoryFfiNoIsolate,
   singleInstance: false,

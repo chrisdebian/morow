@@ -134,7 +134,9 @@ void main() {
             ),
           ],
         );
-        when(() => walkRepository.listWalks()).thenAnswer((_) async => [walk]);
+        when(
+          () => walkRepository.listAllWalks(),
+        ).thenAnswer((_) async => [walk]);
         when(() => walkRepository.loadWalkedWaysByOwner()).thenAnswer(
           (_) async => {
             42: {111, 222},
@@ -414,12 +416,14 @@ void main() {
 
   group('shouldCheckForRestorableBackup', () {
     test('true when the local walk database is empty', () async {
-      when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
+      when(() => walkRepository.listAllWalks()).thenAnswer((_) async => []);
       expect(await service.shouldCheckForRestorableBackup(), isTrue);
     });
 
     test('false when local walks already exist', () async {
-      when(() => walkRepository.listWalks()).thenAnswer((_) async => [_walk()]);
+      when(
+        () => walkRepository.listAllWalks(),
+      ).thenAnswer((_) async => [_walk()]);
       expect(await service.shouldCheckForRestorableBackup(), isFalse);
     });
   });
@@ -435,7 +439,7 @@ void main() {
     });
 
     test('saves every walk when the local database is empty', () async {
-      when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
+      when(() => walkRepository.listAllWalks()).thenAnswer((_) async => []);
       when(() => walkRepository.saveWalk(any())).thenAnswer((_) async {});
 
       final restored = await service.restoreWalks([_walk(), _walk(id: '2')]);
@@ -449,7 +453,7 @@ void main() {
       '(idempotent restore, matching the PillarPoint full-backup precedent)',
       () async {
         when(
-          () => walkRepository.listWalks(),
+          () => walkRepository.listAllWalks(),
         ).thenAnswer((_) async => [_walk()]);
         when(() => walkRepository.saveWalk(any())).thenAnswer((_) async {});
 
@@ -472,7 +476,7 @@ void main() {
       'unconditionally (no existence check — recording an already-known '
       'way id is a no-op by design)',
       () async {
-        when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
+        when(() => walkRepository.listAllWalks()).thenAnswer((_) async => []);
         when(() => walkRepository.saveWalk(any())).thenAnswer((_) async {});
 
         await service.restoreWalks(
@@ -491,7 +495,7 @@ void main() {
     );
 
     test('records no paths when not provided', () async {
-      when(() => walkRepository.listWalks()).thenAnswer((_) async => []);
+      when(() => walkRepository.listAllWalks()).thenAnswer((_) async => []);
 
       await service.restoreWalks([]);
 

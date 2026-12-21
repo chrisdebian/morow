@@ -63,7 +63,7 @@ void main() {
       ownership = _MockWalkOwnership();
       when(
         () => ownership.settle(ask: any(named: 'ask')),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => false);
       return MorowApp(
         backupService: backupService,
         authService: auth,

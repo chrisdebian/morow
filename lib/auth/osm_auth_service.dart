@@ -129,6 +129,11 @@ class OsmAuthService {
     return OldWalks.values.asNameMap()[stored] ?? OldWalks.claim;
   }
 
+  /// Whether walks with no known owner are the signed-in person's, though
+  /// not yet marked as theirs (OSM couldn't be reached to ask who they are).
+  Future<bool> get ownsOldWalks async =>
+      await isLoggedIn && await oldWalks == OldWalks.claim;
+
   /// Walks with no known owner have been dealt with, until the next sign-in.
   Future<void> markOldWalksSettled() =>
       _storage.write(key: _oldWalksKey, value: OldWalks.settled.name);

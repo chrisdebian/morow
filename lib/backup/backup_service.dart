@@ -149,7 +149,7 @@ class BackupService {
   Future<void> writeBackupIfConfigured() async {
     final uri = await _storedFolderUri();
     if (uri == null) return;
-    final walks = await _walkRepository.listWalks();
+    final walks = await _walkRepository.listAllWalks();
     final walkedWays = await _walkRepository.loadWalkedWaysByOwner();
     await _storage.writeFile(
       uri,
@@ -190,7 +190,7 @@ class BackupService {
   /// folder grant already exists (see [isConfigured]) — a genuinely new
   /// install has no grant yet, so there's nothing to silently check.
   Future<bool> shouldCheckForRestorableBackup() async {
-    final walks = await _walkRepository.listWalks();
+    final walks = await _walkRepository.listAllWalks();
     return walks.isEmpty;
   }
 
@@ -210,7 +210,7 @@ class BackupService {
     List<Walk> walks, {
     WalkedWays walkedWays = const {},
   }) async {
-    final existingIds = (await _walkRepository.listWalks())
+    final existingIds = (await _walkRepository.listAllWalks())
         .map((w) => w.id)
         .toSet();
     var restored = 0;

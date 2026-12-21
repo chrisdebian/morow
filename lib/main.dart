@@ -36,9 +36,8 @@ class _MorowAppState extends State<MorowApp> with WidgetsBindingObserver {
   late final BackupService _backupService =
       widget._backupService ??
       BackupService(
-        walkRepository: SqliteWalkRepository(
-          accountId: () =>
-              (widget._authService ?? OsmAuthService()).storedAccountId,
+        walkRepository: SqliteWalkRepository.forAuth(
+          widget._authService ?? OsmAuthService(),
         ),
       );
 
@@ -166,9 +165,7 @@ class _StartupRouterState extends State<_StartupRouter> {
     final ownership =
         widget.walkOwnership ??
         WalkOwnership(
-          repository: SqliteWalkRepository(
-            accountId: () => authService.storedAccountId,
-          ),
+          repository: SqliteWalkRepository.forAuth(authService),
           authService: authService,
         );
     await ownership.settle(

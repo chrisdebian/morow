@@ -35,9 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final ownership =
           widget._walkOwnership ??
           WalkOwnership(
-            repository: SqliteWalkRepository(
-              accountId: () => _auth.storedAccountId,
-            ),
+            repository: SqliteWalkRepository.forAuth(_auth),
             authService: _auth,
           );
       await ownership.settle(

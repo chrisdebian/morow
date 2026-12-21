@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:path/path.dart' as p;
@@ -10,7 +11,13 @@ typedef UnownedCount = ({int walks, int paths});
 
 abstract interface class WalkRepository {
   Future<void> saveWalk(Walk walk);
+
+  /// The signed-in person's walks, newest first. For anything shown to them.
   Future<List<Walk>> listWalks();
+
+  /// Everyone's walks on this phone. Only for the backup, which must not lose
+  /// one person's walks because another is signed in: never show these.
+  Future<List<Walk>> listAllWalks();
   Future<void> updateUploadStatus(String walkId, UploadStatus status);
 
   /// Records a walk as successfully uploaded, together with the OSM trace
@@ -68,10 +75,10 @@ abstract interface class WalkRepository {
   /// The server has confirmed the delete, so stop retrying it.
   Future<void> clearPendingServerDelete(String walkId);
 
-  /// Every OSM way ID confirmed as walked, persisted locally. This is the
-  /// offline-durable record of "which ways have I not done yet" — unlike
-  /// `WalkedWaysRepository.fetchWalkedWayIds`, which requires the backend
-  /// and a network connection, this never depends on either.
+  /// Every OSM way ID the signed-in person has walked, persisted locally.
+  /// This is the offline-durable record of "which ways have I not done yet"
+  /// — unlike `WalkedWaysRepository.fetchWalkedWayIds`, which requires the
+  /// backend and a network connection, this never depends on either.
   Future<Set<int>> loadWalkedWayIds();
 
   /// Records [osmWayIds] as walked with no link to any walk, which is what a
@@ -111,11 +118,15 @@ class SqliteWalkRepository implements WalkRepository {
   // (`inMemoryDatabasePath`) across otherwise-unrelated test cases, and
   // need each one isolated rather than sharing a cached connection.
   //
+  // Use [SqliteWalkRepository.forAuth] outside tests.
+  //
   // accountId gives the signed-in person's OSM account number, or null if
   // it isn't known. It must not wait for the network. Required, so that no
-  // caller can save walks with no owner by forgetting it.
+  // caller can save walks with no owner by forgetting it. ownsUnowned says
+  // whether walks with no known owner are theirs, see `ownsOldWalks`.
   SqliteWalkRepository({
     required this._accountId,
+    required this._ownsUnowned,
     String? dbPath,
     DatabaseFactory? factory,
     bool singleInstance = true,
@@ -129,6 +140,13 @@ class SqliteWalkRepository implements WalkRepository {
        // ignore: prefer_initializing_formals
        _singleInstance = singleInstance;
 
+  /// The phone's own database, as seen by whoever [auth] says is signed in.
+  SqliteWalkRepository.forAuth(OsmAuthService auth)
+    : this(
+        accountId: () => auth.storedAccountId,
+        ownsUnowned: () => auth.ownsOldWalks,
+      );
+
   /// Owner stored in `permanent_way_owners` when the person isn't known. Not
   /// NULL, because SQLite's primary keys treat every NULL as different.
   static const int _unknownOwner = Walk.unknownOwner;
@@ -138,6 +156,7 @@ class SqliteWalkRepository implements WalkRepository {
       ownerId == _unknownOwner ? null : ownerId;
 
   final Future<int?> Function() _accountId;
+  final Future<bool> Function() _ownsUnowned;
   final String? _dbPath;
   final DatabaseFactory _factory;
   final bool _singleInstance;
@@ -284,6 +303,18 @@ class SqliteWalkRepository implements WalkRepository {
       debugPrint('SqliteWalkRepository: account number not read: $e');
       return null;
     }
+  }
+
+  /// The owner numbers, as `permanent_way_owners` stores them, whose walks
+  /// and paths the signed-in person sees.
+  Future<Set<int>> _visibleOwners() async {
+    var ownsUnowned = false;
+    try {
+      ownsUnowned = await _ownsUnowned();
+    } on Exception catch (e) {
+      debugPrint('SqliteWalkRepository: login not read: $e');
+    }
+    return {?await _currentOwner(), if (ownsUnowned) _unknownOwner};
   }
 
   @override
@@ -450,9 +481,23 @@ class SqliteWalkRepository implements WalkRepository {
   }
 
   @override
-  Future<List<Walk>> listWalks() async {
+  Future<List<Walk>> listWalks() async =>
+      _listWalks(owners: await _visibleOwners());
+
+  @override
+  Future<List<Walk>> listAllWalks() => _listWalks();
+
+  /// Walks belonging to [owners], or everyone's if that's null.
+  Future<List<Walk>> _listWalks({Set<int>? owners}) async {
     final db = await _getDb();
-    final walkRows = await db.query('walks', orderBy: 'started_at DESC');
+    final walkRows = await db.query(
+      'walks',
+      // Whole numbers, so safe to put in the query itself.
+      where: owners == null
+          ? null
+          : 'COALESCE(owner_id, $_unknownOwner) IN (${owners.join(', ')})',
+      orderBy: 'started_at DESC',
+    );
     final walks = <Walk>[];
 
     for (final row in walkRows) {
@@ -531,9 +576,9 @@ class SqliteWalkRepository implements WalkRepository {
 
   @override
   Future<Set<int>> loadWalkedWayIds() async {
-    final db = await _getDb();
-    final rows = await db.query('walked_ways', columns: ['osm_way_id']);
-    return rows.map((row) => row['osm_way_id']! as int).toSet();
+    final owners = await _visibleOwners();
+    final byOwner = await loadWalkedWaysByOwner();
+    return {for (final owner in owners) ...?byOwner[owner]};
   }
 
   @override

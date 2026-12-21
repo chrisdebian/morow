@@ -13,13 +13,16 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 // every test shares the same `inMemoryDatabasePath` string, and without
 // this, sqflite's connection caching would treat them all as one shared
 // database, leaking state between otherwise-unrelated tests.
-SqliteWalkRepository _repo({Future<int?> Function()? accountId}) =>
-    SqliteWalkRepository(
-      accountId: accountId ?? () async => null,
-      dbPath: inMemoryDatabasePath,
-      factory: databaseFactoryFfiNoIsolate,
-      singleInstance: false,
-    );
+SqliteWalkRepository _repo({
+  Future<int?> Function()? accountId,
+  Future<bool> Function()? ownsUnowned,
+}) => SqliteWalkRepository(
+  accountId: accountId ?? () async => null,
+  ownsUnowned: ownsUnowned ?? () async => true,
+  dbPath: inMemoryDatabasePath,
+  factory: databaseFactoryFfiNoIsolate,
+  singleInstance: false,
+);
 
 Walk _completedWalk({
   String id = '1',
@@ -51,6 +54,7 @@ SqliteWalkRepository _fileRepo(
   required Future<int?> Function() accountId,
 }) => SqliteWalkRepository(
   accountId: accountId,
+  ownsUnowned: () async => true,
   dbPath: path,
   factory: databaseFactoryFfiNoIsolate,
   singleInstance: false,
@@ -465,6 +469,7 @@ void main() {
 
       final repo = SqliteWalkRepository(
         accountId: () async => null,
+        ownsUnowned: () async => true,
         dbPath: path,
         factory: databaseFactoryFfiNoIsolate,
         singleInstance: false,
@@ -580,6 +585,7 @@ void main() {
 
       final repo = SqliteWalkRepository(
         accountId: () async => null,
+        ownsUnowned: () async => true,
         dbPath: path,
         factory: databaseFactoryFfiNoIsolate,
         singleInstance: false,
@@ -598,33 +604,33 @@ void main() {
     test('a saved walk belongs to the signed-in person', () async {
       final repo = _repo(accountId: () async => 42);
       await repo.saveWalk(_completedWalk());
-      expect((await repo.listWalks()).single.ownerId, 42);
+      expect((await repo.listAllWalks()).single.ownerId, 42);
     });
 
     test('a recorded walk belongs to the signed-in person', () async {
       final repo = _repo(accountId: () async => 42);
       await repo.startWalk(_completedWalk());
-      expect((await repo.listWalks()).single.ownerId, 42);
+      expect((await repo.listAllWalks()).single.ownerId, 42);
     });
 
     test('a walk that already has an owner keeps it', () async {
       final repo = _repo(accountId: () async => 42);
       await repo.saveWalk(_completedWalk(ownerId: 7));
-      expect((await repo.listWalks()).single.ownerId, 7);
+      expect((await repo.listAllWalks()).single.ownerId, 7);
     });
 
     test('with nobody signed in a walk has no owner', () async {
       final repo = _repo();
       await repo.saveWalk(_completedWalk());
       await repo.startWalk(_completedWalk(id: '2'));
-      expect((await repo.listWalks()).map((w) => w.ownerId), [null, null]);
+      expect((await repo.listAllWalks()).map((w) => w.ownerId), [null, null]);
     });
 
     test('a walk is still saved if the account cannot be read', () async {
       final repo = _repo(accountId: () async => throw Exception('storage'));
       await repo.saveWalk(_completedWalk());
       await repo.startWalk(_completedWalk(id: '2'));
-      expect((await repo.listWalks()).map((w) => w.ownerId), [null, null]);
+      expect((await repo.listAllWalks()).map((w) => w.ownerId), [null, null]);
     });
 
     test('a slow account lookup does not delay saving a new recording, so '
@@ -635,7 +641,7 @@ void main() {
       await repo.deleteWalk('1');
       account.complete(42);
       await started;
-      expect(await repo.listWalks(), isEmpty);
+      expect(await repo.listAllWalks(), isEmpty);
     });
 
     test('a waiting delete keeps the owner of its walk, not of whoever is '
@@ -662,6 +668,7 @@ void main() {
       account = null;
       await repo.addWalkedWayIds([111]);
 
+      account = 7;
       expect(await repo.loadWalkedWayIds(), {111, 222});
       expect(
         await _rows(path, 'permanent_way_owners'),
@@ -694,7 +701,7 @@ void main() {
 
       expect(await repo.countUnowned(), (walks: 0, paths: 0));
       expect(
-        {for (final w in await repo.listWalks()) w.id: w.ownerId},
+        {for (final w in await repo.listAllWalks()) w.id: w.ownerId},
         {'1': 42, '2': 7},
       );
       expect(await _rows(path, 'pending_walk_deletes'), [
@@ -708,6 +715,8 @@ void main() {
           {'owner_id': 7, 'osm_way_id': 222},
         ]),
       );
+      expect(await repo.loadWalkedWayIds(), {222});
+      account = 42;
       expect(await repo.loadWalkedWayIds(), {111, 222});
     });
 
@@ -726,10 +735,6 @@ void main() {
         7: {111, 333},
         Walk.unknownOwner: {222},
       });
-      expect(
-        byOwner.values.expand((ids) => ids).toSet(),
-        await repo.loadWalkedWayIds(),
-      );
     });
 
     test('a restored walk known to have no owner is not given to whoever is '
@@ -741,7 +746,7 @@ void main() {
       );
       await repo.addWalkedWayIds([111], ownerId: Walk.unknownOwner);
 
-      expect((await repo.listWalks()).map((w) => w.ownerId), [null, null]);
+      expect((await repo.listAllWalks()).map((w) => w.ownerId), [null, null]);
       expect(await repo.countUnowned(), (walks: 2, paths: 1));
     });
 
@@ -847,7 +852,7 @@ void main() {
       await old.close();
 
       final repo = _fileRepo(path, accountId: () async => 42);
-      final walk = (await repo.listWalks()).single;
+      final walk = (await repo.listAllWalks()).single;
       expect(walk.id, 'old');
       expect(walk.osmTraceId, 99);
       expect(walk.points, hasLength(1));
@@ -865,6 +870,71 @@ void main() {
       await repo.deleteWalkByUser('old');
       expect(await repo.loadWalkedWayIds(), {111});
     });
+
+    test('each person sees only their own walks and paths', () async {
+      int? account = 42;
+      var ownsUnowned = false;
+      final repo = _repo(
+        accountId: () async => account,
+        ownsUnowned: () async => ownsUnowned,
+      );
+      await repo.saveWalk(_completedWalk(id: 'mine'));
+      await repo.saveWalk(_completedWalk(id: 'theirs', ownerId: 7));
+      await repo.saveWalk(
+        _completedWalk(id: 'nobodys', ownerId: Walk.unknownOwner),
+      );
+      await repo.recordWalkedWays('mine', [1, 100]);
+      await repo.recordWalkedWays('theirs', [2, 100]);
+      await repo.recordWalkedWays('nobodys', [3]);
+      await repo.addWalkedWayIds([11], ownerId: 42);
+      await repo.addWalkedWayIds([12], ownerId: 7);
+      await repo.addWalkedWayIds([13], ownerId: Walk.unknownOwner);
+
+      Future<Set<String>> seen() async => {
+        for (final w in await repo.listWalks()) w.id,
+      };
+      expect(await seen(), {'mine'});
+      expect(await repo.loadWalkedWayIds(), {1, 100, 11});
+
+      account = 7;
+      expect(await seen(), {'theirs'});
+      expect(await repo.loadWalkedWayIds(), {2, 100, 12});
+
+      account = null;
+      expect(await seen(), isEmpty);
+      expect(await repo.loadWalkedWayIds(), isEmpty);
+
+      // Signed in since before the update, but OSM can't be reached yet:
+      // their history mustn't seem to have vanished.
+      ownsUnowned = true;
+      expect(await seen(), {'nobodys'});
+      expect(await repo.loadWalkedWayIds(), {3, 13});
+      account = 42;
+      expect(await seen(), {'mine', 'nobodys'});
+      expect(await repo.loadWalkedWayIds(), {1, 100, 11, 3, 13});
+
+      expect(await repo.listAllWalks(), hasLength(3));
+    });
+
+    test(
+      "deleting my walk leaves another person's mark on the same path",
+      () async {
+        int? account = 42;
+        final repo = _repo(
+          accountId: () async => account,
+          ownsUnowned: () async => false,
+        );
+        await repo.saveWalk(_completedWalk());
+        await repo.saveWalk(_completedWalk(id: '2', ownerId: 7));
+        await repo.recordWalkedWays('1', [111]);
+        await repo.recordWalkedWays('2', [111]);
+        await repo.deleteWalkByUser('1');
+
+        expect(await repo.loadWalkedWayIds(), isEmpty);
+        account = 7;
+        expect(await repo.loadWalkedWayIds(), {111});
+      },
+    );
   });
 
   test('all activity types round-trip correctly', () async {

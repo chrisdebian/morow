@@ -1664,6 +1664,7 @@ void main() {
       () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
     );
 
+    clearInteractions(walkRepository);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -1672,6 +1673,8 @@ void main() {
     verify(
       () => traceUploader.uploadTrace(old, trigger: any(named: 'trigger')),
     ).called(1);
+    // Their old paths belong on the map now too.
+    verify(() => walkRepository.loadWalkedWayIds()).called(1);
   });
 
   testWidgets('retries pending walks when the app resumes', (tester) async {

@@ -57,7 +57,7 @@ void main() {
 
   test('new sign-in, yes: gets the walks', () async {
     stub();
-    await ownership.settle(ask: answer(yes: true));
+    expect(await ownership.settle(ask: answer(yes: true)), isTrue);
     expect(asked, 1);
     verify(() => repo.claimUnowned(42)).called(1);
     verify(auth.markOldWalksSettled).called(1);
@@ -65,7 +65,7 @@ void main() {
 
   test('new sign-in, no: walks keep no owner, not asked again', () async {
     stub();
-    await ownership.settle(ask: answer(yes: false));
+    expect(await ownership.settle(ask: answer(yes: false)), isFalse);
     verifyNever(() => repo.claimUnowned(any()));
     verify(auth.markOldWalksSettled).called(1);
   });

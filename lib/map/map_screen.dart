@@ -267,10 +267,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _prowRepo = widget.prowRepository ?? ProwService();
     _walkRepo =
         widget.walkRepository ??
-        SqliteWalkRepository(
-          accountId: () =>
-              (widget.authService ?? OsmAuthService()).storedAccountId,
-        );
+        SqliteWalkRepository.forAuth(widget.authService ?? OsmAuthService());
     _walkOwnership = WalkOwnership(
       repository: _walkRepo,
       authService: widget.authService ?? OsmAuthService(),
@@ -999,11 +996,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       // covers a phone that was offline then, whose walks would otherwise
       // wait for the next start.
       if (trigger == 'app_resumed') {
-        await _walkOwnership.settle(
+        final gained = await _walkOwnership.settle(
           ask: (unowned) async => mounted && !_walkRecorder.isRecording
               ? await askIfYours(context, unowned)
               : null,
         );
+        if (gained) await _loadLocalWalkedWayIds();
       }
       await _syncDeletedWalks();
       await _recoverInterruptedWalks();

@@ -47,9 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   late final BackupService _backupService =
       widget._backupService ??
       BackupService(
-        walkRepository: SqliteWalkRepository(
-          accountId: () => _authService.storedAccountId,
-        ),
+        walkRepository: SqliteWalkRepository.forAuth(_authService),
       );
   late final OsmAuthService _authService =
       widget._authService ?? OsmAuthService();

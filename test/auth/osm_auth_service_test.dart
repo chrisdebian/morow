@@ -237,6 +237,7 @@ void main() {
     test('a login from before the update claims them', () async {
       stored['osm_access_token'] = 'tok';
       expect(await service.oldWalks, OldWalks.claim);
+      expect(await service.ownsOldWalks, isTrue);
       await service.markOldWalksSettled();
       expect(await service.oldWalks, OldWalks.settled);
     });
@@ -246,8 +247,10 @@ void main() {
       stored['osm_access_token'] = 'tok';
       stored['osm_account_id'] = '7';
       await service.logout();
+      expect(await service.ownsOldWalks, isFalse, reason: 'signed out');
       await service.saveLogin('tok2');
       expect(await service.oldWalks, OldWalks.ask);
+      expect(await service.ownsOldWalks, isFalse);
       expect(stored['osm_access_token'], 'tok2');
       expect(stored, isNot(contains('osm_account_id')));
 

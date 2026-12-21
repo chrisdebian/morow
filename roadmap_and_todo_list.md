@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
-**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2 (database version 7, owners for old walks and in backups) and 3 (send only the owner's walks) 2026-12-21; next: step 4.
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2 (database version 7, owners for old walks and in backups), 3 (send only the owner's walks) and 4 (see only your own) 2026-12-21; next: step 5.
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. Fix idea: check OSM's trace list before a retry.
 
@@ -3997,9 +3997,10 @@ Not yet run on the real server.
     the database just before each one is sent, so a change of person part-way through a slow retry is covered.
     Owners are also settled when the app comes back to the front (a phone that was offline at the start).
     Walks answered "No" to stay on the phone and are never uploaded unless someone claims them.
-  - [ ] Step 4: history list and map show only the signed-in account's walks and paths (decision 1).
-    The backup must still hold everyone's walks: it uses the same list, so hiding A's walks there would
-    overwrite A's backup while B is signed in.
+  - [x] **Done 2026-12-21:** Step 4: history, map and the import checks see only the signed-in account's walks and
+    paths (decision 1). Backups and restores still cover everyone's (`listAllWalks`). Someone signed in since before
+    the update also sees walks with no owner until those are marked as theirs, so a phone that is offline at the
+    first start doesn't seem to have lost its history.
   - [ ] Step 5: reword the logout message to match; CHANGELOG.
   - [ ] Step 6: one Pixel test for both parts (needs two OSM accounts); then merge.
   If not finished by Wed 2026-12-23, push the branch as a backup; don't merge. Fix before the next

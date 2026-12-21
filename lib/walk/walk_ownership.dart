@@ -27,16 +27,18 @@ class WalkOwnership {
   /// if they may not be theirs. [ask] returns null if it wasn't answered,
   /// and is then called again next time.
   ///
+  /// Returns true if it gave them any walks or paths to show.
+  ///
   /// Never throws an [Exception]: a fault here mustn't stop the app opening.
-  Future<void> settle({
+  Future<bool> settle({
     required Future<bool?> Function(UnownedCount unowned) ask,
   }) async {
     try {
-      if (!await _authService.isLoggedIn) return;
+      if (!await _authService.isLoggedIn) return false;
       final state = await _authService.oldWalks;
-      if (state == OldWalks.settled) return;
+      if (state == OldWalks.settled) return false;
       final account = await _authService.accountId.timeout(_accountTimeout);
-      if (account == null) return;
+      if (account == null) return false;
 
       var theirs = true;
       if (state == OldWalks.ask) {
@@ -45,14 +47,16 @@ class WalkOwnership {
           theirs = false;
         } else {
           final answer = await ask(unowned);
-          if (answer == null) return;
+          if (answer == null) return false;
           theirs = answer;
         }
       }
       if (theirs) await _repository.claimUnowned(account);
       await _authService.markOldWalksSettled();
+      return theirs;
     } on Exception catch (e) {
       debugPrint('WalkOwnership: not settled, will try again: $e');
+      return false;
     }
   }
 }
