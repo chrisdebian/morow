@@ -87,6 +87,13 @@ Future<List<UploadDiagnostic>> readUploadDiagnostics() async {
       .toList();
 }
 
+/// The OSM trace tag that marks an upload as [walkId]'s, so a trace found on
+/// OSM later can be matched to its walk for certain. Needed when OSM saved an
+/// upload but the phone never heard back (seventh duplicate-upload
+/// recurrence, roadmap 2026-11-30). OSM tags must be URL-safe; walk IDs are
+/// UUIDs (letters, digits and hyphens).
+String osmWalkTag(String walkId) => 'morow-walk-$walkId';
+
 // Kept as an abstract interface for test injection via mocktail — a single
 // method is intentional, not an oversight.
 // ignore: one_member_abstracts
@@ -119,7 +126,8 @@ class OsmApiTraceUploader implements OsmTraceUploader {
       ..headers['Authorization'] = 'Bearer $token'
       ..fields['description'] = _description(walk)
       ..fields['visibility'] = 'trackable'
-      ..fields['tags'] = 'morow,${walk.activityType.prefsValue}'
+      ..fields['tags'] =
+          'morow,${walk.activityType.prefsValue},${osmWalkTag(walk.id)}'
       ..files.add(
         http.MultipartFile.fromString(
           'file',

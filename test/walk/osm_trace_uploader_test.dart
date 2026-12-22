@@ -163,6 +163,19 @@ void main() {
     expect(request.fields['tags'], contains(ActivityType.walker.prefsValue));
   });
 
+  test('tags field marks the trace with its walk ID', () async {
+    when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+    when(() => client.send(any())).thenAnswer((_) async => _response(200));
+
+    await uploader.uploadTrace(_walk(), trigger: 'test');
+
+    final captured = verify(() => client.send(captureAny())).captured;
+    final request = captured.first as http.MultipartRequest;
+    final tags = request.fields['tags']!.split(',');
+    expect(tags, contains('morow-walk-1'));
+    expect(tags, contains(osmWalkTag('1')));
+  });
+
   test('includes GPX file part named file', () async {
     when(() => authService.accessToken).thenAnswer((_) async => 'tok');
     when(() => client.send(any())).thenAnswer((_) async => _response(200));

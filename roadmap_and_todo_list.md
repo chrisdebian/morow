@@ -3936,7 +3936,7 @@ Not yet run on the real server.
       characters. A walk ID (letters, digits, hyphens) is fine as a tag.
     - Side note: `/api/0.6/gpx/create` is now marked deprecated; the new address is
       `POST /api/0.6/gpx`. Still works; log as Low technical debt.
-  - [ ] Step 2: add the tag `morow-walk-<walk ID>` to each upload, so a trace on OSM can be matched to
+  - [x] **Done 2026-12-22 (`osmWalkTag`, `lib/walk/osm_trace_uploader.dart`):** Step 2: add the tag `morow-walk-<walk ID>` to each upload, so a trace on OSM can be matched to
     its walk for certain. (The tag is better than the description: OSM returns tags as a list,
     so the match is exact.)
   - [ ] Step 3: when an upload ends in `network_exception`, the phone notes "this walk may already be
