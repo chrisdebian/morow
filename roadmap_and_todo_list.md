@@ -298,7 +298,7 @@ never deleting), not a queue to work through.
 
 **Also Risk High (found 2026-12-15), small:** logging out keeps the MOROW server login, so a second person on the same phone can use the first person's account (Technical Debt → "Logging out keeps the MOROW server login"). Fix before the next release.
 
-**Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. **Plan agreed 2026-12-22** (7 steps in that entry; step 1 done: listing traces needs the `read_gpx` scope, so everyone signs in again once; Chris to decide). Code after the shared-phone fix is merged.
+**Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. **Plan agreed 2026-12-22** (7 steps in that entry; step 1 done: listing traces needs the `read_gpx` scope, so everyone signs in again once; Chris agreed 2026-12-22). Code after the shared-phone fix is merged.
 
 **GitHub move, last steps (added 2026-12-13):**
 - [x] **Done 2026-12-13:** Chris sent both (Andy by email, Stephen by OSM message). Tell the two outside contacts (Andy, Stephen) the new GitHub link (step 7e).
@@ -3926,7 +3926,7 @@ Not yet run on the real server.
     - Listing your traces (`GET /api/0.6/user/gpx_files`) needs the **`read_gpx`** scope
       (`app/abilities/api_ability.rb`: `can :read, Trace if scopes.include?("read_gpx")`).
       MOROW asks only for `read_prefs write_gpx` (`lib/auth/osm_auth_service.dart`), so
-      **`read_gpx` must be added and everyone signs in again once. Chris to decide.**
+      **`read_gpx` must be added and everyone signs in again once. Chris agreed 2026-12-22.**
     - The list is all of the user's traces, with no paging and no set order
       (`current_user.traces`). JSON is offered (`gpx_files.json`). Each trace has `id`, `name`,
       `timestamp`, `pending`, `description` and `tags` (a list).
