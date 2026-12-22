@@ -3944,7 +3944,9 @@ Not yet run on the real server.
     normal. List can't be read: leave the walk failed and try again next time.
   - [ ] Step 5: tests, including the 30 Nov case (OSM saves the walk, the phone sees an exception,
     the retry finds it and sends nothing), not found, and list unreadable.
-  - [ ] Step 6: find out why the 27 Nov walk (below) was never retried, once Chris has checked OSM.
+  - [x] Step 6: **done 2026-12-22, nothing to fix:** the 27 Nov 14:46 upload never reached OSM, and the
+    phone has no third 27 Nov recording, so it was most likely deleted (Chris deletes recordings started by
+    mistake or made straight by lost GPS). A deleted walk is never retried. Details below.
   - [ ] Step 7: CHANGELOG entry; tick this entry.
   **Also check:** walk `2e2aa8fe-da5e-4122-9f13-70dc145d129f` (27 Nov 14:46:22, `drive_stop`,
   `network_exception` after 12,036 ms) has **no later retry** in the log. Either it is still waiting
@@ -3953,7 +3955,8 @@ Not yet run on the real server.
   **Checked 2026-12-22 (Chris, OSM "My Traces"):** only two 27 Nov traces: 12528238 "MOROW drive",
   290 points, uploaded 14:04; 12528258 "MOROW walk", 20 points, uploaded 14:11. **Nothing at 14:46**, so that
   upload really failed (no duplicate). Still open: where walk `2e2aa8fe…` is now and why no retry ran.
-  Next: look at the release app's Activity history on the Pixel for 27 Nov (upload icon of each).
+  **Pixel checked 2026-12-22:** release app shows only two 27 Nov recordings (drive 13:57, walk 14:05),
+  both uploaded, so `2e2aa8fe…` is gone from the phone: most likely deleted by Chris. Settled (plan step 6).
   **Chris:** delete the 30 Nov duplicate on OSM by hand.
 
 ### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
