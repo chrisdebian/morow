@@ -3957,7 +3957,7 @@ Not yet run on the real server.
   upload really failed (no duplicate). Still open: where walk `2e2aa8fe…` is now and why no retry ran.
   **Pixel checked 2026-12-22:** release app shows only two 27 Nov recordings (drive 13:57, walk 14:05),
   both uploaded, so `2e2aa8fe…` is gone from the phone: most likely deleted by Chris. Settled (plan step 6).
-  **Chris:** delete the 30 Nov duplicate on OSM by hand.
+  **Done 2026-12-22:** Chris deleted the 30 Nov duplicate on OSM (the second, later upload).
 
 ### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
 
