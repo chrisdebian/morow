@@ -3939,6 +3939,12 @@ Not yet run on the real server.
   - [x] **Done 2026-12-22 (`osmWalkTag`, `lib/walk/osm_trace_uploader.dart`):** Step 2: add the tag `morow-walk-<walk ID>` to each upload, so a trace on OSM can be matched to
     its walk for certain. (The tag is better than the description: OSM returns tags as a list,
     so the match is exact.)
+  - [ ] Step 2b (decided 2026-12-22, Chris: option A): add `read_gpx` to the scopes
+    (`OsmAuthService._scopes`) and remember which scopes a login has. A login from before this change
+    (no record of `read_gpx`) is asked to sign in again once, the first time the new version opens:
+    a short message ("MOROW needs one more permission; please sign in again") and the sign-in screen.
+    Walks are kept and come back at sign-in. (Option B, asking only when a walk needs checking, was
+    turned down: the message would appear at a random moment, and the code is more complicated.)
   - [ ] Step 3: when an upload ends in `network_exception`, the phone notes "this walk may already be
     on OSM".
   - [ ] Step 4: before retrying a walk with that note, read the trace list. Found: keep that trace ID
