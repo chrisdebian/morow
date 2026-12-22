@@ -3918,11 +3918,34 @@ Not yet run on the real server.
   26 Oct fix (`UploadCoordinator` remembers accepted uploads) can't catch it: OSM's acceptance was
   never seen by the phone. Nothing in `osm_trace_uploader.dart` sets a timeout; the 89 s is the
   system's own.
-  **Fix idea (not started, not agreed):** after a `network_exception`, don't upload blind. Before a
-  retry, ask OSM for the user's recent traces (`GET /api/0.6/user/gpx_files`) and look for this walk;
-  make that match certain by putting a unique marker in each upload (e.g. the walk ID in the
-  description or a tag). If found, store its trace ID (the existing self-heal path) instead of
-  uploading. Needs a regression test for "upload saved by OSM, client sees an exception, retry".
+  **Plan (agreed 2026-12-22, Chris).** After a `network_exception`, don't upload blind: look on OSM
+  first. Code starts only after the shared-phone fix (branch `fix/logout-server-login`) passes its
+  Pixel test and is merged, because both change `MapScreen._uploadWalk` and the manual retry in
+  `WalkHistoryScreen`.
+  - [x] **Step 1: check OSM's API (done 2026-12-22, from OSM's server code, `openstreetmap-website`).**
+    - Listing your traces (`GET /api/0.6/user/gpx_files`) needs the **`read_gpx`** scope
+      (`app/abilities/api_ability.rb`: `can :read, Trace if scopes.include?("read_gpx")`).
+      MOROW asks only for `read_prefs write_gpx` (`lib/auth/osm_auth_service.dart`), so
+      **`read_gpx` must be added and everyone signs in again once. Chris to decide.**
+    - The list is all of the user's traces, with no paging and no set order
+      (`current_user.traces`). JSON is offered (`gpx_files.json`). Each trace has `id`, `name`,
+      `timestamp`, `pending`, `description` and `tags` (a list).
+    - Tags must be URL-safe, 1–255 characters, comma-separated; the description must have 1–255
+      characters. A walk ID (letters, digits, hyphens) is fine as a tag.
+    - Side note: `/api/0.6/gpx/create` is now marked deprecated; the new address is
+      `POST /api/0.6/gpx`. Still works; log as Low technical debt.
+  - [ ] Step 2: add the tag `morow-walk-<walk ID>` to each upload, so a trace on OSM can be matched to
+    its walk for certain. (The tag is better than the description: OSM returns tags as a list,
+    so the match is exact.)
+  - [ ] Step 3: when an upload ends in `network_exception`, the phone notes "this walk may already be
+    on OSM".
+  - [ ] Step 4: before retrying a walk with that note, read the trace list. Found: keep that trace ID
+    (the existing self-heal path, then mark the paths), send nothing. Not found: upload as
+    normal. List can't be read: leave the walk failed and try again next time.
+  - [ ] Step 5: tests, including the 30 Nov case (OSM saves the walk, the phone sees an exception,
+    the retry finds it and sends nothing), not found, and list unreadable.
+  - [ ] Step 6: find out why the 27 Nov walk (below) was never retried, once Chris has checked OSM.
+  - [ ] Step 7: CHANGELOG entry; tick this entry.
   **Also check:** walk `2e2aa8fe-da5e-4122-9f13-70dc145d129f` (27 Nov 14:46:22, `drive_stop`,
   `network_exception` after 12,036 ms) has **no later retry** in the log. Either it is still waiting
   to upload, or OSM got it and the phone doesn't know. Chris to look for a "MOROW drive 2026-11-27"
