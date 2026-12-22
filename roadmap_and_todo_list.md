@@ -4009,9 +4009,12 @@ Not yet run on the real server.
       3, and the app left the two owners unchanged. Set back to 90943: all 5 showed again. Map check not
       possible: no path is linked only to the two hidden walks. Upload check not done: the debug app's walks are
       all GPX imports marked "not for OSM".
-    - **Still to do (needs Chris):** a waiting walk with another owner is not uploaded (risk: a real upload to
-      Chris's OSM account if it fails); log out (server login cleared, logout message), sign in again ("Are
-      they yours?" only if walks have no owner).
+    - **Upload check passed 2026-12-22 (Claude over adb, Chris's go-ahead):** one walk set to `pending` with owner
+      999999. The start-up pass and an app-resumed pass both ran (each took minutes: the debug build's dev-server
+      address 10.0.2.2 times out on a real phone) and neither picked it up: `listWalks` returns only the signed-in
+      account's walks. Afterwards still `pending`, no trace ID, no upload-log entry. Walk set back.
+    - **Still to do (needs Chris):** log out (server login cleared, logout message), sign in again ("Are they
+      yours?" only if walks have no owner).
   If not finished by Wed 2026-12-23, push the branch as a backup; don't merge. Fix before the next
   release, with the entry above.
 
