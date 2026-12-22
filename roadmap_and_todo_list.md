@@ -3950,6 +3950,10 @@ Not yet run on the real server.
   `network_exception` after 12,036 ms) has **no later retry** in the log. Either it is still waiting
   to upload, or OSM got it and the phone doesn't know. Chris to look for a "MOROW drive 2026-11-27"
   trace from about 14:46 on OSM (another, from 14:04, uploaded normally); then find out why no retry ran.
+  **Checked 2026-12-22 (Chris, OSM "My Traces"):** only two 27 Nov traces: 12528238 "MOROW drive",
+  290 points, uploaded 14:04; 12528258 "MOROW walk", 20 points, uploaded 14:11. **Nothing at 14:46**, so that
+  upload really failed (no duplicate). Still open: where walk `2e2aa8fe…` is now and why no retry ran.
+  Next: look at the release app's Activity history on the Pixel for 27 Nov (upload icon of each).
   **Chris:** delete the 30 Nov duplicate on OSM by hand.
 
 ### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
