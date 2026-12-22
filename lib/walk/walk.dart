@@ -44,6 +44,7 @@ class Walk {
     this.source = WalkSource.recorded,
     this.dateEnteredByUser = false,
     this.sourceFingerprint,
+    this.ownerId,
     List<WalkPoint>? points,
   }) : points = points ?? const [];
 
@@ -71,6 +72,8 @@ class Walk {
     ),
     dateEnteredByUser: json['date_entered_by_user'] as bool? ?? false,
     sourceFingerprint: json['source_fingerprint'] as String?,
+    // Backups made before walks had owners don't have this key.
+    ownerId: json['owner_id'] as int?,
     points: (json['points'] as List<dynamic>)
         .map((p) => WalkPoint.fromJson(p as Map<String, dynamic>))
         .toList(),
@@ -102,6 +105,15 @@ class Walk {
   /// SHA-256 of the imported file's bytes, used to refuse importing the same
   /// file twice. Null for recorded walks.
   final String? sourceFingerprint;
+
+  /// OSM account number of the person this walk belongs to, or null if that
+  /// isn't known (recorded while signed out, or before owners were stored).
+  final int? ownerId;
+
+  /// An [ownerId] saying the owner is known to be unknown, so the walk must
+  /// not be given to whoever is signed in when it's saved. Only walks read
+  /// from a backup have it: a null there means the backup is too old to say.
+  static const unknownOwner = 0;
 
   final List<WalkPoint> points;
 
@@ -143,6 +155,7 @@ class Walk {
     'source': source.name,
     'date_entered_by_user': dateEnteredByUser,
     'source_fingerprint': sourceFingerprint,
+    'owner_id': ownerId ?? unknownOwner,
     'points': points.map((p) => p.toJson()).toList(),
   };
 }

@@ -35,6 +35,7 @@ import 'package:morow/walk/upload_coordinator.dart';
 import 'package:morow/walk/upload_diagnostics_screen.dart';
 import 'package:morow/walk/walk.dart';
 import 'package:morow/walk/walk_history_screen.dart';
+import 'package:morow/walk/walk_ownership.dart';
 import 'package:morow/walk/walk_recorder.dart';
 import 'package:morow/walk/walk_repository.dart';
 import 'package:morow/walk/walked_paths_marker.dart';
@@ -178,6 +179,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   late final ProwRepository _prowRepo;
   late final WalkRepository _walkRepo;
+  late final WalkOwnership _walkOwnership;
   late final OsmTraceUploader _traceUploader;
   late final OsmTraceDeleter _traceDeleter;
   late final WalkedWaysRepository _walkedWaysRepo;
@@ -263,7 +265,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         widget.batterySettingService ?? PlatformBatterySettingService();
     unawaited(_checkBatteryPromptNeeded());
     _prowRepo = widget.prowRepository ?? ProwService();
-    _walkRepo = widget.walkRepository ?? SqliteWalkRepository();
+    _walkRepo =
+        widget.walkRepository ??
+        SqliteWalkRepository.forAuth(widget.authService ?? OsmAuthService());
+    _walkOwnership = WalkOwnership(
+      repository: _walkRepo,
+      authService: widget.authService ?? OsmAuthService(),
+    );
     _traceUploader =
         widget.traceUploader ??
         OsmApiTraceUploader(authService: OsmAuthService());
@@ -874,6 +882,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         return;
       }
 
+      // Asked of the database now, not of [walk], which may be from before
+      // its owner was known or before someone else signed in. The walk keeps
+      // its status and waits for its owner.
+      if (!await _walkRepo.belongsToSignedIn(walk.id)) {
+        debugPrint(
+          "MapScreen: walk ${walk.id} isn't the signed-in person's, "
+          'not uploading',
+        );
+        return;
+      }
+
       await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
       debugPrint('MapScreen: calling uploadTrace for walk ${walk.id}');
       final traceId = await _traceUploader.uploadTrace(walk, trigger: trigger);
@@ -945,6 +964,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final pending = await _walkRepo.pendingServerDeletes();
     if (pending.isEmpty) return;
     for (final walkId in pending) {
+      // Each delete can be slow, and someone else may have signed in since.
+      if (!(await _walkRepo.pendingServerDeletes()).contains(walkId)) continue;
       if (await _walkedWaysRepo.deleteWalk(walkId)) {
         await _walkRepo.clearPendingServerDelete(walkId);
       }
@@ -971,6 +992,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _retryScanInFlight = true;
     try {
       debugPrint('MapScreen: _retryPendingUploads triggered');
+      // The app's start has just done this itself. Coming back to the front
+      // covers a phone that was offline then, whose walks would otherwise
+      // wait for the next start.
+      if (trigger == 'app_resumed') {
+        final gained = await _walkOwnership.settle(
+          ask: (unowned) async => mounted && !_walkRecorder.isRecording
+              ? await askIfYours(context, unowned)
+              : null,
+        );
+        if (gained) await _loadLocalWalkedWayIds();
+      }
       await _syncDeletedWalks();
       await _recoverInterruptedWalks();
       final walks = await _walkRepo.listWalks();

@@ -46,7 +46,9 @@ class _SettingsScreenState extends State<SettingsScreen>
     with WidgetsBindingObserver {
   late final BackupService _backupService =
       widget._backupService ??
-      BackupService(walkRepository: SqliteWalkRepository());
+      BackupService(
+        walkRepository: SqliteWalkRepository.forAuth(_authService),
+      );
   late final OsmAuthService _authService =
       widget._authService ?? OsmAuthService();
   late final BatterySettingService _batterySetting =
@@ -126,9 +128,11 @@ class _SettingsScreenState extends State<SettingsScreen>
       builder: (dialogContext) => AlertDialog(
         title: const Text('Log out of OpenStreetMap?'),
         content: const Text(
-          'You will need to sign in again to keep uploading walks. Your '
-          'walk history on this device is kept either way, so a different '
-          'person can sign in with their own OpenStreetMap account.',
+          "Your walks stay on this phone, and you'll see them again when you "
+          "sign back in. Any that haven't been uploaded yet will wait for "
+          'you.\n\n'
+          'Someone else can sign in with their own OpenStreetMap account. '
+          "They won't see your walks.",
         ),
         actions: [
           TextButton(
@@ -236,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _backupBusy = true);
     final restoredCount = await _backupService.restoreWalks(
       walks,
-      walkedWayIds: result.walkedWayIds,
+      walkedWays: result.walkedWays,
     );
     if (!mounted) return;
     setState(() => _backupBusy = false);

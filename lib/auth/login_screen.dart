@@ -3,10 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
+import 'package:morow/walk/walk_ownership.dart';
+import 'package:morow/walk/walk_repository.dart';
 
 /// OSM sign-in screen shown after the user has given GDPR consent.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this._authService, this._walkOwnership});
+
+  /// Both injectable for tests, which have no secure storage or database.
+  final OsmAuthService? _authService;
+  final WalkOwnership? _walkOwnership;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -16,7 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String? _error;
 
-  final _auth = OsmAuthService();
+  late final OsmAuthService _auth = widget._authService ?? OsmAuthService();
 
   Future<void> _login() async {
     setState(() {
@@ -25,6 +31,17 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await _auth.login();
+      if (!mounted) return;
+      final ownership =
+          widget._walkOwnership ??
+          WalkOwnership(
+            repository: SqliteWalkRepository.forAuth(_auth),
+            authService: _auth,
+          );
+      await ownership.settle(
+        ask: (unowned) async =>
+            mounted ? await askIfYours(context, unowned) : null,
+      );
       if (!mounted) return;
       unawaited(
         Navigator.of(context).pushReplacement(

@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-12-22 (seventh duplicate upload: 7-step plan added, step 1 done: OSM's trace list needs the `read_gpx` scope). Earlier, 2026-12-19 (GitHub move step 7f done: Renovate, the council refresh and the security scan all ran on GitHub; the move is complete). Earlier, 2026-12-15 (`deploy.sh` health check fixed; backend deployed; new High item: logging out keeps the server login; Brent shown as open). Earlier, 2026-12-13 (first monthly technical debt review: 4 entries no longer apply, 5 open with risk and size; top item, the seventh duplicate upload, added to the Priority Order). Earlier, 2026-12-10 (Overpass option B step 6 second check: 3–9 Dec, 192 `/prow-ways` answers, 0 from Overpass, 0 failures; MOROW server rebooted onto 6.1.0-58). Earlier, 2026-12-01 (seventh duplicate-upload recurrence logged under Critical — Known Bugs: OSM saved the upload but the phone saw a network error and retried; 27 Nov walk with no retry to check). Earlier, 2026-11-30 (GPX import step 5 Pixel-tested: all checks pass; three findings noted under item 9; next the release once CI is available). Earlier, 2026-11-28 (GPX import step 5 done: imported walks mark their paths; server dates paths by the walk, deployed `de5ed40`; Pixel test before the release). Earlier, 2026-11-27 (**v0.8.27 released by hand**: Codeberg switched Actions off again within 3 minutes of Chris turning it on, so the APK was built on the UM700 from the tag (479 tests pass, release key) and uploaded to the release page; follow-up email to Codeberg sent). Earlier, 2026-11-24 (GPX import steps 3 and 4 done: read a GPX file; import screen in Activity history, not Pixel-tested; step 5 next). Earlier, 2026-11-19 (**v0.8.27 tagged 2026-11-17 but not built yet**: the release workflow didn't run, so there is no release page or APK; to be run once CI is available again). Earlier, 2026-11-17 (v0.8.27 tagged: GPX step 2, delete offers to remove the OSM trace too; backend osm_ways work deployed, table still empty). Earlier, 2026-11-11 — walk-planner idea (circular routes over unwalked paths) moved out to Chris's TODO.md as a separate app idea (Chris). Next: option B step 1 (daytime), Pixel delete test. Previous: 2026-11-10 (**v0.8.26 released**: deleting a walk clears its paths, GPX step 1; update banner waits for a downloadable APK. Pixel delete test not done, Chris released without it). Earlier, 2026-11-09 — GPX import: "import several files at once" added as a later item (Andy has ~320 walks). Earlier, 2026-11-08 — GPX import decision 1 changed: no-time files accepted, user enters the date (Andy: MapMyWalk saves no times). Earlier, 2026-11-07 — tick-then-upload and activity wording items added (Chris). Earlier, 2026-11-06 — main pushed, backend deployed to 9dedff2 (delete endpoint live); debug build crash found, not fixed; deploy.sh false warning logged. Earlier: 2026-10-31 (**v0.8.25 released**: duplicate-upload fix `95c1ba6` + the Overpass cache fix `3580aa4`, already live on the backend). Earlier, 2026-10-26 (**Overpass cache fix DEPLOYED** (`3580aa4`): grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-12-22 (shared-phone fix: Pixel test passed, step 6; seventh duplicate upload: 7-step plan added, step 1 done: OSM's trace list needs the `read_gpx` scope). Earlier, 2026-12-19 (GitHub move step 7f done: Renovate, the council refresh and the security scan all ran on GitHub; the move is complete). Earlier, 2026-12-17 (walks-with-no-owner fix: Chris's two decisions and a 6-step plan recorded). Earlier, 2026-12-15 (`deploy.sh` health check fixed; backend deployed; new High item: logging out keeps the server login; Brent shown as open). Earlier, 2026-12-13 (first monthly technical debt review: 4 entries no longer apply, 5 open with risk and size; top item, the seventh duplicate upload, added to the Priority Order). Earlier, 2026-12-10 (Overpass option B step 6 second check: 3–9 Dec, 192 `/prow-ways` answers, 0 from Overpass, 0 failures; MOROW server rebooted onto 6.1.0-58). Earlier, 2026-12-01 (seventh duplicate-upload recurrence logged under Critical — Known Bugs: OSM saved the upload but the phone saw a network error and retried; 27 Nov walk with no retry to check). Earlier, 2026-11-30 (GPX import step 5 Pixel-tested: all checks pass; three findings noted under item 9; next the release once CI is available). Earlier, 2026-11-28 (GPX import step 5 done: imported walks mark their paths; server dates paths by the walk, deployed `de5ed40`; Pixel test before the release). Earlier, 2026-11-27 (**v0.8.27 released by hand**: Codeberg switched Actions off again within 3 minutes of Chris turning it on, so the APK was built on the UM700 from the tag (479 tests pass, release key) and uploaded to the release page; follow-up email to Codeberg sent). Earlier, 2026-11-24 (GPX import steps 3 and 4 done: read a GPX file; import screen in Activity history, not Pixel-tested; step 5 next). Earlier, 2026-11-19 (**v0.8.27 tagged 2026-11-17 but not built yet**: the release workflow didn't run, so there is no release page or APK; to be run once CI is available again). Earlier, 2026-11-17 (v0.8.27 tagged: GPX step 2, delete offers to remove the OSM trace too; backend osm_ways work deployed, table still empty). Earlier, 2026-11-11 — walk-planner idea (circular routes over unwalked paths) moved out to Chris's TODO.md as a separate app idea (Chris). Next: option B step 1 (daytime), Pixel delete test. Previous: 2026-11-10 (**v0.8.26 released**: deleting a walk clears its paths, GPX step 1; update banner waits for a downloadable APK. Pixel delete test not done, Chris released without it). Earlier, 2026-11-09 — GPX import: "import several files at once" added as a later item (Andy has ~320 walks). Earlier, 2026-11-08 — GPX import decision 1 changed: no-time files accepted, user enters the date (Andy: MapMyWalk saves no times). Earlier, 2026-11-07 — tick-then-upload and activity wording items added (Chris). Earlier, 2026-11-06 — main pushed, backend deployed to 9dedff2 (delete endpoint live); debug build crash found, not fixed; deploy.sh false warning logged. Earlier: 2026-10-31 (**v0.8.25 released**: duplicate-upload fix `95c1ba6` + the Overpass cache fix `3580aa4`, already live on the backend). Earlier, 2026-10-26 (**Overpass cache fix DEPLOYED** (`3580aa4`): grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -296,7 +296,9 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
-**Also Risk High (found 2026-12-15), small:** logging out keeps the MOROW server login, so a second person on the same phone can use the first person's account (Technical Debt → "Logging out keeps the MOROW server login"). Fix before the next release.
+**Code done 2026-12-16, not released (hold for the next item):** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
+
+**Also Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2 (database version 7, owners for old walks and in backups), 3 (send only the owner's walks), 4 (see only your own) and 5 (logout message, CHANGELOG) 2026-12-21; next: step 6, the Pixel test with two OSM accounts (Chris).
 
 **Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. **Plan agreed 2026-12-22** (7 steps in that entry; step 1 done: listing traces needs the `read_gpx` scope, so everyone signs in again once; Chris agreed 2026-12-22). Code after the shared-phone fix is merged.
 
@@ -3961,18 +3963,95 @@ Not yet run on the real server.
 
 ### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
 
-- [ ] **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
+- [x] **Code done 2026-12-16; not yet tested on a phone (needs two OSM accounts; test with the next entry).** **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
   can still act as the first person on the MOROW server.** `OsmAuthService.logout()`
   (`lib/auth/osm_auth_service.dart`) deletes only `osm_access_token`. The server login `morow_jwt`
   (`lib/walk/morow_api_service.dart`) stays, and `_getJwt()` uses it before looking at the OSM login.
   It lasts up to 30 days (`jwt_expire_minutes`), or until the server answers 401. Until then the second
-  person sees the first person's walked paths, and their own walks are saved to that account. OSM trace
-  uploads use the new OSM login, so they aren't affected. The log out message says a different person
+  person sees the first person's walked paths, and their own walks are saved to that account. **Corrected
+  2026-12-16:** this entry said OSM trace uploads aren't affected. The login fault doesn't affect them, but
+  walks still waiting to upload do go to the wrong OSM account (next entry). The log out message says a different person
   can sign in. Found by reading the code; not reproduced on a phone.
   **Fix idea:** delete both on logout, and delete any old `morow_jwt` on a new sign-in (covers phones
   already in this state). Tests first: log out and sign in as someone else, then check that a new
   server login is requested. Also check whether walked paths already loaded on the map, and walks
   waiting to be sent, belong to the right person after a switch.
+  **Checked 2026-12-16 (reading the code): they don't; see the next entry.** Deleting the old login at
+  sign-in also wouldn't help a phone where the second person has already signed in. **Design:** the saved
+  server login records which OSM login it was made for and is ignored if they differ, which covers sign-in,
+  phones already in this state, and a slow request that finishes after logout. Logout deletes both.
+  **Don't release this without the next entry:** on its own it makes the waiting-deletes fault below possible.
+
+### Walks on the phone have no owner, so they go to whoever is signed in (found 2026-12-16, reading the code)
+
+- [ ] **Risk: High · Size: medium.** **After person A logs out and person B signs in on the same phone,
+  A's unsent walks are uploaded to B's OpenStreetMap account.** Nothing in the phone's database says whose
+  a walk is. Found by reading the code; not reproduced on a phone.
+  - **Walks waiting to upload:** `_retryPendingUploads` (`lib/map/map_screen.dart`) runs when the map opens
+    and uploads every waiting walk with the current OSM login. Their paths are then credited to B on
+    MOROW's server too.
+  - **Waiting deletes:** once B has their own server login, the server answers 404 for A's walk (it
+    isn't B's), and `MorowApiService.deleteWalk` counts 404 as done. A's delete is forgotten and the walk
+    stays on the server.
+  - **Walked paths on the map:** `walked_ways` has no owner either, so B sees A's paths.
+  **Decided (Chris, 2026-12-17):**
+  1. **Each person sees only their own walks and paths.** After A logs out and B signs in, B sees only
+     B's walks in the history and B's paths on the map; A's come back when A signs in again.
+  2. **Walks from before this update** belong to whoever is signed in when the update first runs. If
+     nobody is signed in then, the next person to sign in is asked: "These N walks are already on this
+     phone. Are they yours?" Old path marks with no walk behind them (`permanent`) follow the same rule.
+  **Decided (Chris, 2026-12-21):**
+  3. **A walk with no known owner after the update** (such as one recorded while signed out): ask the same
+     "Are they yours?" question at the next sign-in.
+  4. **Restoring an older backup, which has no owners:** its walks go to whoever is signed in; if nobody is,
+     ask at the next sign-in.
+  **Plan** (same local branch as the logout fix, one step per commit; neither part released alone):
+  - [x] **Done 2026-12-19:** `OsmAuthService.accountId` (stored under `osm_account_id`; people signed in before the update get it asked from OSM on first read; 7 new tests). Step 1: on sign-in, ask OSM for the account number (`/api/0.6/user/details.json`, allowed by
+    `read_prefs`) and save it; delete it on logout. The login fingerprint from the logout fix can't be
+    used: it changes every time someone signs in.
+  - [x] **Done 2026-12-21 (2a–2c):** Step 2: database version 7 adds the owner's account number to walks, waiting deletes and old path
+    marks; older rows get an owner by decision 2.
+    - [x] **Done 2026-12-21:** 2a: database version 7. Walks and waiting deletes have an owner; old path marks
+      have their own table (`permanent_way_owners`), so two people can both mark one path. New walks get the
+      signed-in person's number; older rows have no known owner until 2b. Also: a late answer from OSM after
+      a logout is no longer saved as the account number. 11 new tests.
+    - [x] **Done 2026-12-21:** 2b: owners for older rows (decisions 2 and 3; `lib/walk/walk_ownership.dart`). A login
+      from before the update gets them without a question; if OSM can't be reached within 3 seconds, the next
+      app start tries again. Every new sign-in is asked; "No" leaves them for the next sign-in, and closing the
+      question asks again at the next start. Old path marks with no walks are asked about too.
+    - [x] **Done 2026-12-21:** 2c: the backup file (schema 3) says whose each walk and walked path is, and a
+      restore keeps those owners. Older backups go to whoever is signed in (decision 4). An older MOROW can
+      still restore the new file.
+  - [x] **Done 2026-12-21:** Step 3: uploads, telling MOROW's server, and waiting deletes only for the signed-in
+    account; other people's keep waiting for their owner, and a 404 can't clear their deletes. Checked against
+    the database just before each one is sent, so a change of person part-way through a slow retry is covered.
+    Owners are also settled when the app comes back to the front (a phone that was offline at the start).
+    Walks answered "No" to stay on the phone and are never uploaded unless someone claims them.
+  - [x] **Done 2026-12-21:** Step 4: history, map and the import checks see only the signed-in account's walks and
+    paths (decision 1). Backups and restores still cover everyone's (`listAllWalks`). Someone signed in since before
+    the update also sees walks with no owner until those are marked as theirs, so a phone that is offline at the
+    first start doesn't seem to have lost its history.
+  - [x] **Done 2026-12-21:** Step 5: reword the logout message to match; CHANGELOG.
+  - [x] **Done 2026-12-22 (option 2: Chris's one account, other owners made up in the phone's database):** Step 6: one Pixel test for both parts; then merge.
+    - **Part done 2026-12-22 (Claude over adb, debug build of `20c02ae`, Chris's own account 90943):** the upgrade
+      to database version 7 gave all 5 walks owner 90943 with no question (decision 2, signed in before the
+      update). Two walks set to a made-up owner (999999) in the phone's database: history showed only the other
+      3, and the app left the two owners unchanged. Set back to 90943: all 5 showed again. Map check not
+      possible: no path is linked only to the two hidden walks. Upload check not done: the debug app's walks are
+      all GPX imports marked "not for OSM".
+    - **Upload check passed 2026-12-22 (Claude over adb, Chris's go-ahead):** one walk set to `pending` with owner
+      999999. The start-up pass and an app-resumed pass both ran (each took minutes: the debug build's dev-server
+      address 10.0.2.2 times out on a real phone) and neither picked it up: `listWalks` returns only the signed-in
+      account's walks. Afterwards still `pending`, no trace ID, no upload-log entry. Walk set back.
+    - **Logout and sign-in passed 2026-12-22 (Chris on the Pixel, Claude checking over adb):** the new logout
+      message shows; logging out removed the OSM token, the MOROW server login and the account number. Signing
+      in again: no "Are they yours?" (all walks already owned), account number saved again, all 5 walks back in
+      history, owners unchanged. Not tested: a real second OSM account, and the map part (no suitable paths).
+    - **Found (Low, small, not from this fix):** after every sign-in the app shows "How will you use MOROW?"
+      with nothing selected (`login_screen.dart` always opens `ActivityProfileScreen`, since 2026-07-01), so a
+      returning person must choose again. Pre-select the stored choice. Not urgent.
+  If not finished by Wed 2026-12-23, push the branch as a backup; don't merge. Fix before the next
+  release, with the entry above.
 
 ### Open bugs (found 2026-08-08, v0.8.4 real-world field test)
 

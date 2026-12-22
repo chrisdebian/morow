@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Council open data: Brent is now shown as open. The council confirmed in November that its rights of way data can be used under the Open Government Licence.
+- Sharing a phone: each person now sees only their own walks and walked paths. Yours stay on the phone when you log out, and come back when you sign in again. The backup file still holds everyone's walks, and now records whose each one is.
+- Walks already on the phone belong to whoever is signed in when this version first opens. If nobody is, MOROW asks the next person who signs in whether the walks are theirs.
+
+### Fixed
+
+- After a change of person on the same phone, the first person's unsent walks were uploaded to the second person's OpenStreetMap account, and walks they had deleted could stay on MOROW's server. Both now wait until their owner signs in again.
+- Logging out now signs you out of MOROW's own server as well as OpenStreetMap. Before, the next person to sign in on the same phone could see the first person's walked paths from the server, and have their own walks saved to that account.
 
 ## [0.8.29] - 2026-12-12
 

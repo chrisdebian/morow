@@ -90,7 +90,12 @@ void main() {
   group('WalkHistoryScreen', () {
     late _MockWalkRepository repo;
 
-    setUp(() => repo = _MockWalkRepository());
+    setUp(() {
+      repo = _MockWalkRepository();
+      when(
+        () => repo.belongsToSignedIn(any()),
+      ).thenAnswer((_) async => true);
+    });
 
     testWidgets('shows loading indicator while future is pending', (
       tester,
@@ -273,6 +278,30 @@ void main() {
         ).called(1);
       },
     );
+
+    testWidgets("tapping retry never uploads another person's walk", (
+      tester,
+    ) async {
+      final uploader = _MockOsmTraceUploader();
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+      when(
+        () => repo.belongsToSignedIn('1'),
+      ).thenAnswer((_) async => false);
+
+      await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tap to retry'));
+      await tester.pumpAndSettle();
+
+      verifyNever(
+        () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+      );
+      verifyNever(() => repo.updateUploadStatus(any(), any()));
+      expect(
+        find.textContaining("isn't linked to the OpenStreetMap account"),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('shows a visible "Tap to retry" label for a pending walk', (
       tester,
@@ -675,7 +704,12 @@ void main() {
   group('imported walks', () {
     late _MockWalkRepository repo;
 
-    setUp(() => repo = _MockWalkRepository());
+    setUp(() {
+      repo = _MockWalkRepository();
+      when(
+        () => repo.belongsToSignedIn(any()),
+      ).thenAnswer((_) async => true);
+    });
 
     testWidgets('an imported walk with times is labelled "Imported"', (
       tester,

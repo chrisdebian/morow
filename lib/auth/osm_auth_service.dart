@@ -2,10 +2,23 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+
+/// What to do about walks on this phone that have no known owner.
+enum OldWalks {
+  /// This login is from before walks had owners, so they are this person's.
+  claim,
+
+  /// This is a newer login, perhaps a different person's, so ask them.
+  ask,
+
+  /// Already dealt with for this login.
+  settled,
+}
 
 /// Handles OSM OAuth 2.0 PKCE authentication and secure token storage.
 ///
@@ -21,7 +34,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 /// build's token exchange will be rejected as an unregistered redirect_uri —
 /// a manual step, not something this code can do.
 class OsmAuthService {
-  OsmAuthService({FlutterSecureStorage? storage})
+  OsmAuthService({FlutterSecureStorage? storage, this._httpClient})
     : _storage = storage ?? const FlutterSecureStorage();
 
   /// OSM OAuth 2.0 client ID for the registered "MOROW" application.
@@ -41,6 +54,23 @@ class OsmAuthService {
   static const _scopes = 'read_prefs write_gpx';
   static const _storageKey = 'osm_access_token';
 
+  /// Where the login for MOROW's own server is stored (see
+  /// `MorowApiService`). Kept here so [logout] can delete it too.
+  static const serverLoginKey = 'morow_jwt';
+
+  /// Where the signed-in person's OSM account number is stored. Walks on
+  /// the phone are tied to this number, so one person's walks never go to
+  /// another person's account. Unlike the login itself, it stays the same
+  /// each time the same person signs in.
+  static const accountIdKey = 'osm_account_id';
+
+  /// Holds an [OldWalks] name. Every sign-in writes it, so a login with no
+  /// value here was made before the app had this.
+  static const _oldWalksKey = 'old_walks';
+
+  static const _userDetailsEndpoint =
+      'https://api.openstreetmap.org/api/0.6/user/details.json';
+
   // Without this, flutter_web_auth_2 opens whatever the OS default browser
   // is, and on devices where that's Firefox the callback never returns to
   // the app (same bug PillarPoint hit with T:UK sign-in — see
@@ -55,6 +85,7 @@ class OsmAuthService {
   ];
 
   final FlutterSecureStorage _storage;
+  final http.Client? _httpClient;
 
   /// Returns true if an access token is stored on this device.
   Future<bool> get isLoggedIn async {
@@ -64,6 +95,48 @@ class OsmAuthService {
 
   /// Returns the stored OSM access token, or null if the user is not signed in.
   Future<String?> get accessToken => _storage.read(key: _storageKey);
+
+  /// Returns the signed-in person's OSM account number, or null if nobody
+  /// is signed in or OSM can't be reached.
+  ///
+  /// If the number isn't stored yet (someone who signed in before this
+  /// was added), it is asked from OSM once and saved.
+  Future<int?> get accountId async {
+    final stored = int.tryParse(await _storage.read(key: accountIdKey) ?? '');
+    if (stored != null) return stored;
+    final token = await accessToken;
+    if (token == null) return null;
+    final fetched = await _fetchAccountId(token);
+    // Someone may have logged out, or signed in as another person, while
+    // OSM was answering: the number is then not theirs.
+    if (await accessToken != token) return null;
+    if (fetched != null) {
+      await _storage.write(key: accountIdKey, value: '$fetched');
+    }
+    return fetched;
+  }
+
+  /// Like [accountId], but never asks OSM: null if the number isn't stored
+  /// yet. For saving a walk, which mustn't wait for the network.
+  Future<int?> get storedAccountId async {
+    if (await accessToken == null) return null;
+    return int.tryParse(await _storage.read(key: accountIdKey) ?? '');
+  }
+
+  /// What to do about walks with no known owner, for the current login.
+  Future<OldWalks> get oldWalks async {
+    final stored = await _storage.read(key: _oldWalksKey);
+    return OldWalks.values.asNameMap()[stored] ?? OldWalks.claim;
+  }
+
+  /// Whether walks with no known owner are the signed-in person's, though
+  /// not yet marked as theirs (OSM couldn't be reached to ask who they are).
+  Future<bool> get ownsOldWalks async =>
+      await isLoggedIn && await oldWalks == OldWalks.claim;
+
+  /// Walks with no known owner have been dealt with, until the next sign-in.
+  Future<void> markOldWalksSettled() =>
+      _storage.write(key: _oldWalksKey, value: OldWalks.settled.name);
 
   /// Opens the OSM OAuth 2.0 browser flow and stores the resulting token.
   Future<void> login() async {
@@ -98,8 +171,38 @@ class OsmAuthService {
     await _exchangeCode(code, verifier, redirectUri);
   }
 
-  /// Deletes the stored access token, effectively signing the user out.
-  Future<void> logout() => _storage.delete(key: _storageKey);
+  /// Signs the user out of OSM and of MOROW's own server by deleting both
+  /// stored logins and the stored account number.
+  Future<void> logout() async {
+    await _storage.delete(key: _storageKey);
+    await _storage.delete(key: serverLoginKey);
+    await _storage.delete(key: accountIdKey);
+  }
+
+  /// Asks OSM whose login [token] is. Returns null on any failure: the
+  /// caller tries again next time [accountId] is read.
+  Future<int?> _fetchAccountId(String token) async {
+    final client = _httpClient ?? http.Client();
+    try {
+      final response = await client
+          .get(
+            Uri.parse(_userDetailsEndpoint),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      final body = jsonDecode(response.body);
+      if (body is! Map<String, dynamic>) return null;
+      final user = body['user'];
+      if (user is! Map<String, dynamic>) return null;
+      final id = user['id'];
+      return id is int ? id : null;
+    } on Exception {
+      return null;
+    } finally {
+      if (_httpClient == null) client.close();
+    }
+  }
 
   Future<void> _exchangeCode(
     String code,
@@ -128,6 +231,19 @@ class OsmAuthService {
     final token = body['access_token'];
     if (token is! String) throw Exception('Missing access_token in response');
 
+    await saveLogin(token);
+    // If OSM can't be reached now, [accountId] asks again later.
+    await accountId;
+  }
+
+  /// Stores a new login. It may be a different person's, so the old account
+  /// number is forgotten, and walks with no owner aren't assumed to be
+  /// theirs. The login goes last: if the app is killed part-way, it can't
+  /// be left next to the previous person's details.
+  @visibleForTesting
+  Future<void> saveLogin(String token) async {
+    await _storage.write(key: _oldWalksKey, value: OldWalks.ask.name);
+    await _storage.delete(key: accountIdKey);
     await _storage.write(key: _storageKey, value: token);
   }
 
