@@ -4002,7 +4002,7 @@ Not yet run on the real server.
     the update also sees walks with no owner until those are marked as theirs, so a phone that is offline at the
     first start doesn't seem to have lost its history.
   - [x] **Done 2026-12-21:** Step 5: reword the logout message to match; CHANGELOG.
-  - [ ] Step 6: one Pixel test for both parts (needs two OSM accounts); then merge.
+  - [x] **Done 2026-12-22 (option 2: Chris's one account, other owners made up in the phone's database):** Step 6: one Pixel test for both parts; then merge.
     - **Part done 2026-12-22 (Claude over adb, debug build of `20c02ae`, Chris's own account 90943):** the upgrade
       to database version 7 gave all 5 walks owner 90943 with no question (decision 2, signed in before the
       update). Two walks set to a made-up owner (999999) in the phone's database: history showed only the other
@@ -4013,8 +4013,13 @@ Not yet run on the real server.
       999999. The start-up pass and an app-resumed pass both ran (each took minutes: the debug build's dev-server
       address 10.0.2.2 times out on a real phone) and neither picked it up: `listWalks` returns only the signed-in
       account's walks. Afterwards still `pending`, no trace ID, no upload-log entry. Walk set back.
-    - **Still to do (needs Chris):** log out (server login cleared, logout message), sign in again ("Are they
-      yours?" only if walks have no owner).
+    - **Logout and sign-in passed 2026-12-22 (Chris on the Pixel, Claude checking over adb):** the new logout
+      message shows; logging out removed the OSM token, the MOROW server login and the account number. Signing
+      in again: no "Are they yours?" (all walks already owned), account number saved again, all 5 walks back in
+      history, owners unchanged. Not tested: a real second OSM account, and the map part (no suitable paths).
+    - **Found (Low, small, not from this fix):** after every sign-in the app shows "How will you use MOROW?"
+      with nothing selected (`login_screen.dart` always opens `ActivityProfileScreen`, since 2026-07-01), so a
+      returning person must choose again. Pre-select the stored choice. Not urgent.
   If not finished by Wed 2026-12-23, push the branch as a backup; don't merge. Fix before the next
   release, with the entry above.
 
