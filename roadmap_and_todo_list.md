@@ -4003,6 +4003,15 @@ Not yet run on the real server.
     first start doesn't seem to have lost its history.
   - [x] **Done 2026-12-21:** Step 5: reword the logout message to match; CHANGELOG.
   - [ ] Step 6: one Pixel test for both parts (needs two OSM accounts); then merge.
+    - **Part done 2026-12-22 (Claude over adb, debug build of `20c02ae`, Chris's own account 90943):** the upgrade
+      to database version 7 gave all 5 walks owner 90943 with no question (decision 2, signed in before the
+      update). Two walks set to a made-up owner (999999) in the phone's database: history showed only the other
+      3, and the app left the two owners unchanged. Set back to 90943: all 5 showed again. Map check not
+      possible: no path is linked only to the two hidden walks. Upload check not done: the debug app's walks are
+      all GPX imports marked "not for OSM".
+    - **Still to do (needs Chris):** a waiting walk with another owner is not uploaded (risk: a real upload to
+      Chris's OSM account if it fails); log out (server login cleared, logout message), sign in again ("Are
+      they yours?" only if walks have no owner).
   If not finished by Wed 2026-12-23, push the branch as a backup; don't merge. Fix before the next
   release, with the entry above.
 
