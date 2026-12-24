@@ -893,11 +893,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         return;
       }
 
+      // Also asked of the database, before this attempt changes it.
+      final status = await _walkRepo.uploadStatus(walk.id);
       await _walkRepo.updateUploadStatus(walk.id, UploadStatus.uploading);
-      debugPrint('MapScreen: calling uploadTrace for walk ${walk.id}');
-      final traceId = await _traceUploader.uploadTrace(walk, trigger: trigger);
+      debugPrint('MapScreen: uploading walk ${walk.id} (saved as $status)');
+      final traceId = await uploadUnlessOnOsm(
+        _traceUploader,
+        walk,
+        status: status,
+        trigger: trigger,
+      );
       debugPrint(
-        'MapScreen: uploadTrace for walk ${walk.id} returned '
+        'MapScreen: upload of walk ${walk.id} returned '
         'osmTraceId=$traceId',
       );
       if (traceId == null) {

@@ -20,6 +20,10 @@ abstract interface class WalkRepository {
   Future<List<Walk>> listAllWalks();
   Future<void> updateUploadStatus(String walkId, UploadStatus status);
 
+  /// [walkId]'s status as saved now, which may be newer than the one on a
+  /// [Walk] read earlier. Null if the walk is no longer on this phone.
+  Future<UploadStatus?> uploadStatus(String walkId);
+
   /// Records a walk as successfully uploaded, together with the OSM trace
   /// ID that proves it — in a single atomic write, unlike calling
   /// [updateUploadStatus] alone. The ID is what lets a future retry
@@ -561,6 +565,19 @@ class SqliteWalkRepository implements WalkRepository {
       where: 'id = ?',
       whereArgs: [walkId],
     );
+  }
+
+  @override
+  Future<UploadStatus?> uploadStatus(String walkId) async {
+    final db = await _getDb();
+    final rows = await db.query(
+      'walks',
+      columns: ['upload_status'],
+      where: 'id = ?',
+      whereArgs: [walkId],
+    );
+    if (rows.isEmpty) return null;
+    return UploadStatus.values.byName(rows.single['upload_status']! as String);
   }
 
   @override

@@ -199,6 +199,15 @@ void main() {
     expect(result.first.uploadStatus, UploadStatus.failed);
   });
 
+  test('uploadStatus reads the saved status, null for no such walk', () async {
+    final repo = _repo();
+    await repo.saveWalk(_completedWalk());
+    expect(await repo.uploadStatus('1'), UploadStatus.pending);
+    await repo.updateUploadStatus('1', UploadStatus.failed);
+    expect(await repo.uploadStatus('1'), UploadStatus.failed);
+    expect(await repo.uploadStatus('gone'), isNull);
+  });
+
   test('updateUploadStatus cycles through all statuses', () async {
     final repo = _repo();
     await repo.saveWalk(_completedWalk());

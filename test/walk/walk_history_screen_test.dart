@@ -95,6 +95,12 @@ void main() {
       when(
         () => repo.belongsToSignedIn(any()),
       ).thenAnswer((_) async => true);
+      when(
+        () => repo.uploadStatus(any()),
+      ).thenAnswer((_) async => UploadStatus.pending);
+      when(
+        () => repo.updateUploadStatus(any(), any()),
+      ).thenAnswer((_) async {});
     });
 
     testWidgets('shows loading indicator while future is pending', (
@@ -278,6 +284,36 @@ void main() {
         ).called(1);
       },
     );
+
+    testWidgets('tapping retry sends nothing if the walk is on OSM', (
+      tester,
+    ) async {
+      final uploader = _MockOsmTraceUploader();
+      when(() => repo.listWalks()).thenAnswer((_) async => [_walk()]);
+      when(
+        () => repo.uploadStatus('1'),
+      ).thenAnswer((_) async => UploadStatus.failed);
+      when(
+        () => repo.markUploaded(any(), osmTraceId: any(named: 'osmTraceId')),
+      ).thenAnswer((_) async {});
+      when(
+        () => uploader.findTrace(any(), trigger: any(named: 'trigger')),
+      ).thenAnswer((_) async => (listRead: true, traceId: 777));
+
+      await tester.pumpWidget(_wrap(repo, traceUploader: uploader));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tap to retry'));
+      await tester.pumpAndSettle();
+
+      verifyNever(
+        () => uploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+      );
+      verifyInOrder([
+        () => repo.uploadStatus('1'),
+        () => repo.updateUploadStatus('1', UploadStatus.uploading),
+        () => repo.markUploaded('1', osmTraceId: 777),
+      ]);
+    });
 
     testWidgets("tapping retry never uploads another person's walk", (
       tester,

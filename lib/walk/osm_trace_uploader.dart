@@ -40,7 +40,9 @@ class UploadDiagnostic {
   final DateTime timestamp;
   final int durationMs;
 
-  /// One of `success`, `http_error`, `unparseable`, `network_exception`.
+  /// One of `success`, `http_error`, `unparseable`, `network_exception`; or,
+  /// when nothing was sent, `already_on_osm` (an earlier attempt had arrived
+  /// after all) or `check_failed` (couldn't find out whether one had).
   final String outcome;
 
   /// Which code path called `uploadTrace()`: one of `cold_start`,
@@ -94,10 +96,37 @@ Future<List<UploadDiagnostic>> readUploadDiagnostics() async {
 /// UUIDs (letters, digits and hyphens).
 String osmWalkTag(String walkId) => 'morow-walk-$walkId';
 
-// Kept as an abstract interface for test injection via mocktail — a single
-// method is intentional, not an oversight.
-// ignore: one_member_abstracts
+/// What looking for a walk among the person's traces on OSM found. If
+/// `listRead` is false, OSM couldn't be asked, and the walk may be there.
+typedef TraceSearch = ({bool listRead, int? traceId});
+
+/// Uploads [walk] unless an earlier attempt already reached OSM. Returns its
+/// trace ID there, or null if it should be tried again later.
+///
+/// [status] must be the walk's status as saved now, before this attempt
+/// changes it. Anything but `pending` means an earlier attempt was made and
+/// the phone never learned that it worked. OSM may still have saved it (weak
+/// signal lost the answer, or the app was killed), so look there before
+/// sending it again: the seventh duplicate-upload recurrence, 2026-11-30.
+Future<int?> uploadUnlessOnOsm(
+  OsmTraceUploader uploader,
+  Walk walk, {
+  required UploadStatus? status,
+  required String trigger,
+}) async {
+  if (status != UploadStatus.pending) {
+    final search = await uploader.findTrace(walk, trigger: trigger);
+    if (!search.listRead) return null;
+    if (search.traceId != null) return search.traceId;
+  }
+  return uploader.uploadTrace(walk, trigger: trigger);
+}
+
 abstract interface class OsmTraceUploader {
+  /// Looks for [walk] among the signed-in person's traces on OSM, by its
+  /// [osmWalkTag].
+  Future<TraceSearch> findTrace(Walk walk, {required String trigger});
+
   /// Uploads the walk trace to OSM. Returns the trace ID OSM's API assigns
   /// it on success (its plain-text response body for `gpx/create`), or null
   /// on failure. The ID is proof of a successful upload, independent of
@@ -111,9 +140,77 @@ class OsmApiTraceUploader implements OsmTraceUploader {
     : _client = client ?? http.Client();
 
   static const _url = 'https://api.openstreetmap.org/api/0.6/gpx/create';
+  static const _listUrl =
+      'https://api.openstreetmap.org/api/0.6/user/gpx_files.json';
+
+  /// Other walks wait behind this one, so don't wait long on a weak signal.
+  static const _listTimeout = Duration(seconds: 30);
 
   final OsmAuthService authService;
   final http.Client _client;
+
+  @override
+  Future<TraceSearch> findTrace(Walk walk, {required String trigger}) async {
+    // Too short to have ever been sent (see uploadTrace).
+    if (walk.points.length < 2) return (listRead: true, traceId: null);
+
+    final stopwatch = Stopwatch()..start();
+    TraceSearch search;
+    try {
+      search = await _searchTraces(osmWalkTag(walk.id)).timeout(_listTimeout);
+    } on Exception catch (e) {
+      debugPrint('OsmApiTraceUploader: trace list not read: $e');
+      search = (listRead: false, traceId: null);
+    }
+    stopwatch.stop();
+
+    if (!search.listRead || search.traceId != null) {
+      unawaited(
+        _recordUploadDiagnostic(
+          UploadDiagnostic(
+            walkId: walk.id,
+            timestamp: DateTime.now().toUtc(),
+            durationMs: stopwatch.elapsedMilliseconds,
+            outcome: search.listRead ? 'already_on_osm' : 'check_failed',
+            trigger: trigger,
+          ),
+        ),
+      );
+    }
+    return search;
+  }
+
+  Future<TraceSearch> _searchTraces(String tag) async {
+    const unread = (listRead: false, traceId: null);
+    final token = await authService.accessToken;
+    if (token == null) return unread;
+
+    final request = http.Request('GET', Uri.parse(_listUrl))
+      ..headers['Authorization'] = 'Bearer $token';
+    final response = await _client.send(request);
+    final body = await response.stream.bytesToString();
+    if (response.statusCode != 200) {
+      debugPrint(
+        'OsmApiTraceUploader: trace list, OSM answered ${response.statusCode}',
+      );
+      return unread;
+    }
+
+    // Anything unexpected counts as unread: taking it for "not there" would
+    // upload the walk twice.
+    final json = jsonDecode(body);
+    if (json is! Map<String, dynamic>) return unread;
+    final traces = json['traces'];
+    if (traces is! List) return unread;
+    for (final trace in traces) {
+      if (trace is! Map<String, dynamic>) return unread;
+      final id = trace['id'];
+      final tags = trace['tags'];
+      if (id is! int || tags is! List) return unread;
+      if (tags.contains(tag)) return (listRead: true, traceId: id);
+    }
+    return (listRead: true, traceId: null);
+  }
 
   @override
   Future<int?> uploadTrace(Walk walk, {required String trigger}) async {

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On a weak signal, OpenStreetMap could save a walk without its answer reaching the phone, and MOROW then uploaded the same walk again. Before trying a walk again, MOROW now looks in your list of traces: if the walk is there, nothing is sent. If the list can't be read, MOROW waits and tries again later.
 - After a change of person on the same phone, the first person's unsent walks were uploaded to the second person's OpenStreetMap account, and walks they had deleted could stay on MOROW's server. Both now wait until their owner signs in again.
 - Logging out now signs you out of MOROW's own server as well as OpenStreetMap. Before, the next person to sign in on the same phone could see the first person's walked paths from the server, and have their own walks saved to that account.
 

@@ -225,6 +225,130 @@ void main() {
     expect(await uploader.uploadTrace(_walk(), trigger: 'test'), isNull);
   });
 
+  group('looking on OSM before sending again', () {
+    // OSM's answer, as its server code builds it (api/users/traces/index).
+    String traceList(List<(int, List<String>)> traces) => jsonEncode({
+      'version': '0.6',
+      'traces': [
+        for (final (id, tags) in traces)
+          {'id': id, 'name': 'trace.gpx', 'pending': true, 'tags': tags},
+      ],
+    });
+
+    late List<http.BaseRequest> sent;
+
+    void osmAnswers(Future<http.StreamedResponse> Function() list) {
+      sent = [];
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(() => client.send(any())).thenAnswer((i) {
+        final request = i.positionalArguments.first as http.BaseRequest;
+        sent.add(request);
+        return request.method == 'GET'
+            ? list()
+            : Future.value(_response(200, body: '99'));
+      });
+    }
+
+    Future<int?> upload(UploadStatus? status) => uploadUnlessOnOsm(
+      uploader,
+      _walk(),
+      status: status,
+      trigger: 'test',
+    );
+
+    test('a first attempt is sent without looking', () async {
+      osmAnswers(() async => _response(200, body: traceList([])));
+      expect(await upload(UploadStatus.pending), 99);
+      expect(sent.map((r) => r.method), ['POST']);
+    });
+
+    test('30 Nov 2026: OSM saved the walk but the answer was lost, so the '
+        'retry finds it and sends nothing', () async {
+      final saved = <(int, List<String>)>[
+        (7, ['morow', 'walker', osmWalkTag('another')]),
+      ];
+      sent = [];
+      when(() => authService.accessToken).thenAnswer((_) async => 'tok');
+      when(() => client.send(any())).thenAnswer((i) async {
+        final request = i.positionalArguments.first as http.BaseRequest;
+        sent.add(request);
+        if (request is http.MultipartRequest) {
+          saved.add((8, request.fields['tags']!.split(',')));
+          throw http.ClientException('connection lost');
+        }
+        return _response(200, body: traceList(saved));
+      });
+
+      expect(await upload(UploadStatus.pending), isNull);
+      expect(await upload(UploadStatus.failed), 8);
+      expect(sent.map((r) => r.method), ['POST', 'GET']);
+      expect(sent.last.url.path, '/api/0.6/user/gpx_files.json');
+      expect(sent.last.headers['Authorization'], 'Bearer tok');
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        (await readUploadDiagnostics()).last.outcome,
+        'already_on_osm',
+      );
+    });
+
+    test('a walk that is not on OSM is uploaded', () async {
+      osmAnswers(
+        () async => _response(
+          200,
+          body: traceList([
+            (7, <String>[]),
+            // Not a match: the whole tag has to be the same.
+            (8, ['${osmWalkTag('1')}2']),
+          ]),
+        ),
+      );
+      for (final status in [
+        UploadStatus.failed,
+        UploadStatus.uploading,
+        null,
+      ]) {
+        sent.clear();
+        expect(await upload(status), 99);
+        expect(sent.map((r) => r.method), ['GET', 'POST']);
+      }
+    });
+
+    final unreadable = <String, Future<http.StreamedResponse> Function()>{
+      'no connection': () async => throw http.ClientException('offline'),
+      'no permission to read traces': () async => _response(403, body: ''),
+      'not JSON': () async => _response(200, body: '<html>'),
+      'no list': () async => _response(200, body: '{}'),
+      'an odd trace': () async => _response(200, body: '{"traces":[{"id":1}]}'),
+    };
+    for (final MapEntry(key: why, value: answer) in unreadable.entries) {
+      test('sends nothing when the list cannot be read: $why', () async {
+        osmAnswers(answer);
+        expect(await upload(UploadStatus.failed), isNull);
+        expect(sent.map((r) => r.method), ['GET']);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          (await readUploadDiagnostics()).single.outcome,
+          'check_failed',
+        );
+      });
+    }
+
+    test('sends nothing when signed out', () async {
+      when(() => authService.accessToken).thenAnswer((_) async => null);
+      expect(await upload(UploadStatus.failed), isNull);
+      verifyNever(() => client.send(any()));
+    });
+
+    test('does not look for a walk too short to have been sent', () async {
+      final search = await uploader.findTrace(
+        _walk(pointCount: 1),
+        trigger: 'test',
+      );
+      expect(search, (listRead: true, traceId: null));
+      verifyNever(() => client.send(any()));
+    });
+  });
+
   group('upload diagnostics', () {
     // The diagnostic write is fire-and-forget (unawaited) so a real upload
     // isn't slowed down by it — flush the event queue before reading it

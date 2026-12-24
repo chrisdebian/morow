@@ -141,6 +141,12 @@ void main() {
     when(
       () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
     ).thenAnswer((_) async => 12345);
+    when(
+      () => walkRepository.uploadStatus(any()),
+    ).thenAnswer((_) async => UploadStatus.pending);
+    when(
+      () => traceUploader.findTrace(any(), trigger: any(named: 'trigger')),
+    ).thenAnswer((_) async => (listRead: true, traceId: null));
     walkedWaysRepository = MockWalkedWaysRepository();
     when(
       () => walkedWaysRepository.fetchWalkedWayIds(),
@@ -1526,6 +1532,49 @@ void main() {
       ),
     );
   });
+
+  for (final (what, search, traceId) in [
+    ('found on OSM', (listRead: true, traceId: 777), 777),
+    ('the list unreadable', (listRead: false, traceId: null), null),
+  ]) {
+    testWidgets('a retry with $what sends nothing', (tester) async {
+      // The list still says pending: read before the first attempt failed.
+      final walk = Walk(
+        id: 'lost-answer',
+        activityType: ActivityType.walker,
+        startedAt: DateTime(2026),
+      );
+      when(() => walkRepository.listWalks()).thenAnswer((_) async => [walk]);
+      when(
+        () => walkRepository.uploadStatus('lost-answer'),
+      ).thenAnswer((_) async => UploadStatus.failed);
+      when(
+        () => traceUploader.findTrace(walk, trigger: any(named: 'trigger')),
+      ).thenAnswer((_) async => search);
+      when(
+        () => locationService.requestPermission(),
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
+
+      await tester.pumpWidget(MaterialApp(home: widget()));
+      await tester.pumpAndSettle();
+
+      verifyNever(
+        () => traceUploader.uploadTrace(any(), trigger: any(named: 'trigger')),
+      );
+      if (traceId != null) {
+        verify(
+          () => walkRepository.markUploaded('lost-answer', osmTraceId: traceId),
+        ).called(1);
+      } else {
+        verify(
+          () => walkRepository.updateUploadStatus(
+            'lost-answer',
+            UploadStatus.failed,
+          ),
+        ).called(1);
+      }
+    });
+  }
 
   testWidgets(
     'retries a walk stuck at uploading (killed mid-upload previously)',

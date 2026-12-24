@@ -71,10 +71,12 @@ class _DiagnosticTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final onOsm =
+        entry.outcome == 'success' || entry.outcome == 'already_on_osm';
     return ListTile(
       leading: Icon(
-        entry.outcome == 'success' ? Icons.check_circle : Icons.error,
-        color: entry.outcome == 'success' ? scheme.primary : scheme.error,
+        onOsm ? Icons.check_circle : Icons.error,
+        color: onOsm ? scheme.primary : scheme.error,
       ),
       title: Text('Walk ${entry.walkId}'),
       subtitle: Text(

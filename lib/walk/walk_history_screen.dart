@@ -94,8 +94,17 @@ class _WalkHistoryScreenState extends State<WalkHistoryScreen> {
           );
         }
       } else {
-        final traceId = await uploader.uploadTrace(
+        final status = await widget.walkRepository.uploadStatus(walk.id);
+        // Saved before sending, so a walk whose upload is cut short by the
+        // app being killed is looked for on OSM next time.
+        await widget.walkRepository.updateUploadStatus(
+          walk.id,
+          UploadStatus.uploading,
+        );
+        final traceId = await uploadUnlessOnOsm(
+          uploader,
           walk,
+          status: status,
           trigger: 'manual_retry',
         );
         if (traceId != null) {
