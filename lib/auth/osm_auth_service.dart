@@ -51,7 +51,14 @@ class OsmAuthService {
   static const _authorizationEndpoint =
       'https://www.openstreetmap.org/oauth2/authorize';
   static const _tokenEndpoint = 'https://www.openstreetmap.org/oauth2/token';
-  static const _scopes = 'read_prefs write_gpx';
+
+  /// `read_gpx` lets MOROW look at the person's own list of traces, to see
+  /// whether a walk is already on OSM before sending it again.
+  ///
+  /// OSM refuses the whole sign-in if any of these isn't also ticked on the
+  /// MOROW application's own page (osm.org/oauth2/applications).
+  static const _readTracesScope = 'read_gpx';
+  static const _scopes = 'read_prefs write_gpx $_readTracesScope';
   static const _storageKey = 'osm_access_token';
 
   /// Where the login for MOROW's own server is stored (see
@@ -67,6 +74,10 @@ class OsmAuthService {
   /// Holds an [OldWalks] name. Every sign-in writes it, so a login with no
   /// value here was made before the app had this.
   static const _oldWalksKey = 'old_walks';
+
+  /// The permissions the stored login has. Logins from before MOROW asked
+  /// for `read_gpx` have no value here.
+  static const _grantedScopesKey = 'osm_scopes';
 
   static const _userDetailsEndpoint =
       'https://api.openstreetmap.org/api/0.6/user/details.json';
@@ -91,6 +102,15 @@ class OsmAuthService {
   Future<bool> get isLoggedIn async {
     final token = await _storage.read(key: _storageKey);
     return token != null;
+  }
+
+  /// Whether the stored login is from before MOROW asked to read the
+  /// person's traces, so they need to sign in once more. The login still
+  /// works for everything else until they do.
+  Future<bool> get needsNewPermission async {
+    if (!await isLoggedIn) return false;
+    final granted = await _storage.read(key: _grantedScopesKey) ?? '';
+    return !granted.split(' ').contains(_readTracesScope);
   }
 
   /// Returns the stored OSM access token, or null if the user is not signed in.
@@ -172,11 +192,12 @@ class OsmAuthService {
   }
 
   /// Signs the user out of OSM and of MOROW's own server by deleting both
-  /// stored logins and the stored account number.
+  /// stored logins and the details stored with them.
   Future<void> logout() async {
     await _storage.delete(key: _storageKey);
     await _storage.delete(key: serverLoginKey);
     await _storage.delete(key: accountIdKey);
+    await _storage.delete(key: _grantedScopesKey);
   }
 
   /// Asks OSM whose login [token] is. Returns null on any failure: the
@@ -231,20 +252,25 @@ class OsmAuthService {
     final token = body['access_token'];
     if (token is! String) throw Exception('Missing access_token in response');
 
-    await saveLogin(token);
+    // OAuth lets the server leave this out when it grants what was asked for.
+    final granted = body['scope'];
+    await saveLogin(token, scopes: granted is String ? granted : _scopes);
     // If OSM can't be reached now, [accountId] asks again later.
     await accountId;
   }
 
   /// Stores a new login. It may be a different person's, so the old account
   /// number is forgotten, and walks with no owner aren't assumed to be
-  /// theirs. The login goes last: if the app is killed part-way, it can't
-  /// be left next to the previous person's details.
+  /// theirs. The login goes after those: if the app is killed part-way, it
+  /// can't be left next to the previous person's details. Its permissions go
+  /// last, so an older login can't be taken to have the new ones.
   @visibleForTesting
-  Future<void> saveLogin(String token) async {
+  Future<void> saveLogin(String token, {String scopes = _scopes}) async {
     await _storage.write(key: _oldWalksKey, value: OldWalks.ask.name);
     await _storage.delete(key: accountIdKey);
+    await _storage.delete(key: _grantedScopesKey);
     await _storage.write(key: _storageKey, value: token);
+    await _storage.write(key: _grantedScopesKey, value: scopes);
   }
 
   static String _codeVerifier() {

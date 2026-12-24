@@ -174,6 +174,9 @@ class _StartupRouterState extends State<_StartupRouter> {
     );
     if (!mounted) return;
 
+    await _offerNewPermission(authService, ownership);
+    if (!mounted) return;
+
     // Cold-start restore check: only worth silently checking if a folder
     // grant already exists (a genuinely new install has no grant yet, so
     // there's nothing to check — see BackupService's class doc, the SAF
@@ -196,6 +199,29 @@ class _StartupRouterState extends State<_StartupRouter> {
           builder: (_) => hasActivityProfile
               ? MapScreen(uploadCoordinator: widget.uploadCoordinator)
               : const ActivityProfileScreen(),
+        ),
+      ),
+    );
+  }
+
+  /// Asks someone whose login is from before MOROW needed to read their
+  /// traces to sign in once more. They can put it off, and the old login
+  /// stays until a new one replaces it, so nobody is kept from the map.
+  Future<void> _offerNewPermission(
+    OsmAuthService authService,
+    WalkOwnership ownership,
+  ) async {
+    if (!await authService.needsNewPermission) return;
+    // Walks from before the update aren't marked as theirs yet (OSM couldn't
+    // be reached). A new login would lose track of that, so wait.
+    if (await authService.ownsOldWalks) return;
+    if (!mounted || !await askToSignInAgain(context) || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LoginScreen(
+          authService: authService,
+          walkOwnership: ownership,
+          returnWhenDone: true,
         ),
       ),
     );

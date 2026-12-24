@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:morow/auth/login_screen.dart';
 import 'package:morow/auth/osm_auth_service.dart';
 import 'package:morow/backup/backup_service.dart';
 import 'package:morow/main.dart';
@@ -47,6 +48,108 @@ void main() {
     expect(find.text('Before you start'), findsOneWidget);
   });
 
+  group('One more permission', () {
+    late _MockOsmAuthService auth;
+    late _MockWalkOwnership ownership;
+
+    Future<void> openApp(
+      WidgetTester tester, {
+      bool needed = true,
+      bool oldWalksUnclaimed = false,
+    }) async {
+      SharedPreferences.setMockInitialValues({'gdpr_consent': true});
+      auth = _MockOsmAuthService();
+      when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+      when(() => auth.needsNewPermission).thenAnswer((_) async => needed);
+      when(
+        () => auth.ownsOldWalks,
+      ).thenAnswer((_) async => oldWalksUnclaimed);
+      ownership = _MockWalkOwnership();
+      when(
+        () => ownership.settle(ask: any(named: 'ask')),
+      ).thenAnswer((_) async => false);
+      final backup = _MockBackupService();
+      when(backup.isConfigured).thenAnswer((_) async => false);
+      await tester.pumpWidget(
+        MorowApp(
+          backupService: backup,
+          authService: auth,
+          walkOwnership: ownership,
+        ),
+      );
+      // Not pumpAndSettle: the spinner under the message never settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final message = find.text('Please sign in again');
+
+    testWidgets('an older login is asked, after its walks are matched', (
+      tester,
+    ) async {
+      await openApp(tester);
+      expect(message, findsOneWidget);
+      verifyInOrder([
+        () => ownership.settle(ask: any(named: 'ask')),
+        () => auth.needsNewPermission,
+      ]);
+    });
+
+    testWidgets('Not now goes on without signing in or out', (tester) async {
+      await openApp(tester);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+      verifyNever(auth.login);
+      verifyNever(auth.logout);
+    });
+
+    testWidgets('Sign in opens the sign-in screen, then goes on', (
+      tester,
+    ) async {
+      await openApp(tester);
+      when(auth.login).thenAnswer((_) async {});
+      await tester.tap(find.text('Sign in'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(LoginScreen), findsOneWidget);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      verify(auth.login).called(1);
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('going back from the sign-in screen still opens the app', (
+      tester,
+    ) async {
+      await openApp(tester);
+      await tester.tap(find.text('Sign in'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      verifyNever(auth.login);
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('waits while old walks have no owner yet', (tester) async {
+      await openApp(tester, oldWalksUnclaimed: true);
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('a newer login is not asked', (tester) async {
+      await openApp(tester, needed: false);
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+      expect(find.byType(ActivityProfileScreen), findsOneWidget);
+    });
+  });
+
   group('Cold-start restore check', () {
     // All these tests get past consent + login (gdpr_consent: true, a
     // logged-in auth service) and no activity_type set, so — assuming no
@@ -60,6 +163,7 @@ void main() {
     Widget appWithAuth(BackupService backupService) {
       final auth = _MockOsmAuthService();
       when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+      when(() => auth.needsNewPermission).thenAnswer((_) async => false);
       ownership = _MockWalkOwnership();
       when(
         () => ownership.settle(ask: any(named: 'ask')),

@@ -8,7 +8,16 @@ import 'package:morow/walk/walk_repository.dart';
 
 /// OSM sign-in screen shown after the user has given GDPR consent.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this._authService, this._walkOwnership});
+  const LoginScreen({
+    super.key,
+    this._authService,
+    this._walkOwnership,
+    this.returnWhenDone = false,
+  });
+
+  /// True when signing in again from inside the app: go back to where the
+  /// person was, rather than on to the first-time screens.
+  final bool returnWhenDone;
 
   /// Both injectable for tests, which have no secure storage or database.
   final OsmAuthService? _authService;
@@ -43,6 +52,10 @@ class _LoginScreenState extends State<LoginScreen> {
             mounted ? await askIfYours(context, unowned) : null,
       );
       if (!mounted) return;
+      if (widget.returnWhenDone) {
+        Navigator.of(context).pop();
+        return;
+      }
       unawaited(
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
@@ -130,4 +143,34 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+/// Tells someone who signed in before MOROW asked to read their traces that
+/// it needs one more permission. Returns true if they want to sign in now.
+Future<bool> askToSignInAgain(BuildContext context) async {
+  final signIn = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Please sign in again'),
+      content: const Text(
+        'MOROW needs one more permission from OpenStreetMap: to read your GPS '
+        'traces. It uses this to check whether a walk is already there, so '
+        "the same walk isn't uploaded twice.\n\n"
+        'Your walks stay on this phone. If you have no signal, choose Not '
+        "now and you'll be asked again next time.",
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Not now'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Sign in'),
+        ),
+      ],
+    ),
+  );
+  return signIn ?? false;
 }

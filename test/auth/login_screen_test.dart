@@ -48,4 +48,44 @@ void main() {
     verify(() => repo.claimUnowned(42)).called(1);
     expect(find.byType(ActivityProfileScreen), findsOneWidget);
   });
+
+  testWidgets('signing in again goes back, not to the first-time screens', (
+    tester,
+  ) async {
+    final auth = _MockAuth();
+    when(auth.login).thenAnswer((_) async {});
+    when(() => auth.isLoggedIn).thenAnswer((_) async => true);
+    when(() => auth.oldWalks).thenAnswer((_) async => OldWalks.settled);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LoginScreen(
+                  authService: auth,
+                  walkOwnership: WalkOwnership(
+                    repository: _MockRepo(),
+                    authService: auth,
+                  ),
+                  returnWhenDone: true,
+                ),
+              ),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    verify(auth.login).called(1);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(ActivityProfileScreen), findsNothing);
+  });
 }

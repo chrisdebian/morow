@@ -259,5 +259,37 @@ void main() {
       await service.saveLogin('tok3');
       expect(await service.oldWalks, OldWalks.ask);
     });
+
+    test('a login from before the update needs the new permission', () async {
+      expect(await service.needsNewPermission, isFalse, reason: 'signed out');
+      stored['osm_access_token'] = 'tok';
+      expect(await service.needsNewPermission, isTrue);
+    });
+
+    test('a new sign-in has it, and logging out forgets that', () async {
+      stored['osm_access_token'] = 'tok';
+      await service.saveLogin('tok2');
+      expect(await service.needsNewPermission, isFalse);
+      await service.logout();
+      expect(stored, isNot(contains('osm_scopes')));
+    });
+
+    test('goes by what OSM granted', () async {
+      await service.saveLogin('tok', scopes: 'read_prefs write_gpx');
+      expect(await service.needsNewPermission, isTrue);
+      await service.saveLogin('tok', scopes: 'read_gpx read_prefs write_gpx');
+      expect(await service.needsNewPermission, isFalse);
+    });
+
+    test('the login is stored before its permissions', () async {
+      // If the app is killed in between, they are asked again. The other way
+      // round, the old login would wrongly be taken to have them.
+      await service.saveLogin('tok');
+      expect(stored.keys.toList(), [
+        'old_walks',
+        'osm_access_token',
+        'osm_scopes',
+      ]);
+    });
   });
 }

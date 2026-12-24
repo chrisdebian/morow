@@ -1,7 +1,7 @@
 # MOROW Privacy Notice
 
-**Version:** 1.1 (draft — pre-launch)
-**Last updated:** 2026-12-07
+**Version:** 1.2 (draft — pre-launch)
+**Last updated:** 2026-12-24
 **Applies to:** MOROW Android app (beta and any future releases)
 
 ---
@@ -51,6 +51,11 @@ Traces uploaded to OSM as **public** or **identifiable** are visible to other us
 You can choose to upload as **trackable** (no personal association) or **private**
 (statistics only, no trace visible). MOROW will explain these options clearly before
 each upload.
+
+MOROW also asks OpenStreetMap for permission to read your GPS traces, including private ones.
+It uses this only to look for a walk in your list of traces when an upload may have arrived
+without OpenStreetMap's reply reaching the phone, so the same walk isn't uploaded twice.
+The list isn't sent to MOROW's server.
 
 ---
 

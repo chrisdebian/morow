@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sharing a phone: each person now sees only their own walks and walked paths. Yours stay on the phone when you log out, and come back when you sign in again. The backup file still holds everyone's walks, and now records whose each one is.
 - Walks already on the phone belong to whoever is signed in when this version first opens. If nobody is, MOROW asks the next person who signs in whether the walks are theirs.
 - Each trace MOROW uploads to OpenStreetMap now carries one more tag, `morow-walk-` followed by the walk's ID, so MOROW can recognise its own uploads later.
+- MOROW now asks OpenStreetMap for one more permission: to read your GPS traces. It needs this to check whether a walk is already on OpenStreetMap, so the same walk isn't uploaded twice. If you're already signed in, you're asked to sign in again once when this version first opens; choose Not now if you have no signal, and MOROW asks next time. Your walks stay on the phone.
 
 ### Fixed
 
