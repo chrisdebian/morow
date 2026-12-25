@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - After a change of person on the same phone, the first person's unsent walks were uploaded to the second person's OpenStreetMap account, and walks they had deleted could stay on MOROW's server. Both now wait until their owner signs in again.
 - Logging out now signs you out of MOROW's own server as well as OpenStreetMap. Before, the next person to sign in on the same phone could see the first person's walked paths from the server, and have their own walks saved to that account.
+- Each point in a walk now carries the time the phone measured it, not the time MOROW received it. Android can hold GPS positions back and deliver several together, which gave them all the same time and made the walk look as if it had jumped.
 
 ## [0.8.29] - 2026-12-12
 

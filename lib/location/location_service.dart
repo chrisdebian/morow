@@ -15,6 +15,17 @@ enum LocationPermissionStatus {
   deniedForever,
 }
 
+/// One position from the phone's GPS.
+class LocationFix {
+  const LocationFix({required this.position, required this.time});
+
+  final LatLng position;
+
+  /// When the phone measured the position. The app may hear of it much
+  /// later: Android can hold fixes back and deliver several together.
+  final DateTime time;
+}
+
 /// Abstracts device location so MapScreen can be tested without real GPS.
 abstract class LocationService {
   /// Requests location permission, returning the resulting status.
@@ -27,7 +38,7 @@ abstract class LocationService {
   Future<void> openSettings();
 
   /// Continuous stream of positions for walk recording.
-  Stream<LatLng> getPositionStream();
+  Stream<LocationFix> getPositionStream();
 }
 
 /// Production implementation backed by the geolocator package.
@@ -101,9 +112,15 @@ class GeolocatorLocationService implements LocationService {
   }
 
   @override
-  Stream<LatLng> getPositionStream() => Geolocator.getPositionStream(
-    locationSettings: _positionStreamSettings(),
-  ).map((p) => LatLng(p.latitude, p.longitude));
+  Stream<LocationFix> getPositionStream() =>
+      Geolocator.getPositionStream(
+        locationSettings: _positionStreamSettings(),
+      ).map(
+        (p) => LocationFix(
+          position: LatLng(p.latitude, p.longitude),
+          time: p.timestamp.toLocal(),
+        ),
+      );
 
   @override
   Future<LatLng?> getCurrentLocation() async {

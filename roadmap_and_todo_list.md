@@ -383,8 +383,12 @@ never deleting), not a queue to work through.
    within 1 s were 388 m and 128 m apart (14,419 and 589 km/h). Also found: `addPoint` stamps each point
    with `DateTime.now()` (arrival time), not the fix's own time, so a batch of fixes delivered together
    looks like impossible jumps (likely the Hilperton triangle). Steps:
-   - [ ] 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
+   - [x] 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
      other steps depend on correct times.
+     **Code done 2026-12-25, not yet tested on a phone** (`LocationFix`, `WalkRecorder.addPoint`). A time before the
+     walk began or in the future (an old saved position, or a wrong phone clock) falls back to the arrival time, and
+     times never go backwards, so no point is lost or reordered. The "GPS signal lost" check still uses arrival times.
+     Pixel test: a locked-screen walk; its points should have sensible, rising times and the clock and distance look normal.
    - [ ] 11.1 Store each fix's accuracy; drop fixes worse than 30 m; treat the first fix after a gap
      with suspicion (17–34 m off every time in the July walk).
    - [ ] 11.2 Drop impossible jumps: a point whose implied speed from both neighbours is unrealistic.

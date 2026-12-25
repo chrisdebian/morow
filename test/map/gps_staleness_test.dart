@@ -9,7 +9,7 @@ void main() {
     expect(
       shouldRestartGpsSubscription(
         now: now,
-        lastPointTimestamp: null,
+        lastFixReceivedAt: null,
         lastRestartAttempt: null,
         staleThreshold: threshold,
       ),
@@ -21,7 +21,7 @@ void main() {
     expect(
       shouldRestartGpsSubscription(
         now: now,
-        lastPointTimestamp: now.subtract(const Duration(seconds: 29)),
+        lastFixReceivedAt: now.subtract(const Duration(seconds: 29)),
         lastRestartAttempt: null,
         staleThreshold: threshold,
       ),
@@ -33,7 +33,7 @@ void main() {
     expect(
       shouldRestartGpsSubscription(
         now: now,
-        lastPointTimestamp: now.subtract(const Duration(seconds: 31)),
+        lastFixReceivedAt: now.subtract(const Duration(seconds: 31)),
         lastRestartAttempt: null,
         staleThreshold: threshold,
       ),
@@ -45,7 +45,7 @@ void main() {
     expect(
       shouldRestartGpsSubscription(
         now: now,
-        lastPointTimestamp: now.subtract(threshold),
+        lastFixReceivedAt: now.subtract(threshold),
         lastRestartAttempt: null,
         staleThreshold: threshold,
       ),
@@ -57,7 +57,7 @@ void main() {
     expect(
       shouldRestartGpsSubscription(
         now: now,
-        lastPointTimestamp: now.subtract(const Duration(seconds: 40)),
+        lastFixReceivedAt: now.subtract(const Duration(seconds: 40)),
         lastRestartAttempt: now.subtract(const Duration(seconds: 5)),
         staleThreshold: threshold,
       ),
@@ -69,7 +69,7 @@ void main() {
     expect(
       shouldRestartGpsSubscription(
         now: now,
-        lastPointTimestamp: now.subtract(const Duration(seconds: 40)),
+        lastFixReceivedAt: now.subtract(const Duration(seconds: 40)),
         lastRestartAttempt: now.subtract(const Duration(seconds: 31)),
         staleThreshold: threshold,
       ),

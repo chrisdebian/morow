@@ -24,6 +24,9 @@ import 'package:morow/walk/walked_ways_repository.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+LocationFix _fix(double lat, double lon) =>
+    LocationFix(position: LatLng(lat, lon), time: DateTime.now());
+
 class MockLocationService extends Mock implements LocationService {}
 
 class MockProwRepository extends Mock implements ProwRepository {}
@@ -581,8 +584,7 @@ void main() {
     when(
       () => locationService.getPositionStream(),
     ).thenAnswer(
-      (_) =>
-          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+      (_) => Stream.fromIterable([_fix(53, -2), _fix(53.001, -2)]),
     );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
@@ -614,8 +616,7 @@ void main() {
     when(
       () => locationService.getPositionStream(),
     ).thenAnswer(
-      (_) =>
-          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+      (_) => Stream.fromIterable([_fix(53, -2), _fix(53.001, -2)]),
     );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
@@ -679,8 +680,7 @@ void main() {
     when(
       () => locationService.getPositionStream(),
     ).thenAnswer(
-      (_) =>
-          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+      (_) => Stream.fromIterable([_fix(53, -2), _fix(53.001, -2)]),
     );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
@@ -723,8 +723,7 @@ void main() {
     when(
       () => locationService.getPositionStream(),
     ).thenAnswer(
-      (_) =>
-          Stream.fromIterable([const LatLng(53, -2), const LatLng(53.001, -2)]),
+      (_) => Stream.fromIterable([_fix(53, -2), _fix(53.001, -2)]),
     );
 
     await tester.pumpWidget(MaterialApp(home: widget()));
@@ -766,10 +765,10 @@ void main() {
   });
 
   group('follows the live position while recording', () {
-    late StreamController<LatLng> positionController;
+    late StreamController<LocationFix> positionController;
 
     setUp(() {
-      positionController = StreamController<LatLng>.broadcast();
+      positionController = StreamController<LocationFix>.broadcast();
       SharedPreferences.setMockInitialValues({
         'activity_type': 'walker',
         'osm_data_licence_shown': true,
@@ -801,7 +800,7 @@ void main() {
       await tester.tap(find.byKey(const Key('record_fab')));
       await tester.pump();
 
-      positionController.add(const LatLng(53.5, -2.5));
+      positionController.add(_fix(53.5, -2.5));
       await tester.pump();
 
       expect(centerOf(tester), const LatLng(53.5, -2.5));
@@ -818,7 +817,7 @@ void main() {
       await tester.pump();
       final afterPan = centerOf(tester);
 
-      positionController.add(const LatLng(60, -10));
+      positionController.add(_fix(60, -10));
       await tester.pump();
 
       expect(centerOf(tester), afterPan);
@@ -840,7 +839,7 @@ void main() {
       await tester.tap(find.byKey(const Key('recentre_fab')));
       await tester.pumpAndSettle();
 
-      positionController.add(const LatLng(53.7, -2.7));
+      positionController.add(_fix(53.7, -2.7));
       await tester.pump();
 
       expect(centerOf(tester), const LatLng(53.7, -2.7));
@@ -863,7 +862,7 @@ void main() {
       await tester.tap(find.byKey(const Key('record_fab')));
       await tester.pump();
 
-      positionController.add(const LatLng(53.9, -2.9));
+      positionController.add(_fix(53.9, -2.9));
       await tester.pump();
 
       expect(centerOf(tester), const LatLng(53.9, -2.9));
@@ -890,9 +889,9 @@ void main() {
       await tester.tap(find.byKey(const Key('record_fab')));
       await tester.pump();
 
-      positionController.add(const LatLng(53.5, -2.5));
+      positionController.add(_fix(53.5, -2.5));
       await tester.pump();
-      positionController.add(const LatLng(53.51, -2.51));
+      positionController.add(_fix(53.51, -2.51));
       await tester.pump();
 
       verify(() => walkRepository.appendPoint(any(), any())).called(2);
@@ -930,9 +929,9 @@ void main() {
 
       // ~1.5km apart - comfortably past the 10m negligible-walk threshold
       // regardless of how little wall-clock time the test itself takes.
-      positionController.add(const LatLng(53.5, -2.5));
+      positionController.add(_fix(53.5, -2.5));
       await tester.pump();
-      positionController.add(const LatLng(53.51, -2.51));
+      positionController.add(_fix(53.51, -2.51));
       await tester.pump();
 
       await tester.tap(find.byKey(const Key('record_fab')));
@@ -1799,10 +1798,7 @@ void main() {
         () => locationService.getCurrentLocation(),
       ).thenAnswer((_) async => const LatLng(53, -2));
       when(() => locationService.getPositionStream()).thenAnswer(
-        (_) => Stream.fromIterable([
-          const LatLng(53, -2),
-          const LatLng(53.001, -2),
-        ]),
+        (_) => Stream.fromIterable([_fix(53, -2), _fix(53.001, -2)]),
       );
       late Walk startedWalk;
       when(() => walkRepository.startWalk(any())).thenAnswer((invocation) {

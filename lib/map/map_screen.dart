@@ -48,17 +48,17 @@ import 'package:url_launcher/url_launcher.dart';
 /// reads of its own, testable without waiting in real time.
 ///
 /// Returns true when the stream has gone quiet for at least [staleThreshold]
-/// (or never started, if [lastPointTimestamp] is null while recording) and no
+/// (or never started, if [lastFixReceivedAt] is null while recording) and no
 /// restart has been attempted within the last [staleThreshold] either, so a
 /// still-stalled stream doesn't trigger a fresh attempt on every tick.
 bool shouldRestartGpsSubscription({
   required DateTime now,
-  required DateTime? lastPointTimestamp,
+  required DateTime? lastFixReceivedAt,
   required DateTime? lastRestartAttempt,
   required Duration staleThreshold,
 }) {
-  if (lastPointTimestamp == null) return false;
-  if (now.difference(lastPointTimestamp) < staleThreshold) return false;
+  if (lastFixReceivedAt == null) return false;
+  if (now.difference(lastFixReceivedAt) < staleThreshold) return false;
   if (lastRestartAttempt != null &&
       now.difference(lastRestartAttempt) < staleThreshold) {
     return false;
@@ -154,7 +154,7 @@ class _DefaultLocationService implements LocationService {
   Future<void> openSettings() => _real.openSettings();
 
   @override
-  Stream<LatLng> getPositionStream() => _real.getPositionStream();
+  Stream<LocationFix> getPositionStream() => _real.getPositionStream();
 }
 
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
@@ -186,7 +186,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   late final CouncilWayRepository _councilWayRepo;
   late final UploadCoordinator _uploadCoordinator;
   late final WalkedPathsMarker _pathsMarker;
-  StreamSubscription<LatLng>? _gpsSubscription;
+  StreamSubscription<LocationFix>? _gpsSubscription;
   StreamSubscription<MapEvent>? _mapEventSubscription;
   Timer? _recordingTimer;
   Timer? _refetchDebounce;
@@ -674,10 +674,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void _subscribeToGps() {
     _gpsSubscription?.cancel().ignore();
     _gpsSubscription = widget.locationService.getPositionStream().listen(
-      (
-        pos,
-      ) {
-        final point = _walkRecorder.addPoint(pos);
+      (fix) {
+        final pos = fix.position;
+        final point = _walkRecorder.addPoint(fix);
         final walkId = _walkRecorder.currentWalk?.id;
         if (point != null && walkId != null) {
           unawaited(_walkRepo.appendPoint(walkId, point));
@@ -706,7 +705,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final now = DateTime.now();
     if (!shouldRestartGpsSubscription(
       now: now,
-      lastPointTimestamp: _walkRecorder.lastPointTimestamp,
+      lastFixReceivedAt: _walkRecorder.lastFixReceivedAt,
       lastRestartAttempt: _lastGpsRestartAttempt,
       staleThreshold: _gpsStaleThreshold,
     )) {

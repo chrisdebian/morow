@@ -1,7 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:morow/location/location_service.dart';
 import 'package:morow/onboarding/activity_profile_screen.dart';
 import 'package:morow/walk/walk_recorder.dart';
+
+LocationFix _fix(double lat, double lon, [DateTime? time]) => LocationFix(
+  position: LatLng(lat, lon),
+  time: time ?? DateTime.now(),
+);
 
 void main() {
   late WalkRecorder recorder;
@@ -34,14 +40,14 @@ void main() {
   test('addPoint appends to track', () {
     recorder
       ..startWalk(ActivityType.walker)
-      ..addPoint(const LatLng(51.5, -0.1))
-      ..addPoint(const LatLng(51.51, -0.11));
+      ..addPoint(_fix(51.5, -0.1))
+      ..addPoint(_fix(51.51, -0.11));
     expect(recorder.currentWalk!.points, hasLength(2));
   });
 
   test('addPoint returns the created point so callers can persist it', () {
     recorder.startWalk(ActivityType.walker);
-    final point = recorder.addPoint(const LatLng(51.5, -0.1));
+    final point = recorder.addPoint(_fix(51.5, -0.1));
     expect(point, isNotNull);
     expect(point!.position.latitude, 51.5);
     expect(point.position.longitude, -0.1);
@@ -49,7 +55,7 @@ void main() {
   });
 
   test('addPoint is ignored when not recording', () {
-    final point = recorder.addPoint(const LatLng(51.5, -0.1));
+    final point = recorder.addPoint(_fix(51.5, -0.1));
     expect(point, isNull);
     expect(recorder.isRecording, isFalse);
     expect(recorder.currentWalk, isNull);
@@ -58,7 +64,7 @@ void main() {
   test('stopWalk returns completed walk with endedAt set', () {
     recorder
       ..startWalk(ActivityType.cyclist)
-      ..addPoint(const LatLng(51.5, -0.1));
+      ..addPoint(_fix(51.5, -0.1));
     final before = DateTime.now();
     final walk = recorder.stopWalk();
     final after = DateTime.now();
@@ -81,40 +87,107 @@ void main() {
   test('currentWalk snapshot is independent of subsequent addPoints', () {
     recorder
       ..startWalk(ActivityType.walker)
-      ..addPoint(const LatLng(51.5, -0.1));
+      ..addPoint(_fix(51.5, -0.1));
     final snapshot = recorder.currentWalk!;
-    recorder.addPoint(const LatLng(51.51, -0.11));
+    recorder.addPoint(_fix(51.51, -0.11));
     expect(snapshot.points, hasLength(1));
     expect(recorder.currentWalk!.points, hasLength(2));
   });
 
-  test('lastPointTimestamp is null when not recording', () {
-    expect(recorder.lastPointTimestamp, isNull);
+  test('lastFixReceivedAt is null when not recording', () {
+    expect(recorder.lastFixReceivedAt, isNull);
   });
 
-  test('lastPointTimestamp falls back to start time with no points yet', () {
+  test('lastFixReceivedAt falls back to start time with no points yet', () {
     recorder.startWalk(ActivityType.walker);
-    expect(recorder.lastPointTimestamp, recorder.currentWalk!.startedAt);
+    expect(recorder.lastFixReceivedAt, recorder.currentWalk!.startedAt);
   });
 
-  test('lastPointTimestamp tracks the most recently added point', () async {
+  test('lastFixReceivedAt tracks the most recent fix', () async {
     recorder.startWalk(ActivityType.walker);
-    final startedAt = recorder.lastPointTimestamp;
+    final startedAt = recorder.lastFixReceivedAt;
     await Future<void>.delayed(const Duration(milliseconds: 5));
-    recorder.addPoint(const LatLng(51.5, -0.1));
-    final afterFirstPoint = recorder.lastPointTimestamp;
+    recorder.addPoint(_fix(51.5, -0.1));
+    final afterFirstPoint = recorder.lastFixReceivedAt;
     expect(afterFirstPoint!.isAfter(startedAt!), isTrue);
 
     await Future<void>.delayed(const Duration(milliseconds: 5));
-    recorder.addPoint(const LatLng(51.51, -0.11));
-    expect(recorder.lastPointTimestamp!.isAfter(afterFirstPoint), isTrue);
+    recorder.addPoint(_fix(51.51, -0.11));
+    expect(recorder.lastFixReceivedAt!.isAfter(afterFirstPoint), isTrue);
   });
 
-  test('lastPointTimestamp is null again after stopWalk', () {
+  test('lastFixReceivedAt is null again after stopWalk', () {
     recorder
       ..startWalk(ActivityType.walker)
-      ..addPoint(const LatLng(51.5, -0.1))
+      ..addPoint(_fix(51.5, -0.1))
       ..stopWalk();
-    expect(recorder.lastPointTimestamp, isNull);
+    expect(recorder.lastFixReceivedAt, isNull);
+  });
+
+  group('point times', () {
+    final start = DateTime(2026, 11, 29, 13, 25);
+    DateTime at(int seconds) => start.add(Duration(seconds: seconds));
+    late DateTime now;
+
+    setUp(() {
+      now = start;
+      recorder = WalkRecorder(now: () => now)..startWalk(ActivityType.walker);
+    });
+
+    List<DateTime> times() =>
+        recorder.currentWalk!.points.map((p) => p.timestamp).toList();
+
+    test('fixes delivered late and together keep their own times', () {
+      now = at(600);
+      recorder
+        ..addPoint(_fix(51.5, -2, at(10)))
+        ..addPoint(_fix(51.501, -2, at(300)))
+        ..addPoint(_fix(51.502, -2, at(599)));
+      expect(times(), [at(10), at(300), at(599)]);
+    });
+
+    test('late fixes still count as the GPS stream working', () {
+      now = at(600);
+      recorder.addPoint(_fix(51.5, -2, at(10)));
+      expect(recorder.lastFixReceivedAt, at(600));
+    });
+
+    test('a fix from before the walk gets its arrival time', () {
+      now = at(2);
+      recorder.addPoint(_fix(51.5, -2, at(-3600)));
+      expect(times(), [at(2)]);
+    });
+
+    test('a fix from the future gets its arrival time', () {
+      now = at(2);
+      recorder.addPoint(_fix(51.5, -2, at(3600)));
+      expect(times(), [at(2)]);
+    });
+
+    test('with a wrong phone clock, every point is kept', () {
+      for (var i = 1; i <= 3; i++) {
+        now = at(i);
+        recorder.addPoint(_fix(51.5 + i / 1000, -2, at(i - 3600)));
+      }
+      expect(times(), [at(1), at(2), at(3)]);
+    });
+
+    test('times never go backwards, and no point is lost', () {
+      now = at(60);
+      recorder
+        ..addPoint(_fix(51.5, -2, at(50)))
+        ..addPoint(_fix(51.501, -2, at(40)));
+      expect(times(), [at(50), at(50)]);
+    });
+
+    test('each walk starts afresh', () {
+      now = at(60);
+      recorder
+        ..addPoint(_fix(51.5, -2, at(50)))
+        ..stopWalk();
+      now = at(120);
+      recorder.startWalk(ActivityType.walker);
+      expect(recorder.lastFixReceivedAt, at(120));
+    });
   });
 }
