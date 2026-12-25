@@ -3468,6 +3468,9 @@ Not yet run on the real server.
 
 ### Build tooling
 
+- [x] **Done 2026-12-25:** Kotlin Gradle plugin 2.4.21 → 2.5.0 (Renovate PR #11, `35ccbc7`). CI green; a release
+  build on the latest `main` plus the update also worked (CI only builds debug). Not run on a phone yet: covered by the
+  next Pixel test. The warning about four plugins that still apply the Kotlin plugin themselves is unchanged (see below).
 - [x] **No longer applies (2026-12-13 debt review):** debug builds work again (CI "Build debug APK" green on GitHub; Pixel test build 2026-12-11). — **`flutter build apk --debug` now genuinely fails on AGP 9+'s new DSL (found 2026-09-12,
   same underlying issue as PillarPoint's own 2026-09-10 finding)** — `[!] Starting AGP 9+, only
   the new DSL interface will be read... build failure when applying the Flutter Gradle plugin at
