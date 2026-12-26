@@ -3538,8 +3538,10 @@ Not yet run on the real server.
 ### CI on GitHub (found 2026-12-13)
 
 - [x] **Done 2026-12-25:** `actions/checkout` v4 → v7 (Renovate PR #13, `11ec544`), all checks on `main` passed.
-- [ ] Check the two jobs that PRs don't run with `actions/checkout` v7: the council refresh (Mon 28 Dec, 06:00 UTC) and
-      the next release build.
+- [x] **Done 2026-12-26:** `actions/setup-java` v4 → v6 (Renovate PR #14, `b988f09`); v4 is no longer supported. Same
+      Java 17 as before.
+- [ ] Check the two jobs that PRs don't run: the council refresh with `actions/checkout` v7 (Mon 28 Dec, 06:00 UTC), and
+      the next release build with both new versions.
 - [ ] **Risk: Medium · Size: small (2026-12-13).** **No Gradle cache in CI, so Maven Central rate-limits
       the debug build.** Twice on 2026-12-13 (`b69ddd8` at 11:14 and `92455d7` at 11:31) "Build debug
       APK" failed with "Received status code 429 from server: Too Many Requests" while resolving the
