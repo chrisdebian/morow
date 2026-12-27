@@ -3540,6 +3540,8 @@ Not yet run on the real server.
 - [x] **Done 2026-12-25:** `actions/checkout` v4 → v7 (Renovate PR #13, `11ec544`), all checks on `main` passed.
 - [x] **Done 2026-12-26:** `actions/setup-java` v4 → v6 (Renovate PR #14, `b988f09`); v4 is no longer supported. Same
       Java 17 as before.
+- [x] **Done 2026-12-27:** `actions/setup-python` v5 → v7 (Renovate PR #15, `53b1d86`), backend tests only. Same
+      Python 3.12 as before.
 - [ ] Check the two jobs that PRs don't run: the council refresh with `actions/checkout` v7 (Mon 28 Dec, 06:00 UTC), and
       the next release build with both new versions.
 - [ ] **Risk: Medium · Size: small (2026-12-13).** **No Gradle cache in CI, so Maven Central rate-limits
