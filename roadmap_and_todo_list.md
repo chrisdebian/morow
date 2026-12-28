@@ -3544,6 +3544,10 @@ Not yet run on the real server.
       Python 3.12 as before.
 - [ ] Check the two jobs that PRs don't run: the council refresh with `actions/checkout` v7 (Mon 28 Dec, 06:00 UTC), and
       the next release build with both new versions.
+- [ ] **On hold (Chris, 2026-12-28): `very_good_analysis` v11 (Renovate PR #16).** It needs Dart 3.13 or newer; MOROW's
+      Flutter 3.44.9 has Dart 3.12.2, so CI stops at `flutter pub get`. Leave the PR open and take it with a planned
+      Flutter upgrade (CI suggests 3.50.4), as its own job after the two Pixel tests and the next release. Developer-only
+      code rules, so waiting doesn't affect users.
 - [ ] **Risk: Medium · Size: small (2026-12-13).** **No Gradle cache in CI, so Maven Central rate-limits
       the debug build.** Twice on 2026-12-13 (`b69ddd8` at 11:14 and `92455d7` at 11:31) "Build debug
       APK" failed with "Received status code 429 from server: Too Many Requests" while resolving the
