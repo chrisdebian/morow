@@ -3542,8 +3542,10 @@ Not yet run on the real server.
       Java 17 as before.
 - [x] **Done 2026-12-27:** `actions/setup-python` v5 → v7 (Renovate PR #15, `53b1d86`), backend tests only. Same
       Python 3.12 as before.
-- [ ] Check the two jobs that PRs don't run: the council refresh with `actions/checkout` v7 (Mon 28 Dec, 06:00 UTC), and
-      the next release build with both new versions.
+- [x] **Done 2026-12-28:** council refresh with `actions/checkout` v7 passed (run started 15:44 UTC; 161 councils, no
+      changes). Its "commit and open a PR" step was skipped, so that part is still unproven with v7: look at it the
+      first time the data changes.
+- [ ] Check the next release build, the first with `actions/checkout` v7 and `actions/setup-java` v6.
 - [ ] **On hold (Chris, 2026-12-28): `very_good_analysis` v11 (Renovate PR #16).** It needs Dart 3.13 or newer; MOROW's
       Flutter 3.44.9 has Dart 3.12.2, so CI stops at `flutter pub get`. Leave the PR open and take it with a planned
       Flutter upgrade (CI suggests 3.50.4), as its own job after the two Pixel tests and the next release. Developer-only
