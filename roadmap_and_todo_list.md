@@ -5,7 +5,7 @@ Way (PRoW) across the UK — with gamification, OSM integration, and accessibili
 
 **Project:** MOROW (Maintaining Our Rights of Way)  
 **Version:** 0.4 (created 2026-03-19)  
-**Last updated:** 2026-12-25 (Kotlin plugin 2.5.0 and `actions/checkout` v7 merged; duplicate-upload branch updated from `main` and ready for its Pixel test; GPS fix timestamps, step 11.0, coded on their own branch). Earlier, 2026-12-24 (seventh duplicate upload: code for steps 2b to 5 done, `read_gpx` ticked on OSM; Pixel test next). Earlier, 2026-12-22 (shared-phone fix: Pixel test passed, step 6; seventh duplicate upload: 7-step plan added, step 1 done: OSM's trace list needs the `read_gpx` scope). Earlier, 2026-12-19 (GitHub move step 7f done: Renovate, the council refresh and the security scan all ran on GitHub; the move is complete). Earlier, 2026-12-17 (walks-with-no-owner fix: Chris's two decisions and a 6-step plan recorded). Earlier, 2026-12-15 (`deploy.sh` health check fixed; backend deployed; new High item: logging out keeps the server login; Brent shown as open). Earlier, 2026-12-13 (first monthly technical debt review: 4 entries no longer apply, 5 open with risk and size; top item, the seventh duplicate upload, added to the Priority Order). Earlier, 2026-12-10 (Overpass option B step 6 second check: 3–9 Dec, 192 `/prow-ways` answers, 0 from Overpass, 0 failures; MOROW server rebooted onto 6.1.0-58). Earlier, 2026-12-01 (seventh duplicate-upload recurrence logged under Critical — Known Bugs: OSM saved the upload but the phone saw a network error and retried; 27 Nov walk with no retry to check). Earlier, 2026-11-30 (GPX import step 5 Pixel-tested: all checks pass; three findings noted under item 9; next the release once CI is available). Earlier, 2026-11-28 (GPX import step 5 done: imported walks mark their paths; server dates paths by the walk, deployed `de5ed40`; Pixel test before the release). Earlier, 2026-11-27 (**v0.8.27 released by hand**: Codeberg switched Actions off again within 3 minutes of Chris turning it on, so the APK was built on the UM700 from the tag (479 tests pass, release key) and uploaded to the release page; follow-up email to Codeberg sent). Earlier, 2026-11-24 (GPX import steps 3 and 4 done: read a GPX file; import screen in Activity history, not Pixel-tested; step 5 next). Earlier, 2026-11-19 (**v0.8.27 tagged 2026-11-17 but not built yet**: the release workflow didn't run, so there is no release page or APK; to be run once CI is available again). Earlier, 2026-11-17 (v0.8.27 tagged: GPX step 2, delete offers to remove the OSM trace too; backend osm_ways work deployed, table still empty). Earlier, 2026-11-11 — walk-planner idea (circular routes over unwalked paths) moved out to Chris's TODO.md as a separate app idea (Chris). Next: option B step 1 (daytime), Pixel delete test. Previous: 2026-11-10 (**v0.8.26 released**: deleting a walk clears its paths, GPX step 1; update banner waits for a downloadable APK. Pixel delete test not done, Chris released without it). Earlier, 2026-11-09 — GPX import: "import several files at once" added as a later item (Andy has ~320 walks). Earlier, 2026-11-08 — GPX import decision 1 changed: no-time files accepted, user enters the date (Andy: MapMyWalk saves no times). Earlier, 2026-11-07 — tick-then-upload and activity wording items added (Chris). Earlier, 2026-11-06 — main pushed, backend deployed to 9dedff2 (delete endpoint live); debug build crash found, not fixed; deploy.sh false warning logged. Earlier: 2026-10-31 (**v0.8.25 released**: duplicate-upload fix `95c1ba6` + the Overpass cache fix `3580aa4`, already live on the backend). Earlier, 2026-10-26 (**Overpass cache fix DEPLOYED** (`3580aa4`): grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
+**Last updated:** 2026-12-29 (whole roadmap checked against the code, git and the outreach tracker; finished items ticked). Earlier, 2026-12-25 (Kotlin plugin 2.5.0 and `actions/checkout` v7 merged; duplicate-upload branch updated from `main` and ready for its Pixel test; GPS fix timestamps, step 11.0, coded on their own branch). Earlier, 2026-12-24 (seventh duplicate upload: code for steps 2b to 5 done, `read_gpx` ticked on OSM; Pixel test next). Earlier, 2026-12-22 (shared-phone fix: Pixel test passed, step 6; seventh duplicate upload: 7-step plan added, step 1 done: OSM's trace list needs the `read_gpx` scope). Earlier, 2026-12-19 (GitHub move step 7f done: Renovate, the council refresh and the security scan all ran on GitHub; the move is complete). Earlier, 2026-12-17 (walks-with-no-owner fix: Chris's two decisions and a 6-step plan recorded). Earlier, 2026-12-15 (`deploy.sh` health check fixed; backend deployed; new High item: logging out keeps the server login; Brent shown as open). Earlier, 2026-12-13 (first monthly technical debt review: 4 entries no longer apply, 5 open with risk and size; top item, the seventh duplicate upload, added to the Priority Order). Earlier, 2026-12-10 (Overpass option B step 6 second check: 3–9 Dec, 192 `/prow-ways` answers, 0 from Overpass, 0 failures; MOROW server rebooted onto 6.1.0-58). Earlier, 2026-12-01 (seventh duplicate-upload recurrence logged under Critical — Known Bugs: OSM saved the upload but the phone saw a network error and retried; 27 Nov walk with no retry to check). Earlier, 2026-11-30 (GPX import step 5 Pixel-tested: all checks pass; three findings noted under item 9; next the release once CI is available). Earlier, 2026-11-28 (GPX import step 5 done: imported walks mark their paths; server dates paths by the walk, deployed `de5ed40`; Pixel test before the release). Earlier, 2026-11-27 (**v0.8.27 released by hand**: Codeberg switched Actions off again within 3 minutes of Chris turning it on, so the APK was built on the UM700 from the tag (479 tests pass, release key) and uploaded to the release page; follow-up email to Codeberg sent). Earlier, 2026-11-24 (GPX import steps 3 and 4 done: read a GPX file; import screen in Activity history, not Pixel-tested; step 5 next). Earlier, 2026-11-19 (**v0.8.27 tagged 2026-11-17 but not built yet**: the release workflow didn't run, so there is no release page or APK; to be run once CI is available again). Earlier, 2026-11-17 (v0.8.27 tagged: GPX step 2, delete offers to remove the OSM trace too; backend osm_ways work deployed, table still empty). Earlier, 2026-11-11 — walk-planner idea (circular routes over unwalked paths) moved out to Chris's TODO.md as a separate app idea (Chris). Next: option B step 1 (daytime), Pixel delete test. Previous: 2026-11-10 (**v0.8.26 released**: deleting a walk clears its paths, GPX step 1; update banner waits for a downloadable APK. Pixel delete test not done, Chris released without it). Earlier, 2026-11-09 — GPX import: "import several files at once" added as a later item (Andy has ~320 walks). Earlier, 2026-11-08 — GPX import decision 1 changed: no-time files accepted, user enters the date (Andy: MapMyWalk saves no times). Earlier, 2026-11-07 — tick-then-upload and activity wording items added (Chris). Earlier, 2026-11-06 — main pushed, backend deployed to 9dedff2 (delete endpoint live); debug build crash found, not fixed; deploy.sh false warning logged. Earlier: 2026-10-31 (**v0.8.25 released**: duplicate-upload fix `95c1ba6` + the Overpass cache fix `3580aa4`, already live on the backend). Earlier, 2026-10-26 (**Overpass cache fix DEPLOYED** (`3580aa4`): grid-snapped keys + `overpass_cache` table; 34/51 requests had failed in 24 h). Also 2026-10-26 (**duplicate-upload recurrence of 10-23 confirmed and fixed**: drive-stop upload + resume scan with a stale snapshot; `UploadCoordinator` now remembers uploads this session; unreleased). Earlier, 2026-10-24 (**v0.8.24 released**: region download sizes + Overpass reliability fix; Overpass fix `a56a32b` DEPLOYED, Chris ran deploy.sh and set the live nginx timeouts to 60 s; live test: one 502 while both public servers were failing, then a 200 in 42 s). Earlier, 2026-10-23 (possible duplicate-upload recurrence noted under the open sixth-recurrence item, to check in the next few days). Earlier, 2026-10-21 (backend DEPLOYED to `4b97c8d`: region download size + fastapi 0.146, Chris ran deploy.sh, health OK; Overpass fix next as its own deploy, awaiting go-ahead; v0.8.24 release due for the download-size change). Earlier, 2026-10-17 late 2026-10-17 late (region picker download size + explanation done, `ce618da`, backend not yet deployed; Overpass at-capacity diagnosis and proposed fix added to Known Bugs). Earlier: (**v0.8.23 released**: in-app update checker, Priority item 4 done; v0.8.22 same day: downloaded regions shown on the map. Priority Order refreshed with a "Next up" summary; outreach checked in Gmail, no replies since 2026-09-08). Previous: 2026-10-05 (Renovate #8 fastapi + #9 uvicorn merged, CI green; backend deps #3/#4/#7/#8/#9 still to deploy). Previous: 2026-09-23 (**real-screenshot gap found**: `RegionPickerScreen` shows path count
 and last-updated date per authority but no download size before the user commits — added to the
 region-download feature's "Not yet done" list below, not yet scoped/built.)
 **Previously (2026-09-21):** (**region-download client build complete** — a new "Download an area"
@@ -308,7 +308,7 @@ Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers, it
 
 **Done, merged 2026-12-22 (PR #12), not released; was Risk High (found 2026-12-16), medium:** after a change of person, the first person's unsent walks are uploaded to the second person's OpenStreetMap account (Technical Debt → "Walks on the phone have no owner"). Fix before the next release, together with the login fix above. **Decided and planned 2026-12-17** (each person sees only their own walks; 6 steps in that entry); step 1 done 2026-12-19, steps 2 (database version 7, owners for old walks and in backups), 3 (send only the owner's walks), 4 (see only your own) and 5 (logout message, CHANGELOG) 2026-12-21; step 6 (Pixel test) passed 2026-12-22; **merged 2026-12-22 (PR #12, `672a072`), with the login fix above.** Not released yet.
 
-**Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. **Plan agreed 2026-12-22** (7 steps in that entry; step 1 done: listing traces needs the `read_gpx` scope, so everyone signs in again once; Chris agreed 2026-12-22). Code after the shared-phone fix is merged.
+**Top technical debt item (debt review 2026-12-13, Risk High):** the seventh duplicate upload (Technical Debt → Open bugs, found 2026-11-30). High-risk debt goes above new features. **Plan agreed 2026-12-22** (7 steps in that entry; step 1 done: listing traces needs the `read_gpx` scope, so everyone signs in again once; Chris agreed 2026-12-22). Code done 2026-12-24; Pixel test next.
 
 **GitHub move, last steps (added 2026-12-13):**
 - [x] **Done 2026-12-13:** Chris sent both (Andy by email, Stephen by OSM message). Tell the two outside contacts (Andy, Stephen) the new GitHub link (step 7e).
@@ -330,7 +330,7 @@ Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers, it
 5. ~~**Overpass reliability fix**~~ **Code done 2026-10-24** (see the first Critical — Known Bugs entry): fallback
    server, timeouts aligned with nginx, serve stale cache on failure. **Deployed 2026-10-24**, released in v0.8.24.
 4. **Scope only:** the in-app link to the PRoW Open Data MapRoulette challenges (item 3 below).
-6. **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
+6. **DONE (live 2026-12-02; checked 2026-12-10: 192 answers, 0 from Overpass, 0 failures).** **Overpass option B, measure first (added 2026-10-27; after the current heavy jobs and a build):**
    size the GB path import on the UM700 (server disk already upgraded to 10 GB, 6.0 GB free, 2026-10-27). See the
    "Still seen almost all the time" entry under Critical — Known Bugs. **Measured 2026-11-04: about 1.15 GB. Design agreed 2026-11-05: `docs/overpass_option_b_design.md`. Steps 1 (migration 0005) and 2 (dump script; 1,330 MB, dump 177 MB) done 2026-11-13; step 3 (`/prow-ways` reads the table, `72b0960`) done 2026-11-13; step 4 (refresh script `backend/scripts/refresh_osm_ways.sh`) done 2026-11-30; step 5 (deploy + first load) done 2026-12-02: 2,267,764 ways, 74 s load, WAL ~1.2 GB, 4.6 GB disk free after. Step 6 first check 2026-12-03: 31 OK, 0 failures, 0 stale since the load (2 × 404 were our own spot checks; one phone only, small sample). Source logging fixed (it never reached the journal; `ad9ee3e`), deployed 2026-12-03 by Chris (`source=table ways=338` seen). Step 6 second check 2026-12-10: 3–9 Dec, 192 `/prow-ways` answers, all 200: 104 from the table, 88 from the cache, 0 from Overpass, 0 stale, no errors (about 12 clients). Next: decide on Walk Wheel Cycle Trust outreach (Chris).**
 7. **Investigate straight-line traces from GPS loss (added 2026-10-28, Chris):** detect them before OSM
@@ -391,7 +391,7 @@ Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers, it
    within 1 s were 388 m and 128 m apart (14,419 and 589 km/h). Also found: `addPoint` stamps each point
    with `DateTime.now()` (arrival time), not the fix's own time, so a batch of fixes delivered together
    looks like impossible jumps (likely the Hilperton triangle). Steps:
-   - [ ] 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
+   - [ ] **Checked 2026-12-29: coded 2026-12-25 on branch `fix/gps-fix-timestamps`; tick after its Pixel test and merge.** 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
      other steps depend on correct times.
    - [ ] 11.1 Store each fix's accuracy; drop fixes worse than 30 m; treat the first fix after a gap
      with suspicion (17–34 m off every time in the July walk).
@@ -731,7 +731,7 @@ PRoW Open Data/UKBOTA.
   on the server set `proxy_read_timeout`/`proxy_send_timeout` to 60s in `/etc/nginx/sites-available/morow-api`
   (every server block: certbot added the HTTPS one, so edit in place rather than copying the repo file over it;
   `deploy.sh` doesn't touch nginx), then `nginx -t && systemctl reload nginx`.
-- [ ] **Still seen almost all the time (Chris, 2026-10-26).** Server logs, 24 h to 10-26: 34 of 51
+- [x] **Checked 2026-12-29: solved by option B below: 3–9 Dec, 192 `/prow-ways` answers, none failed.** **Still seen almost all the time (Chris, 2026-10-26).** Server logs, 24 h to 10-26: 34 of 51
   `/prow-ways` requests failed (502) and 1 stale answer was served. Causes: overpass-api.de overloaded
   (connect errors, timeouts, 502, 429) and the fallback maps.mail.ru answering 504 or timing out; the
   server can reach overpass-api.de, so it isn't blocked. The 10-24 cache barely helped: its key was the
@@ -792,8 +792,8 @@ PRoW Open Data/UKBOTA.
       comment, so it travels in the dump. Tried on the dev DB with the Wiltshire extract (33,820 ways, 22 MB,
       21 MB of WAL); 5 tests against a real Postgres (`tests/test_refresh_osm_ways.py`). The server's Postgres
       version is not recorded: the script stops if its `pg_restore` can't read the dump (check at step 5).
-    - [ ] Steps 5–6 of the design (deploy + first load, recheck the 502 rate).
-  - [ ] Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
+    - [x] **Checked 2026-12-29: step 5 done 2026-12-02 (2,267,764 ways), step 6 done 2026-12-10. The monthly refresh is still run by hand.** Steps 5–6 of the design (deploy + first load, recheck the 502 rate).
+  - [ ] **Checked 2026-12-29: low priority now: paths in Great Britain no longer come from Overpass.** Smaller, can be done alongside: debounce the app's `/prow-ways` requests while the map is moving,
     to stop the 429s. Doesn't help when the servers are actually down.
   - [ ] **Later, after steps 3–6: keep the last good path data on the phone** *(added 2026-11-13, Chris; idea
     borrowed from PillarPoint's T:UK licence setting, which is saved on the phone and never wiped by a failed fetch)*.
@@ -805,7 +805,7 @@ PRoW Open Data/UKBOTA.
     show if you've looked at that area before, instead of an empty map. Doesn't help with areas never viewed;
     the own path-data copy (steps 3–6 above) is the real fix for the server failures.
 
-- [ ] **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
+- [x] **Checked 2026-12-29: map fix released in v0.8.22 (2026-10-17), download sizes and explanation in v0.8.24.** **Downloaded regions have no visible effect on the map** *(reported 2026-10-13, Chris: downloaded
   Worcestershire and Herefordshire, "can't see anything" on the map)*. Not user error. Confirmed
   2026-10-15: the server has the data (Herefordshire 5,339 ways, Worcestershire 15,714) and the
   download saves it, but nothing ever calls `DownloadedRegionRepository.loadDownloadedWays()` —
@@ -1646,7 +1646,7 @@ after.
       of general map legibility. So the order is: (1) on-device walk confirmation, (2)
       council-data augmentation layer + Info page, (3) recruitment itself.
 
-      **Gate (2) status, updated 2026-07-13**: the augmentation layer is built and the Info page
+      ***Checked 2026-12-29: gate (2) is met: the council layer has been on since 2026-09-01, with 150 of 161 authorities live. Gate (1): no record found of the recorded-walk halo check; do it in the next Pixel session.** *Gate (2) status, updated 2026-07-13**: the augmentation layer is built and the Info page
       shipped 2026-07-12, but the layer itself is currently disabled behind a kill-switch pending
       Wiltshire's formal licence confirmation (see the ticked item in Phase 4 above for why) - so
       gate (2) is code-complete but not yet actually live for a real user. Gate (1), on-device
@@ -2047,7 +2047,7 @@ recruitment itself.*
     normalisation, refresh cadence, attribution tracking) is real remaining work, but doesn't block
     this layer working correctly today for the one council that has it — see the item immediately
     below for what's still open there.
-- [ ] **Council GIS data ingestion pipeline** *(added 2026-07-12, prerequisite for the
+- [ ] **Checked 2026-12-29: built and live for 150 of 161 authorities (2026-09-21), with the map layer. Left: a scheduled monthly refresh, and the 11 authorities Rowmaps lacks. The "not yet built" notes below are history.** **Council GIS data ingestion pipeline** *(added 2026-07-12, prerequisite for the
       augmentation layer above)* — no technical method exists yet for pulling third-party council
       PRoW GIS data into MOROW. Materially harder than it looks, and needs designing before the
       augmentation layer can be built:
@@ -2771,7 +2771,7 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] Play Store submission (if desired)
 - [ ] App Store (iOS) submission
 - [ ] Fastlane metadata
-- [ ] Woodpecker CI or equivalent for automated builds
+- [x] **Checked 2026-12-29: GitHub Actions does this (CI, backend, release, security).** Woodpecker CI or equivalent for automated builds
 - [x] CHANGELOG.md (commit a498e46)
 - [x] **In-app update checker** — ✔ shipped 2026-10-17 in v0.8.23 (Codeberg releases API, banner at top of map, hidden while recording). *(checked 2026-07-13, promoted to Priority Order item 4 on
       2026-09-12)* — MOROW has no equivalent yet. TrailDigi has `UpdateChecker.kt` (Retrofit +
@@ -2783,7 +2783,7 @@ Goal: App available to a wider audience; community contribution enabled.
       v0.8.13) with zero indication a newer build existed; only found out by asking why MOROW
       hadn't told him. See Priority Order item 4 above and `project_morow_status` memory.
 - [ ] ROADMAP.md (public-facing, simplified version of this document)
-- [ ] Issue templates (bug report, feature request, path report)
+- [ ] **Checked 2026-12-29: bug report and feature request exist; only a path report template is missing.** Issue templates (bug report, feature request, path report)
 - [ ] CODE_OF_CONDUCT.md
 - [ ] SECURITY.md
 - [ ] Set up Ko-fi account for voluntary donations (hosting costs); add badge to
@@ -2867,7 +2867,7 @@ Goal: App available to a wider audience; community contribution enabled.
 - [ ] **UK OSM community forum** — post in the UK OSM forum (community.openstreetmap.org/c/communities/gb)
       to introduce MOROW; PRoW improvement and rights-of-way logging are directly relevant to UK
       mappers. Cross-post with the OSM diary entry. *(Same timing — sideload APK ready.)*
-- [ ] **Ramblers Association — "Don't Lose Your Way" contact and partnership**
+- [x] **Checked 2026-12-29: closed 2026-10-17 (Chris): two emails, no reply; not chased again. See `outreach_tracker.md`.** **Ramblers Association — "Don't Lose Your Way" contact and partnership**
       Contact details (confirmed 2026-06-07):
       - Campaign email: dlyw@ramblers.org.uk (general project questions, missing path reports)
       - Programme Manager: Jack Cornish
@@ -2881,7 +2881,7 @@ Goal: App available to a wider audience; community contribution enabled.
       5. Ask whether DLYW has a machine-readable list of target/claimed paths we could surface in the app
       **Status:** Email sent to dlyw@ramblers.org.uk 2026-06-07 — awaiting reply.
       Follow-up draft saved in Gmail. Send if no reply by **2026-06-21**.
-- [ ] **Local Ramblers groups in closed-data areas — researched 2026-07-13, not yet contacted.**
+- [x] **Checked 2026-12-29: all tried 2026-09-08. Furness: no reply. Taff Ely: Andy Fellows replied, which led to GPX import. Richmond: phone numbers only, skipped.** **Local Ramblers groups in closed-data areas — researched 2026-07-13, not yet contacted.**
       Cross-referenced `council-open-data-tracker.md`'s 16 non-open authorities (see
       [[project_prow_open_data]]) against real, rambling-relevant local groups, since most of the
       16 are inner-London boroughs with limited rural PRoW networks and correspondingly low
@@ -2930,7 +2930,7 @@ Goal: App available to a wider audience; community contribution enabled.
       permission — MOROW doesn't make legal determinations, same as OSM itself) and declining the
       call in favour of email. No further action queued — awaiting his reply, if any. See
       `outreach_tracker.md`.
-- [ ] **Pathways Partnership Carmarthenshire — pilot contact (Peter Clark)** *(noted 2026-07-01,
+- [x] **Checked 2026-12-29: Amy Goodwin was emailed 2026-09-08 and declined, pointing us elsewhere. See `outreach_tracker.md`.** **Pathways Partnership Carmarthenshire — pilot contact (Peter Clark)** *(noted 2026-07-01,
       via Ramblers newsletter story "Peter's story: Improving paths for my community")* — Peter
       Clark is a volunteer land surveyor with Pathways Partnership Carmarthenshire (Ramblers
       Cymru + Carmarthenshire County Council), surveying PRoW: logging gates, stiles,
@@ -2952,7 +2952,7 @@ Goal: App available to a wider audience; community contribution enabled.
         with the community-before-code approach used on other projects. Consider drafting an
         introductory email to Amy Goodwin, or a short project note on aligning MOROW's data
         model with the CAMS-style schema described in Peter's story.
-      No outreach made yet.
+      Outreach made 2026-09-08 (see the note at the top of this item).
 
 ---
 
@@ -3317,7 +3317,7 @@ These are worth keeping but not yet prioritised:
   other's table creation on a fresh install. 26 new tests (API client, repository, widget),
   `flutter analyze --fatal-infos` clean, coverage 85.3% (floor 75%).
 
-  **Not yet done**: the map itself doesn't consult downloaded data at all yet — panning still
+  **Done since (2026-10-15), was not yet done**: the map itself doesn't consult downloaded data at all yet — panning still
   always does a live bbox fetch, even over an area that's been downloaded. Wiring the "skip the
   walk-start fetch if already covered" point-in-bbox check (resolved in principle above) into
   `map_screen.dart` and the walk-start flow is the next real step. `prow-ways` (OSM) downloading
@@ -4010,7 +4010,7 @@ Not yet run on the real server.
 
 ### Logging out keeps the MOROW server login (found 2026-12-15, reading the code)
 
-- [x] **Code done 2026-12-16; not yet tested on a phone (needs two OSM accounts; test with the next entry).** **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
+- [x] **Code done 2026-12-16; Pixel-tested and merged 2026-12-22 (PR #12), not released. A real second OSM account was not tested.** **Risk: High · Size: small.** **After logging out, the next person to sign in on the same phone
   can still act as the first person on the MOROW server.** `OsmAuthService.logout()`
   (`lib/auth/osm_auth_service.dart`) deletes only `osm_access_token`. The server login `morow_jwt`
   (`lib/walk/morow_api_service.dart`) stays, and `_getJwt()` uses it before looking at the OSM login.
@@ -4031,7 +4031,7 @@ Not yet run on the real server.
 
 ### Walks on the phone have no owner, so they go to whoever is signed in (found 2026-12-16, reading the code)
 
-- [ ] **Risk: High · Size: medium.** **After person A logs out and person B signs in on the same phone,
+- [x] **Checked 2026-12-29: Pixel-tested and merged 2026-12-22 (PR #12), not released. Not tested: a real second OSM account, and the map part.** **Risk: High · Size: medium.** **After person A logs out and person B signs in on the same phone,
   A's unsent walks are uploaded to B's OpenStreetMap account.** Nothing in the phone's database says whose
   a walk is. Found by reading the code; not reproduced on a phone.
   - **Walks waiting to upload:** `_retryPendingUploads` (`lib/map/map_screen.dart`) runs when the map opens
