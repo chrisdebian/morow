@@ -3452,6 +3452,15 @@ Not yet run on the real server.
 
 ### Backend dependencies
 
+- [ ] **Risk: Medium · Size: medium (2026-12-31, Chris).** **Upgrade the server from Debian 12 to Debian 13.** The live
+      server runs Debian 12 with its own Python 3.11.2 and PostgreSQL 15. Debian 13 brings Python 3.13 and a newer
+      PostgreSQL. Why: stay on a system with full security support, and move Python forward with it. After the next
+      release, on a quiet day: check the support dates, back up the database and the server, do a trial run, upgrade,
+      move the database to the new PostgreSQL, rebuild the backend's venv, check `/health` and the logs. In the same
+      piece of work, move the backend tests, ruff's target and the README to the new Python.
+- [x] **Done 2026-12-31: backend tests run on the server's Python.** CI and ruff used 3.12 while the server runs 3.11.2,
+      so a test could pass on code that fails live. Both now use 3.11, and Renovate leaves Python alone (its PR #8
+      wanted 3.15, for the tests only).
 - [ ] **Risk: Low · Size: small (2026-12-13).** **Starlette's test client wants `httpx2` (found 2026-12-13, reviewing Renovate PR #6)** — the
       installed Starlette prefers the `httpx2` package for `starlette.testclient` and warns that using
       `httpx` is deprecated. Tests only (the live server's own httpx use is unaffected). Fix when it

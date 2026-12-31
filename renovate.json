@@ -46,6 +46,20 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "Python for the backend tests: stay on the live server's version (3.11, Debian 12); changes together with the server's Debian upgrade",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "python"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "vulnerabilityAlerts": {
