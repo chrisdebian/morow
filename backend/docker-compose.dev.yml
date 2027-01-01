@@ -21,7 +21,7 @@
 
 services:
   postgres:
-    image: postgres:15
+    image: postgres:19
     container_name: morow-postgres-dev
     environment:
       POSTGRES_USER: morow
