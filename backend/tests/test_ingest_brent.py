@@ -1,7 +1,7 @@
 """Tests for scripts/ingest_brent.py.
 
-No network or database access. Every feature here is made up: no copy of Brent's real
-data was available when the script was written (2027-01-01), only the field names.
+No network or database access. Every feature here is made up, in the same shape as the
+real file (97 features, dry run 2027-01-01).
 """
 
 import asyncio
@@ -25,7 +25,7 @@ def _feature(feature_id: str | None = "prow.1", geometry=LINE, **properties) -> 
         "type": "Feature",
         "id": feature_id,
         "properties": {
-            "authority": "Brent",
+            "authority": "Brent Rights of Way",
             "AccessType": "Footpath",
             "route_id": None,
             **properties,

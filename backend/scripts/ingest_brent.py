@@ -12,10 +12,9 @@ Checked by hand 2026-11-09: 97 footpath sections, 16.4 km, labelled "Brent Right
 Way". Natural England gives "collated 2023" as the source date; Brent's own date is
 unknown, so source_updated_at is left empty.
 
-**Written 2027-01-01 without a copy of the data**, from the notes of that check and
-made-up samples. The exact spelling of the values is therefore unconfirmed, so anything
-unexpected is reported or refused rather than guessed at. Do a dry run on the real file,
-and compare it with the 97 sections above, before using --write-to-db.
+Dry run on the real file 2027-01-01: all 97 features normalised, none skipped, every id
+unique, every authority "Brent Rights of Way" and every AccessType "Footpath". Anything
+unexpected in a later release is reported or refused rather than guessed at.
 
 Path numbers: route_id is empty for Brent, so prow_ref is always None (the column, API,
 app and gap finder all allow that). If a later release fills route_id, the script says

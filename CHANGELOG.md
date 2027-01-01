@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Backend: a script to load Brent's rights of way from a saved Natural England file (`scripts/ingest_brent.py`). Brent's data has no path numbers, so none are stored. It does a dry run unless told to write. **Tested with made-up samples only, and not yet run against any database.**
+- Backend: a script to load Brent's rights of way from a saved Natural England file (`scripts/ingest_brent.py`). Brent's data has no path numbers, so none are stored. It does a dry run unless told to write. Checked with a dry run on the real file: all 97 paths read, none skipped. **Not yet run against any database.**
 
 ### Changed
 
