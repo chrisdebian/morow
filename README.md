@@ -147,7 +147,7 @@ The app works standalone against the live backend at `https://morow.2e0fru.uk` â
 contributors changing app-side code won't need to run a backend at all. Run one locally
 only if you're changing backend endpoints or the database schema.
 
-Prerequisites: Python 3.12+, PostgreSQL (a `docker-compose.dev.yml` is provided for a
+Prerequisites: Python 3.11 or newer (the live server runs 3.11), PostgreSQL (a `docker-compose.dev.yml` is provided for a
 disposable local instance â€” no separate Postgres install needed).
 
 ```bash
