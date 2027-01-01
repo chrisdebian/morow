@@ -383,7 +383,7 @@ never deleting), not a queue to work through.
    within 1 s were 388 m and 128 m apart (14,419 and 589 km/h). Also found: `addPoint` stamps each point
    with `DateTime.now()` (arrival time), not the fix's own time, so a batch of fixes delivered together
    looks like impossible jumps (likely the Hilperton triangle). Steps:
-   - [x] 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
+   - [ ] **Checked 2026-12-29: coded 2026-12-25 on branch `fix/gps-fix-timestamps`; tick after its Pixel test and merge.** 11.0 Use the fix's own timestamp (`Position.timestamp`), not the arrival time. First: the
      other steps depend on correct times.
      **Code done 2026-12-25, not yet tested on a phone** (`LocationFix`, `WalkRecorder.addPoint`). A time before the
      walk began or in the future (an old saved position, or a wrong phone clock) falls back to the arrival time, and
