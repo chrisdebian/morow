@@ -389,6 +389,9 @@ never deleting), not a queue to work through.
      walk began or in the future (an old saved position, or a wrong phone clock) falls back to the arrival time, and
      times never go backwards, so no point is lost or reordered. The "GPS signal lost" check still uses arrival times.
      Pixel test: a locked-screen walk; its points should have sensible, rising times and the clock and distance look normal.
+     **2027-01-01:** `main` merged in (625 tests pass; 651 with the duplicate-upload branch, which merges cleanly).
+     **Next:** once the duplicate-upload fix is merged, merge `main` again, rebuild the test app, then do the Pixel test
+     (`MOROW-gps-fix-timestamps-Pixel-test.md` in Chris's private notes).
    - [ ] 11.1 Store each fix's accuracy; drop fixes worse than 30 m; treat the first fix after a gap
      with suspicion (17–34 m off every time in the July walk).
    - [ ] 11.2 Drop impossible jumps: a point whose implied speed from both neighbours is unrealistic.
