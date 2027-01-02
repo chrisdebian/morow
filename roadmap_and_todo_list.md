@@ -302,7 +302,7 @@ never deleting), not a queue to work through.
 3. **Release** both with the shared-phone and login fixes (PR #12, merged 2026-12-22, not released).
 4. **Rest of item 11** (11.1 to 11.4: poor fixes, jumps and gaps), with items 7, 7a and 7b, which overlap.
 5. **Item 10:** retry sending walked paths.
-Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers, item 13 (old APKs). Held: Renovate #16 (#8 closed 2026-12-31, replaced by PR #17). Renovate #18 (fastapi 0.170) merged and deployed 2027-01-01.
+Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers. Held: Renovate #16 (#8 closed 2026-12-31, replaced by PR #17). Renovate #18 (fastapi 0.170) merged and deployed 2027-01-01.
 
 **Merged 2026-12-22 (PR #12), not released:** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
 
@@ -440,9 +440,9 @@ Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers, it
    a clear warning ("Backup stopped: choose the folder again") in Settings and once on the map, with the
    date of the last good backup. Workaround meanwhile: Settings → Backup → Change, pick the folder again.
    **Workaround confirmed 2026-11-29:** Chris re-picked the folder; a fresh backup (15:28) holds all 187 walks.
-13. **Old releases have no APK (Chris's note, 4 Dec).** Checked 4 Dec: the newest 5 releases (v0.8.24–v0.8.28)
+13. ~~**Old releases have no APK (Chris's note, 4 Dec).**~~ **Closed 2027-01-02 (Chris):** the rule stays as it is (APKs on the newest 5 releases), no note on older releases. Checked 4 Dec: the newest 5 releases (v0.8.24–v0.8.28)
    each have an APK; v0.8.23 and older have none. That is the release retention rule (Chris, 31 Oct: APKs on the
-   newest 5 only, to stay under Codeberg's storage quota), not a fault. **Chris to decide** with tomorrow's release:
+   newest 5 only, to stay under Codeberg's storage quota), not a fault. The choices were:
    keep the rule as it is; or add a line to older release notes ("APK removed to save space; get the latest");
    or mark some releases keep-forever. Note: the GitHub move (plan step 1 onwards) may lift the quota limit.
 
