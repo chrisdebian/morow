@@ -305,11 +305,7 @@ never deleting), not a queue to work through.
 
 **Monthly Overpass table refresh (approved by Chris 2027-01-02; independent of the walks, can be done first):**
 - [x] **Download:** done 2027-01-02, checksum verified (`~/dev/morow-osm/extract/great-britain-2027-01-02.osm.pbf`).
-- [ ] **Build** (about 9 minutes, noisy). **Timed job:** systemd user timer `morow-osm-build`, 09:31 on 2 Jan 2027 (Chris: after 09:30, and not while
-  anything else is building). It waits for 5 clear minutes and gives up at 17:00. It survives this window closing, but not a logout or reboot.
-  Script `~/dev/morow-osm/timed-build.sh`; log `build-2027-01-02.log` and outcome `build-2027-01-02.result` beside it; output `osm_ways-2027-01-02.dump`.
-  Check: `systemctl --user list-timers morow-osm-build.timer`. Cancel: `systemctl --user stop morow-osm-build.timer`.
-  If the timer was lost, run the script by hand in the daytime (it does the same waiting).
+- [x] **Build:** done 2027-01-02 09:45 by the timed job (none left): `~/dev/morow-osm/osm_ways-2027-01-02.dump`, 179 MB, 2,284,574 ways (December: 2,267,764), data to 2026-12-31 21:24 UTC.
 - [ ] **Upload and load on the live server:** ask Chris first (`backend/scripts/refresh_osm_ways.sh`). Then check health and that paths come from the table; update `docs/overpass_option_b_design.md`.
 - [ ] **Tidy up:** ask Chris, one at a time, about deleting the December extract (2.2 GB) and the old `osm_ways.dump` (187 MB).
 
