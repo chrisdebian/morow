@@ -296,12 +296,23 @@ cross-project roadmap scan. Covers genuinely open items only; the huge "Critical
 list further down is nearly all `[x]` (fixed, kept for history per this doc's own convention of
 never deleting), not a queue to work through.
 
-**Do next (reviewed 2027-01-01):**
+**Do next (reviewed 2027-01-02):**
 1. **Duplicate-upload fix:** Pixel test, then merge (branch `fix/duplicate-upload-check`; steps in `personal-notes/MOROW-duplicate-upload-Pixel-test.md`). Part 1 (install) done 2026-12-31; part 2 (new permission) done 2027-01-01, except "Not now", not tried on the phone (an automated test covers it). Next is part 3: one walk in daylight, then the Pixel plugged in at the PC before the second walk (part 4).
 2. **GPS fix timestamps** (item 11.0): coded on `fix/gps-fix-timestamps`, needs a Pixel test, then merge.
 3. **Release** both with the shared-phone and login fixes (PR #12, merged 2026-12-22, not released).
 4. **Rest of item 11** (11.1 to 11.4: poor fixes, jumps and gaps), with items 7, 7a and 7b, which overlap.
 5. **Item 10:** retry sending walked paths.
+
+**Monthly Overpass table refresh (approved by Chris 2027-01-02; independent of the walks, can be done first):**
+- [ ] **Download** (background job, started 2027-01-02 about 01:10; the only job running, no build is timed). Folder `~/dev/morow-osm/extract/`.
+  Finished and checksum verified when `great-britain-2027-01-02.osm.pbf` and its `.md5` exist. If only the `.part` file exists and no `curl`
+  is running (window closed), resume: `cd ~/dev/morow-osm/extract && curl -fL --retry 5 -C - -o great-britain-2027-01-02.osm.pbf.part https://download.geofabrik.de/europe/great-britain/great-britain-latest.osm.pbf`,
+  compare `md5sum` of the `.part` with the same URL plus `.md5`, then rename it without `.part`. If they differ, the extract changed meanwhile: download afresh.
+- [ ] **Build** (about 9 minutes, noisy): after 08:00, when Chris says "build"; not scheduled. `docker start morow-postgres-dev`, then from `backend/`:
+  `scripts/.venv-osm/bin/python scripts/build_osm_ways_dump.py ~/dev/morow-osm/extract/great-britain-2027-01-02.osm.pbf ~/dev/morow-osm/osm_ways-2027-01-02.dump`, then `docker stop morow-postgres-dev`.
+- [ ] **Upload and load on the live server:** ask Chris first (`backend/scripts/refresh_osm_ways.sh`). Then check health and that paths come from the table; update `docs/overpass_option_b_design.md`.
+- [ ] **Tidy up:** ask Chris, one at a time, about deleting the December extract (2.2 GB) and the old `osm_ways.dump` (187 MB).
+
 Waiting on Chris: Walk Wheel Cycle Trust decision, Pixel delete test answers. Held: Renovate #16 (#8 closed 2026-12-31, replaced by PR #17). Renovate #18 (fastapi 0.170) merged and deployed 2027-01-01.
 
 **Merged 2026-12-22 (PR #12), not released:** ~~**Also Risk High (found 2026-12-15), small:**~~ logging out kept the MOROW server login, so a second person on the same phone could use the first person's account (Technical Debt → "Logging out keeps the MOROW server login").
