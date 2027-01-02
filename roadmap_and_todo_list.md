@@ -304,12 +304,12 @@ never deleting), not a queue to work through.
 5. **Item 10:** retry sending walked paths.
 
 **Monthly Overpass table refresh (approved by Chris 2027-01-02; independent of the walks, can be done first):**
-- [ ] **Download** (background job, started 2027-01-02 about 01:10; the only job running, no build is timed). Folder `~/dev/morow-osm/extract/`.
-  Finished and checksum verified when `great-britain-2027-01-02.osm.pbf` and its `.md5` exist. If only the `.part` file exists and no `curl`
-  is running (window closed), resume: `cd ~/dev/morow-osm/extract && curl -fL --retry 5 -C - -o great-britain-2027-01-02.osm.pbf.part https://download.geofabrik.de/europe/great-britain/great-britain-latest.osm.pbf`,
-  compare `md5sum` of the `.part` with the same URL plus `.md5`, then rename it without `.part`. If they differ, the extract changed meanwhile: download afresh.
-- [ ] **Build** (about 9 minutes, noisy): after 08:00, when Chris says "build"; not scheduled. `docker start morow-postgres-dev`, then from `backend/`:
-  `scripts/.venv-osm/bin/python scripts/build_osm_ways_dump.py ~/dev/morow-osm/extract/great-britain-2027-01-02.osm.pbf ~/dev/morow-osm/osm_ways-2027-01-02.dump`, then `docker stop morow-postgres-dev`.
+- [x] **Download:** done 2027-01-02, checksum verified (`~/dev/morow-osm/extract/great-britain-2027-01-02.osm.pbf`).
+- [ ] **Build** (about 9 minutes, noisy). **Timed job:** systemd user timer `morow-osm-build`, 09:31 on 2 Jan 2027 (Chris: after 09:30, and not while
+  anything else is building). It waits for 5 clear minutes and gives up at 17:00. It survives this window closing, but not a logout or reboot.
+  Script `~/dev/morow-osm/timed-build.sh`; log `build-2027-01-02.log` and outcome `build-2027-01-02.result` beside it; output `osm_ways-2027-01-02.dump`.
+  Check: `systemctl --user list-timers morow-osm-build.timer`. Cancel: `systemctl --user stop morow-osm-build.timer`.
+  If the timer was lost, run the script by hand in the daytime (it does the same waiting).
 - [ ] **Upload and load on the live server:** ask Chris first (`backend/scripts/refresh_osm_ways.sh`). Then check health and that paths come from the table; update `docs/overpass_option_b_design.md`.
 - [ ] **Tidy up:** ask Chris, one at a time, about deleting the December extract (2.2 GB) and the old `osm_ways.dump` (187 MB).
 
